@@ -21,7 +21,7 @@ const PUBLIC_GUEST_SCREENS = new Set([
 ]);
 
 const INCOMPLETE_ALLOWED = new Set([
-    'scr-reg-caste', 'scr-reg2', 'scr-reg3', 'scr-reg4',
+    'scr-reg-caste', 'scr-reg2',
     'scr-welcome', 'scr-splash', 'scr-howitworks', 'scr-help'
 ]);
 
@@ -38,9 +38,13 @@ function go(id, replace = false) {
     if (id === 'scr-login' || id === 'scr-reg1' || id === 'scr-otp-signup' || id === 'scr-forgot' || id === 'scr-forgot-otp' || id === 'scr-newpass') {
         id = 'scr-welcome';
     }
+    // Remap legacy 3rd registration step to simplified Step 2
+    if (id === 'scr-reg3' || id === 'scr-reg4') {
+        id = 'scr-reg2';
+    }
 
     // If entering registration step screens, dismiss complete-profile modal and restore populated form fields
-    if (id === 'scr-reg-caste' || id === 'scr-reg2' || id === 'scr-reg3') {
+    if (id === 'scr-reg-caste' || id === 'scr-reg2') {
         if (typeof closeModal === 'function') {
             closeModal('modalCompleteProfile');
         }
@@ -148,7 +152,7 @@ function go(id, replace = false) {
                 'scr-home', 'scr-browse', 'scr-profile', 'scr-inbox', 'scr-favorites', 'scr-notifs',
                 'scr-membership', 'scr-welcome', 'scr-login', 'scr-howitworks', 'scr-help', 
                 'scr-editprofile', 'scr-splash', 'scr-reg1', 'scr-reg-caste', 
-                'scr-reg2', 'scr-reg3', 'scr-reg4'
+                'scr-reg2'
             ]);
             if (!UNPAID_ALLOWED.has(id)) {
                 if (id !== 'scr-home') {

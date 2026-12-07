@@ -187,170 +187,6 @@ function goToRegStep2() {
 }
 
 
-/* ============================================================ HOBBIES ============================================================ */
-var hobbyUid = 0;
-function initHobbies() {
-    const wrap = document.getElementById('hobbyList');
-    if (!wrap) return;
-    wrap.innerHTML = '';
-    if (!state.hobbies || state.hobbies.length === 0) {
-        hobbyUid++;
-        const row = document.createElement('div');
-        row.className = 'hobby-card';
-        row.id = 'hobby-' + hobbyUid;
-        row.innerHTML = `<input class="input" placeholder="Enter hobby (e.g. Cricket)" value="" oninput="this.classList.remove('input-error');this.style.borderColor='';">
-      <button class="hobby-remove" onclick="document.getElementById('hobby-${hobbyUid}').remove()"><i class="fa-solid fa-xmark"></i></button>`;
-        wrap.appendChild(row);
-        return;
-    }
-    state.hobbies.forEach(h => {
-        hobbyUid++;
-        const row = document.createElement('div');
-        row.className = 'hobby-card';
-        row.id = 'hobby-' + hobbyUid;
-        row.innerHTML = `<input class="input" value="${h}" placeholder="Enter hobby" oninput="this.classList.remove('input-error');this.style.borderColor='';">
-      <button class="hobby-remove" onclick="document.getElementById('hobby-${hobbyUid}').remove()"><i class="fa-solid fa-xmark"></i></button>`;
-        wrap.appendChild(row);
-    });
-}
-function addHobby() {
-    hobbyUid++;
-    const wrap = document.getElementById('hobbyList');
-    const row = document.createElement('div');
-    row.className = 'hobby-card';
-    row.id = 'hobby-' + hobbyUid;
-    row.innerHTML = `<input class="input" placeholder="Enter hobby (e.g. Cricket)" oninput="this.classList.remove('input-error');this.style.borderColor='';">
-    <button class="hobby-remove" onclick="document.getElementById('hobby-${hobbyUid}').remove()"><i class="fa-solid fa-xmark"></i></button>`;
-    wrap.appendChild(row);
-    row.querySelector('input').focus();
-}
-function addEditHobby() {
-    const wrap = document.getElementById('editHobbyList');
-    const row = document.createElement('div');
-    row.className = 'hobby-card';
-    row.innerHTML = `<input class="input" placeholder="Enter hobby" oninput="this.classList.remove('input-error');this.style.borderColor='';">
-    <button class="hobby-remove" onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>`;
-    wrap.appendChild(row);
-    row.querySelector('input').focus();
-}
-
-/* ============================================================ HOBBIES FORMATTING & DISPLAY ============================================================ */
-function renderHobbiesHtml(hobbies) {
-    let list = [];
-    if (Array.isArray(hobbies)) {
-        list = hobbies.map(h => String(h || '').trim()).filter(h => h.length > 0 && h.toLowerCase() !== 'none' && h !== '—');
-    } else if (typeof hobbies === 'string' && hobbies.trim()) {
-        const trimmed = hobbies.trim();
-        if (trimmed.toLowerCase() !== 'none' && trimmed !== '—') {
-            list = trimmed.split(',').map(s => s.trim()).filter(Boolean);
-        }
-    }
-
-    if (list.length > 0) {
-        return list.map(h => `<span class="chip"><i class="fa-solid fa-tag" style="font-size:10px;opacity:0.6;margin-right:4px;"></i>${h}</span>`).join('');
-    }
-
-    return '';
-}
-
-/**
- * Safely extract unmasked 10-digit mobile number from all known in-memory, stored, and profile sources
- * Prevents masked strings (e.g. '••••••', '+91 97••• ••863') from ever overwriting or hiding the real phone number.
- */
-function getUnmaskedContactFromAnywhere(type = 'father', fallbackProf = null) {
-    const find10 = (v) => {
-        if (!v || (typeof v !== 'string' && typeof v !== 'number')) return '';
-        const s = String(v).trim();
-        if (s.includes('•') || s.includes('*')) return '';
-        const ext = (typeof extract10DigitMobile === 'function') 
-            ? extract10DigitMobile(s) 
-            : s.replace(/\D/g, '').slice(-10);
-        return (ext && ext.length === 10) ? ext : '';
-    };
-
-    const myProf = fallbackProf || (typeof state !== 'undefined' && state.currentUser ? (window.PROFILES || []).find(p => p && (
-        (state.currentUser.id && (String(p.id) === String(state.currentUser.id) || String(p.userId) === String(state.currentUser.id) || String(p.user_id) === String(state.currentUser.id))) ||
-        (state.currentUser.email && p.email && !p.email.includes('•') && p.email.toLowerCase().trim() === state.currentUser.email.toLowerCase().trim())
-    )) : null);
-
-    const curU = (typeof state !== 'undefined' && state.currentUser) ? state.currentUser : null;
-    let sAcc = null;
-    if (typeof getStoredAccounts === 'function') {
-        try {
-            const accs = getStoredAccounts();
-            const email = (curU?.email || '').trim().toLowerCase();
-            const id = curU?.id || myProf?.id;
-            sAcc = accs.find(a => a && (
-                (email && a.email && a.email.toLowerCase().trim() === email) ||
-                (id && (String(a.id) === String(id) || String(a.userId) === String(id) || String(a.profileId) === String(id)))
-            ));
-        } catch (_) {}
-    }
-
-    if (type === 'father') {
-        const isFamExplicitlyOn = (
-            myProf?.familyDetailsEnabled === true ||
-            myProf?.family_details_enabled === true ||
-            curU?.familyDetailsEnabled === true ||
-            curU?.family_details_enabled === true
-        );
-        const isFamDisabled = !isFamExplicitlyOn && (
-            myProf?.familyDetailsEnabled === false ||
-            myProf?.family_details_enabled === false ||
-            myProf?.raw_data?.familyDetailsEnabled === false ||
-            myProf?.raw_data?.family_details_enabled === false ||
-            curU?.familyDetailsEnabled === false ||
-            curU?.family_details_enabled === false
-        );
-        if (isFamDisabled) return '';
-
-        const candidates = [
-            myProf?.rawFatherMobile,
-            myProf?.father_mobile,
-            myProf?.fatherMobile,
-            myProf?.raw_data?.rawFatherMobile,
-            myProf?.raw_data?.father_mobile,
-            myProf?.raw_data?.fatherMobile,
-            curU?.rawFatherMobile,
-            curU?.father_mobile,
-            curU?.fatherMobile,
-            sAcc?.rawFatherMobile,
-            sAcc?.father_mobile,
-            sAcc?.fatherMobile,
-            (typeof state !== 'undefined') ? state.regData?.fatherMobile : null
-        ];
-        for (const c of candidates) {
-            const num = find10(c);
-            if (num) return num;
-        }
-    } else {
-        const candidates = [
-            myProf?.rawOwnMobile,
-            myProf?.own_mobile,
-            myProf?.ownMobile,
-            myProf?.mobile,
-            myProf?.raw_data?.rawOwnMobile,
-            myProf?.raw_data?.own_mobile,
-            myProf?.raw_data?.ownMobile,
-            myProf?.raw_data?.mobile,
-            curU?.rawOwnMobile,
-            curU?.own_mobile,
-            curU?.ownMobile,
-            curU?.mobile,
-            sAcc?.rawOwnMobile,
-            sAcc?.own_mobile,
-            sAcc?.ownMobile,
-            sAcc?.mobile,
-            (typeof state !== 'undefined') ? state.regData?.ownMobile : null
-        ];
-        for (const c of candidates) {
-            const num = find10(c);
-            if (num) return num;
-        }
-    }
-    return '';
-}
-
 function getCurrentUserProfile() {
     if (!state.currentUser) return null;
     const curId = state.currentUser.id || state.currentUser.userId || state.currentUser.profileId;
@@ -378,81 +214,16 @@ function getCurrentUserProfile() {
         } catch (_) {}
     }
 
-    const cleanFM = getUnmaskedContactFromAnywhere('father', myProfile);
-    const cleanOM = getUnmaskedContactFromAnywhere('own', myProfile);
-
     if (myProfile) {
-        // Hydrate any missing fields in myProfile from state.currentUser, storedAcc, or state.regData
         const src = storedAcc || state.currentUser || {};
         if (!myProfile.dob && src.dob) myProfile.dob = src.dob;
         if (!myProfile.age && src.age) myProfile.age = src.age;
-        if (!myProfile.height && src.height) myProfile.height = src.height;
-        if (!myProfile.weight && src.weight) myProfile.weight = src.weight;
-        if (!myProfile.education && src.education) myProfile.education = src.education;
-        if (!myProfile.occ && (src.occupation || src.occ)) myProfile.occ = src.occupation || src.occ;
-        if (!myProfile.occupation && (src.occupation || src.occ)) myProfile.occupation = src.occupation || src.occ;
-        if (!myProfile.income && src.income) myProfile.income = src.income;
         if (!myProfile.marital && src.marital) myProfile.marital = src.marital;
         if (!myProfile.physical && src.physical) myProfile.physical = src.physical;
-        if ((!myProfile.hobbies || !myProfile.hobbies.length) && Array.isArray(src.hobbies)) myProfile.hobbies = src.hobbies;
-
-        const isFamExplicitlyOff = (
-            myProfile.familyDetailsEnabled === false ||
-            myProfile.family_details_enabled === false ||
-            myProfile.raw_data?.familyDetailsEnabled === false ||
-            myProfile.raw_data?.family_details_enabled === false ||
-            src.familyDetailsEnabled === false ||
-            src.family_details_enabled === false
-        );
-
-        const isFamExplicitlyOn = !isFamExplicitlyOff && (
-            myProfile.familyDetailsEnabled === true ||
-            myProfile.family_details_enabled === true ||
-            myProfile.raw_data?.familyDetailsEnabled === true ||
-            myProfile.raw_data?.family_details_enabled === true ||
-            src.familyDetailsEnabled === true ||
-            src.family_details_enabled === true
-        );
-
-        myProfile.familyDetailsEnabled = isFamExplicitlyOff ? false : (isFamExplicitlyOn || (myProfile.familyDetailsEnabled !== false));
-        myProfile.family_details_enabled = myProfile.familyDetailsEnabled;
-
-        // Populate family fields from src if not already on myProfile (ALWAYS PRESERVE for self-editing)
-        if (!myProfile.father && (src.father || src.fatherName || src.father_name)) myProfile.father = src.father || src.fatherName || src.father_name;
-        if (!myProfile.fatherName && (src.father || src.fatherName || src.father_name)) myProfile.fatherName = src.father || src.fatherName || src.father_name;
-        if (!myProfile.fatherOcc && (src.fatherOcc || src.father_occ)) myProfile.fatherOcc = src.fatherOcc || src.father_occ;
-        if (!myProfile.father_occ && (src.fatherOcc || src.father_occ)) myProfile.father_occ = src.fatherOcc || src.father_occ;
-
-        if (cleanFM) {
-            myProfile.rawFatherMobile = cleanFM;
-            myProfile.father_mobile = cleanFM;
-            myProfile.fatherMobile = (typeof formatPhoneNumber === 'function') ? formatPhoneNumber(cleanFM) : cleanFM;
-        }
-
-        if (!myProfile.mother && (src.mother || src.motherName || src.mother_name)) myProfile.mother = src.mother || src.motherName || src.mother_name;
-        if (!myProfile.motherName && (src.mother || src.motherName || src.mother_name)) myProfile.motherName = src.mother || src.motherName || src.mother_name;
-        if (!myProfile.motherOcc && (src.motherOcc || src.mother_occ)) myProfile.motherOcc = src.motherOcc || src.mother_occ;
-        if (!myProfile.mother_occ && (src.motherOcc || src.mother_occ)) myProfile.mother_occ = src.motherOcc || src.mother_occ;
-        if ((!myProfile.sister || myProfile.sister === '—' || myProfile.sister === 'None') && src.sister && src.sister !== 'None') myProfile.sister = src.sister;
-        if ((!myProfile.brother || myProfile.brother === '—' || myProfile.brother === 'None') && src.brother && src.brother !== 'None') myProfile.brother = src.brother;
-
-        if (cleanOM) {
-            myProfile.rawOwnMobile = cleanOM;
-            myProfile.own_mobile = cleanOM;
-            myProfile.ownMobile = (typeof formatPhoneNumber === 'function') ? formatPhoneNumber(cleanOM) : cleanOM;
-            myProfile.mobile = (typeof formatPhoneNumber === 'function') ? formatPhoneNumber(cleanOM) : cleanOM;
-        }
-
-        if (!myProfile.profileCreatedBy && (src.profileCreatedBy || src.created_by)) {
-            myProfile.profileCreatedBy = src.profileCreatedBy || src.created_by;
-            myProfile.created_by = src.profileCreatedBy || src.created_by;
-        }
         if (!myProfile.village && (src.village || src.city)) myProfile.village = src.village || src.city;
         if (!myProfile.city && (src.city || src.village)) myProfile.city = src.city || src.village;
         if (!myProfile.taluka && src.taluka) myProfile.taluka = src.taluka;
         if (!myProfile.district && src.district) myProfile.district = src.district;
-        if (!myProfile.fullAddress && (src.fullAddress || src.address || src.full_address)) myProfile.fullAddress = src.fullAddress || src.address || src.full_address;
-        if (!myProfile.address && (src.fullAddress || src.address || src.full_address)) myProfile.address = src.fullAddress || src.address || src.full_address;
         if ((!myProfile.photos || !myProfile.photos.length) && (Array.isArray(src.photos) && src.photos.length > 0)) myProfile.photos = src.photos;
     } else {
         const isGirl = (state.currentUser.gender || state.regData?.gender || storedAcc?.gender) === 'Girl' || (state.currentUser.gender || state.regData?.gender || storedAcc?.gender) === 'girls';
@@ -466,34 +237,15 @@ function getCurrentUserProfile() {
             user_id: String(curId || storedAcc?.id || ''),
             name: state.currentUser.name || storedAcc?.name || state.regData?.name || '',
             gender: isGirl ? 'girls' : 'boys',
-            community: state.currentUser.caste || storedAcc?.caste || state.regData?.caste || 'Luhar Suthar',
+            community: state.currentUser.caste || storedAcc?.caste || state.regData?.caste || '',
             dob: state.currentUser.dob || storedAcc?.dob || state.regData?.dob || '',
             age: state.currentUser.age || storedAcc?.age || state.regData?.age || 24,
-            height: state.currentUser.height || storedAcc?.height || state.regData?.height || "5'6\"",
-            weight: state.currentUser.weight || storedAcc?.weight || state.regData?.weight || '60 kg',
             marital: state.currentUser.marital || storedAcc?.marital || state.regData?.marital || 'Unmarried',
             physical: state.currentUser.physical || storedAcc?.physical || state.regData?.physical || 'Normal',
-            occ: state.currentUser.occupation || state.currentUser.occ || storedAcc?.occupation || storedAcc?.occ || state.regData?.occupation || 'Professional',
-            occupation: state.currentUser.occupation || state.currentUser.occ || storedAcc?.occupation || storedAcc?.occ || state.regData?.occupation || 'Professional',
-            income: state.currentUser.income || storedAcc?.income || state.regData?.income || '₹40K – ₹75K',
-            education: state.currentUser.education || storedAcc?.education || state.regData?.education || 'Graduate',
-            father: state.currentUser.father || state.currentUser.fatherName || storedAcc?.father || storedAcc?.fatherName || state.regData?.fatherName || '',
-            fatherOcc: state.currentUser.fatherOcc || storedAcc?.fatherOcc || state.regData?.fatherOcc || '',
-            fatherMobile: state.currentUser.fatherMobile || storedAcc?.fatherMobile || state.regData?.fatherMobile || '',
-            mother: state.currentUser.mother || state.currentUser.motherName || storedAcc?.mother || storedAcc?.motherName || state.regData?.motherName || '',
-            motherOcc: state.currentUser.motherOcc || storedAcc?.motherOcc || state.regData?.motherOcc || '',
-            sister: state.currentUser.sister || storedAcc?.sister || state.regData?.sister || 'None',
-            brother: state.currentUser.brother || storedAcc?.brother || state.regData?.brother || 'None',
             village: state.currentUser.village || state.currentUser.city || storedAcc?.village || storedAcc?.city || state.regData?.city || '',
             city: state.currentUser.city || state.currentUser.village || storedAcc?.city || storedAcc?.village || state.regData?.city || '',
             taluka: state.currentUser.taluka || storedAcc?.taluka || state.regData?.taluka || '',
             district: state.currentUser.district || storedAcc?.district || state.regData?.district || '',
-            address: state.currentUser.address || storedAcc?.address || state.regData?.address || '',
-            fullAddress: state.currentUser.fullAddress || state.currentUser.full_address || state.currentUser.address || storedAcc?.fullAddress || storedAcc?.address || state.regData?.address || '',
-            full_address: state.currentUser.fullAddress || state.currentUser.full_address || state.currentUser.address || storedAcc?.fullAddress || storedAcc?.address || state.regData?.address || '',
-            hobbies: state.currentUser.hobbies || storedAcc?.hobbies || state.regData?.hobbies || [],
-            ownMobile: state.currentUser.ownMobile || state.currentUser.mobile || storedAcc?.ownMobile || storedAcc?.mobile || state.regData?.ownMobile || '',
-            mobile: state.currentUser.ownMobile || state.currentUser.mobile || storedAcc?.ownMobile || storedAcc?.mobile || state.regData?.ownMobile || '',
             email: state.currentUser.email || storedAcc?.email || '',
             img: fallbackImg,
             photos: fallbackPhotos.length > 0 ? fallbackPhotos : [fallbackImg],
@@ -508,52 +260,12 @@ function getCurrentUserProfile() {
     return myProfile;
 }
 
-/**
- * Handle selection of Profile Managed By in Edit Profile (Myself vs Parents)
- * @param {'Self'|'Parents'} type
- */
-function pickEditProfileCreatedBy(type) {
-    const val = (type === 'Parents' || String(type).toLowerCase().includes('parent') || String(type).includes('વાલી')) ? 'Parents' : 'Self';
-    window._editProfileCreatedBy = val;
-
-    const selfCard = document.getElementById('editCreatedForSelf');
-    const parentsCard = document.getElementById('editCreatedForParents');
-    const checkSelf = document.getElementById('editCreatedCheckSelf');
-    const checkParents = document.getElementById('editCreatedCheckParents');
-
-    if (val === 'Self') {
-        if (selfCard) {
-            selfCard.style.borderColor = 'var(--primary)';
-            selfCard.style.background = 'var(--primary-light)';
-        }
-        if (parentsCard) {
-            parentsCard.style.borderColor = 'var(--border)';
-            parentsCard.style.background = '#fff';
-        }
-        if (checkSelf) checkSelf.style.color = 'var(--primary)';
-        if (checkParents) checkParents.style.color = 'transparent';
-    } else {
-        if (parentsCard) {
-            parentsCard.style.borderColor = '#059669';
-            parentsCard.style.background = 'rgba(16,185,129,0.12)';
-        }
-        if (selfCard) {
-            selfCard.style.borderColor = 'var(--border)';
-            selfCard.style.background = '#fff';
-        }
-        if (checkParents) checkParents.style.color = '#059669';
-        if (checkSelf) checkSelf.style.color = 'transparent';
-    }
-}
-window.pickEditProfileCreatedBy = pickEditProfileCreatedBy;
-
 async function populateEditProfile() {
     if (!state.currentUser || !state.currentUser.email) {
         if (typeof go === 'function') go('scr-welcome', true);
         return;
     }
 
-    // Single Source of Truth: Fetch live, unmasked profile directly from Supabase profiles table
     let myProfile = null;
     const client = (typeof getSupabaseClient === 'function') ? getSupabaseClient() : null;
     if (client && state.currentUser.email) {
@@ -605,70 +317,18 @@ async function populateEditProfile() {
         }
         if (myProfile.dob) state.currentUser.dob = myProfile.dob;
         if (myProfile.age) state.currentUser.age = myProfile.age;
-        if (myProfile.height) state.currentUser.height = myProfile.height;
-        if (myProfile.weight) state.currentUser.weight = myProfile.weight;
-        if (myProfile.education) state.currentUser.education = myProfile.education;
-        if (myProfile.occupation || myProfile.occ) {
-            state.currentUser.occupation = myProfile.occupation || myProfile.occ;
-            state.currentUser.occ = myProfile.occupation || myProfile.occ;
-        }
-        if (myProfile.income) state.currentUser.income = myProfile.income;
         if (myProfile.marital) state.currentUser.marital = myProfile.marital;
         if (myProfile.physical) state.currentUser.physical = myProfile.physical;
-        if (Array.isArray(myProfile.hobbies)) state.currentUser.hobbies = myProfile.hobbies;
         if (myProfile.village || myProfile.city) {
             state.currentUser.village = myProfile.village || myProfile.city;
             state.currentUser.city = myProfile.village || myProfile.city;
         }
         if (myProfile.taluka) state.currentUser.taluka = myProfile.taluka;
         if (myProfile.district) state.currentUser.district = myProfile.district;
-        if (myProfile.fullAddress || myProfile.address) {
-            state.currentUser.address = myProfile.fullAddress || myProfile.address;
-            state.currentUser.fullAddress = myProfile.fullAddress || myProfile.address;
-        }
-        const om = (!myProfile.rawOwnMobile?.includes('•') && myProfile.rawOwnMobile) ||
-                   (!myProfile.ownMobile?.includes('•') && myProfile.ownMobile) ||
-                   (!myProfile.mobile?.includes('•') && myProfile.mobile);
-        if (om) {
-            state.currentUser.ownMobile = om;
-            state.currentUser.mobile = om;
-            state.currentUser.rawOwnMobile = om;
-        }
-
-        state.currentUser.familyDetailsEnabled = myProfile.familyDetailsEnabled;
-        state.currentUser.family_details_enabled = myProfile.family_details_enabled;
-
-        const fn = myProfile.father || myProfile.fatherName || myProfile.father_name;
-        if (fn) { state.currentUser.father = fn; state.currentUser.fatherName = fn; state.currentUser.father_name = fn; }
-        const fo = myProfile.fatherOcc || myProfile.father_occ;
-        if (fo) { state.currentUser.fatherOcc = fo; state.currentUser.father_occ = fo; }
-        const fm = (!String(myProfile.rawFatherMobile || '').includes('•') && myProfile.rawFatherMobile) ||
-                   (!String(myProfile.father_mobile || '').includes('•') && myProfile.father_mobile) ||
-                   (!String(myProfile.fatherMobile || '').includes('•') && myProfile.fatherMobile);
-        if (fm) { state.currentUser.fatherMobile = fm; state.currentUser.rawFatherMobile = fm; state.currentUser.father_mobile = fm; }
-        const mn = myProfile.mother || myProfile.motherName || myProfile.mother_name;
-        if (mn) { state.currentUser.mother = mn; state.currentUser.motherName = mn; state.currentUser.mother_name = mn; }
-        const mo = myProfile.motherOcc || myProfile.mother_occ;
-        if (mo) { state.currentUser.motherOcc = mo; state.currentUser.mother_occ = mo; }
-        if (myProfile.sister && myProfile.sister !== 'None') state.currentUser.sister = myProfile.sister;
-        if (myProfile.brother && myProfile.brother !== 'None') state.currentUser.brother = myProfile.brother;
 
         if (typeof saveSessionState === 'function') saveSessionState();
         if (typeof updateHeaderUserDisplay === 'function') updateHeaderUserDisplay();
     }
-
-    // Profile Managed By Selection (Myself vs Parents)
-    const rawCreator = String(
-        myProfile.profileCreatedBy ||
-        myProfile.created_by ||
-        myProfile.raw_data?.profileCreatedBy ||
-        myProfile.raw_data?.created_by ||
-        state.currentUser?.profileCreatedBy ||
-        state.currentUser?.created_by ||
-        'Self'
-    ).trim();
-    const isParentManaged = rawCreator.toLowerCase().includes('parent') || rawCreator.includes('વાલી');
-    pickEditProfileCreatedBy(isParentManaged ? 'Parents' : 'Self');
 
     // Photos (3 Slots)
     const photos = (myProfile.photos && myProfile.photos.length > 0) ? myProfile.photos : (myProfile.img ? [myProfile.img] : []);
@@ -696,146 +356,13 @@ async function populateEditProfile() {
     const dobEl = document.getElementById('editDobInput');
     if (dobEl) dobEl.value = myProfile.dob || state.currentUser?.dob || '';
 
-    // Height (cm) - Safe parse for cm or feet/inches
-    const heightEl = document.getElementById('editHeight');
-    if (heightEl) {
-        let hVal = 170;
-        const rawH = myProfile.height || state.currentUser?.height || '';
-        if (rawH) {
-            const digits = parseInt(String(rawH).replace(/\D/g, ''), 10);
-            if (!isNaN(digits) && digits >= 90 && digits <= 250) {
-                hVal = digits;
-            } else if (String(rawH).includes("'")) {
-                const match = String(rawH).match(/(\d+)'\s*(\d+)?/);
-                if (match) {
-                    const feet = parseInt(match[1], 10);
-                    const inches = parseInt(match[2] || 0, 10);
-                    hVal = Math.round((feet * 12 + inches) * 2.54);
-                }
-            }
-        }
-        heightEl.value = String(hVal);
-    }
-
-    // Weight (kg) - Safe parse
-    const weightEl = document.getElementById('editWeight');
-    if (weightEl) {
-        let wVal = 65;
-        const rawW = myProfile.weight || state.currentUser?.weight || '';
-        if (rawW) {
-            const digits = parseInt(String(rawW).replace(/\D/g, ''), 10);
-            if (!isNaN(digits) && digits >= 30 && digits <= 200) {
-                wVal = digits;
-            }
-        }
-        weightEl.value = String(wVal);
-    }
-
     const maritalSpan = document.querySelector('#ddMaritalEdit .dd-trigger span');
     if (maritalSpan) maritalSpan.textContent = myProfile.marital || state.currentUser?.marital || 'Unmarried';
 
     const physicalSpan = document.querySelector('#ddPhysicalEdit .dd-trigger span');
     if (physicalSpan) physicalSpan.textContent = myProfile.physical || state.currentUser?.physical || 'Normal';
 
-    const occEl = document.getElementById('editOccupation');
-    if (occEl) occEl.value = myProfile.occ || myProfile.occupation || state.currentUser?.occupation || state.currentUser?.occ || '';
-
-    const incomeSpan = document.querySelector('#ddIncomeEdit .dd-trigger span');
-    if (incomeSpan) incomeSpan.textContent = myProfile.income || state.currentUser?.income || '₹40K – ₹75K';
-
-    const eduEl = document.getElementById('editEducation');
-    if (eduEl) eduEl.value = myProfile.education || state.currentUser?.education || '';
-
-    // Family details
-    const fNameEl = document.getElementById('editFatherName');
-    const fNameVal = myProfile.father || myProfile.fatherName || myProfile.father_name || state.currentUser?.father || state.currentUser?.fatherName || state.currentUser?.father_name || '';
-    if (fNameEl) fNameEl.value = fNameVal;
-
-    const fOccEl = document.getElementById('editFatherOcc');
-    const fOccVal = myProfile.fatherOcc || myProfile.father_occ || state.currentUser?.fatherOcc || state.currentUser?.father_occ || '';
-    if (fOccEl) fOccEl.value = fOccVal;
-
-    const fMobileEl = document.getElementById('editFatherMobile');
-    let cleanFM = '';
-    if (fMobileEl) {
-        cleanFM = (!String(myProfile.rawFatherMobile || '').includes('•') && myProfile.rawFatherMobile) ||
-                  (!String(myProfile.father_mobile || '').includes('•') && myProfile.father_mobile) ||
-                  (!String(myProfile.fatherMobile || '').includes('•') && myProfile.fatherMobile) ||
-                  (!String(myProfile.raw_data?.rawFatherMobile || '').includes('•') && myProfile.raw_data?.rawFatherMobile) ||
-                  (!String(myProfile.raw_data?.father_mobile || '').includes('•') && myProfile.raw_data?.father_mobile) ||
-                  (!String(myProfile.raw_data?.fatherMobile || '').includes('•') && myProfile.raw_data?.fatherMobile) ||
-                  (!String(state.currentUser?.rawFatherMobile || '').includes('•') && state.currentUser?.rawFatherMobile) ||
-                  (!String(state.currentUser?.father_mobile || '').includes('•') && state.currentUser?.father_mobile) ||
-                  (!String(state.currentUser?.fatherMobile || '').includes('•') && state.currentUser?.fatherMobile) ||
-                  '';
-        fMobileEl.value = cleanFM ? ((typeof formatPhoneNumber === 'function') ? formatPhoneNumber(cleanFM) : cleanFM) : '';
-    }
-
-    const mNameEl = document.getElementById('editMotherName');
-    const mNameVal = myProfile.mother || myProfile.motherName || myProfile.mother_name || state.currentUser?.mother || state.currentUser?.motherName || state.currentUser?.mother_name || '';
-    if (mNameEl) mNameEl.value = mNameVal;
-
-    const mOccEl = document.getElementById('editMotherOcc');
-    const mOccVal = myProfile.motherOcc || myProfile.mother_occ || state.currentUser?.motherOcc || state.currentUser?.mother_occ || '';
-    if (mOccEl) mOccEl.value = mOccVal;
-
-    const sisterEl = document.getElementById('editSister');
-    const sisterVal = (myProfile.sister && myProfile.sister !== '—' && myProfile.sister !== 'None') ? myProfile.sister : (state.currentUser?.sister && state.currentUser.sister !== 'None' ? state.currentUser.sister : '');
-    if (sisterEl) sisterEl.value = sisterVal;
-
-    const brotherEl = document.getElementById('editBrother');
-    const brotherVal = (myProfile.brother && myProfile.brother !== '—' && myProfile.brother !== 'None') ? myProfile.brother : (state.currentUser?.brother && state.currentUser.brother !== 'None' ? state.currentUser.brother : '');
-    if (brotherEl) brotherEl.value = brotherVal;
-
-    // Toggle Family Details based on explicit flag and whether user has existing family details
-    const isFamExplicitlyOff = (
-        myProfile.familyDetailsEnabled === false ||
-        myProfile.family_details_enabled === false ||
-        myProfile.raw_data?.familyDetailsEnabled === false ||
-        myProfile.raw_data?.family_details_enabled === false
-    );
-
-    const isFamExplicitlyOn = !isFamExplicitlyOff && (
-        myProfile.familyDetailsEnabled === true ||
-        myProfile.family_details_enabled === true ||
-        myProfile.raw_data?.familyDetailsEnabled === true ||
-        myProfile.raw_data?.family_details_enabled === true
-    );
-
-    const hasFamilyDetails = Boolean(
-        (fNameVal && fNameVal.trim() !== '' && fNameVal !== '—') ||
-        (fOccVal && fOccVal.trim() !== '' && fOccVal !== '—') ||
-        (cleanFM && cleanFM.trim() !== '') ||
-        (mNameVal && mNameVal.trim() !== '' && mNameVal !== '—') ||
-        (mOccVal && mOccVal.trim() !== '' && mOccVal !== '—') ||
-        (sisterVal && sisterVal.trim() !== '' && sisterVal !== '—' && sisterVal !== 'None') ||
-        (brotherVal && brotherVal.trim() !== '' && brotherVal !== '—' && brotherVal !== 'None')
-    );
-
-    // If user explicitly turned toggle OFF, it MUST stay OFF!
-    // If explicitly ON, it stays ON.
-    // Fallback to ON only if neither was set (e.g. legacy profile with existing details)
-    const isFamilyToggleActive = isFamExplicitlyOff
-        ? false
-        : (isFamExplicitlyOn || (myProfile.familyDetailsEnabled === undefined && hasFamilyDetails));
-
-    const tglEditFam = document.getElementById('tglEditFamily');
-    const editFamContainer = document.getElementById('editFamilyInputsContainer');
-    const editFamSubtext = document.getElementById('editFamilyToggleSubtext');
-    if (tglEditFam && editFamContainer) {
-        if (isFamilyToggleActive) {
-            tglEditFam.classList.add('on');
-            editFamContainer.style.display = 'block';
-            if (editFamSubtext) editFamSubtext.textContent = 'Family details enabled • Turn OFF if you wish to skip (પરિવારની વિગત ચાલુ છે • છુપાવવા માટે બંધ કરો)';
-        } else {
-            tglEditFam.classList.remove('on');
-            editFamContainer.style.display = 'none';
-            if (editFamSubtext) editFamSubtext.textContent = 'Optional • Turn ON to add or update family details (મરજીયાત • પરિવાર વિગત ઉમેરવા ચાલુ કરો)';
-            // Preserve user-entered family details in input fields so if they turn toggle ON, nothing is lost
-        }
-    }
-
-    // Address (Properly restored from registration and profile)
+    // Address
     const cityEl = document.getElementById('editCity');
     if (cityEl) cityEl.value = myProfile.village || myProfile.city || state.currentUser?.village || state.currentUser?.city || state.regData?.city || '';
 
@@ -844,36 +371,6 @@ async function populateEditProfile() {
 
     const distEl = document.getElementById('editDistrict');
     if (distEl) distEl.value = myProfile.district || state.currentUser?.district || state.regData?.district || '';
-
-    const addrEl = document.getElementById('editAddress');
-    if (addrEl) addrEl.value = myProfile.fullAddress || myProfile.full_address || myProfile.address || state.currentUser?.fullAddress || state.currentUser?.full_address || state.currentUser?.address || state.regData?.address || '';
-
-    // Hobbies
-    const hobbyWrap = document.getElementById('editHobbyList');
-    if (hobbyWrap) {
-        hobbyWrap.innerHTML = '';
-        const hList = Array.isArray(myProfile.hobbies) && myProfile.hobbies.length > 0
-            ? myProfile.hobbies
-            : (Array.isArray(state.currentUser?.hobbies) && state.currentUser.hobbies.length > 0 ? state.currentUser.hobbies : []);
-        if (hList.length > 0) {
-            hList.forEach(h => {
-                const row = document.createElement('div');
-                row.className = 'hobby-card';
-                row.innerHTML = `<input class="input" value="${escapeHtml(h)}" placeholder="Enter hobby" oninput="this.classList.remove('input-error');this.style.borderColor='';">
-                <button class="hobby-remove" onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>`;
-                hobbyWrap.appendChild(row);
-            });
-        }
-    }
-
-    // Contact number (private admin only)
-    const ownMobileEl = document.getElementById('editOwnMobile');
-    if (ownMobileEl) {
-        const cleanOM = (typeof getUnmaskedContactFromAnywhere === 'function')
-            ? getUnmaskedContactFromAnywhere('own', myProfile)
-            : (myProfile.rawOwnMobile || myProfile.own_mobile || myProfile.mobile || '');
-        ownMobileEl.value = cleanOM ? ((typeof formatPhoneNumber === 'function') ? formatPhoneNumber(cleanOM) : cleanOM) : '';
-    }
 
     // Visibility toggle
     const visibleToggle = document.getElementById('editVisibleToggle');
@@ -888,163 +385,31 @@ async function populateEditProfile() {
     }
 }
 
-function toggleEditFamily(e) {
-    if (e) {
-        e.preventDefault();
-        e.stopPropagation();
-    }
-    const tgl = document.getElementById('tglEditFamily');
-    const container = document.getElementById('editFamilyInputsContainer');
-    const subtext = document.getElementById('editFamilyToggleSubtext');
-    if (!tgl || !container) return;
-
-    const willBeOn = !tgl.classList.contains('on');
-    tgl.classList.toggle('on', willBeOn);
-    container.style.display = willBeOn ? 'block' : 'none';
-
-    if (subtext) {
-        subtext.textContent = willBeOn
-            ? 'Family details enabled • Turn OFF if you wish to skip (પરિવારની વિગત ચાલુ છે • છુપાવવા માટે બંધ કરો)'
-            : 'Optional • Turn ON to add or update family details (મરજીયાત • પરિવાર વિગત ઉમેરવા ચાલુ કરો)';
-    }
-
-    if (!willBeOn) {
-        ['editFatherName', 'editFatherOcc', 'editFatherMobile', 'editMotherName', 'editMotherOcc', 'editSister', 'editBrother'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) {
-                el.classList.remove('input-error');
-                el.style.borderColor = '';
-            }
-        });
-    }
-}
-window.toggleEditFamily = toggleEditFamily;
-
 async function saveEditProfile() {
     const myProfile = getCurrentUserProfile();
 
     const fullNameEl = document.getElementById('editFullName');
-    const fNameEl = document.getElementById('editFatherName');
-    const fMobileEl = document.getElementById('editFatherMobile');
-    const ownMobileEl = document.getElementById('editOwnMobile');
     const cityEl = document.getElementById('editCity');
+    const distEl = document.getElementById('editDistrict');
 
     const fullName = fullNameEl ? fullNameEl.value.trim() : '';
-    if (!fullName) {
-        highlightFieldError(fullNameEl, 'Full name is required');
+    if (!fullName || fullName.length < 2) {
+        highlightFieldError(fullNameEl, 'Full name is required (પૂરું નામ લખો)');
         showToast('Please enter your full name');
         return;
     }
 
-    // Family Details Toggle Evaluation & Strict Validation when ON
-    const isFamilyOn = document.getElementById('tglEditFamily')?.classList.contains('on');
-    let fatherNameVal = '';
-    let fatherOccVal = '';
-    let cleanFatherMobile = '';
-    let motherNameVal = '';
-    let motherOccVal = '';
-    let sisterVal = '—';
-    let brotherVal = '—';
-
-    const fOccEl = document.getElementById('editFatherOcc');
-    const mNameEl = document.getElementById('editMotherName');
-    const mOccEl = document.getElementById('editMotherOcc');
-    const sisterEl = document.getElementById('editSister');
-    const brotherEl = document.getElementById('editBrother');
-
-    if (isFamilyOn) {
-        fatherNameVal = fNameEl ? fNameEl.value.trim() : '';
-        if (!fatherNameVal || fatherNameVal === '—') {
-            highlightFieldError(fNameEl, "Father's name is required (પિતાનું નામ દાખલ કરો)");
-            showToast("Please enter Father's full name (પિતાનું પૂરું નામ લખો)");
-            fNameEl?.focus();
-            return;
-        }
-
-        fatherOccVal = fOccEl ? fOccEl.value.trim() : '';
-        if (!fatherOccVal || fatherOccVal === '—') {
-            highlightFieldError(fOccEl, "Father's occupation is required (પિતાનો વ્યવસાય દાખલ કરો)");
-            showToast("Please enter Father's occupation (પિતાનો વ્યવસાય લખો)");
-            fOccEl?.focus();
-            return;
-        }
-
-        const rawFatherMobile = fMobileEl ? fMobileEl.value.trim() : '';
-        cleanFatherMobile = extract10DigitMobile(rawFatherMobile);
-        if (!cleanFatherMobile || cleanFatherMobile.length !== 10 || !/^[6-9]\d{9}$/.test(cleanFatherMobile)) {
-            highlightFieldError(fMobileEl, "Please enter a valid 10-digit mobile number for father (પિતાનો ૧૦ આંકડાનો મોબાઈલ નંબર દાખલ કરો)");
-            showToast("Please enter a valid 10-digit mobile number for father");
-            fMobileEl?.focus();
-            return;
-        }
-        if (fMobileEl) fMobileEl.value = formatPhoneNumber(cleanFatherMobile);
-
-        motherNameVal = mNameEl ? mNameEl.value.trim() : '';
-        if (!motherNameVal || motherNameVal === '—') {
-            highlightFieldError(mNameEl, "Mother's name is required (માતાનું નામ દાખલ કરો)");
-            showToast("Please enter Mother's name (માતાનું નામ લખો)");
-            mNameEl?.focus();
-            return;
-        }
-
-        motherOccVal = mOccEl ? mOccEl.value.trim() : '';
-        if (!motherOccVal || motherOccVal === '—') {
-            highlightFieldError(mOccEl, "Mother's occupation is required (માતાનો વ્યવસાય દાખલ કરો)");
-            showToast("Please enter Mother's occupation (માતાનો વ્યવસાય લખો)");
-            mOccEl?.focus();
-            return;
-        }
-
-        sisterVal = sisterEl ? sisterEl.value.trim() : '';
-        if (!sisterVal || sisterVal === '—') {
-            highlightFieldError(sisterEl, "Sister details required (e.g. 1 married, or None) (બહેનની વિગત દાખલ કરો)");
-            showToast("Please specify Sister details (or 'None')");
-            sisterEl?.focus();
-            return;
-        }
-
-        brotherVal = brotherEl ? brotherEl.value.trim() : '';
-        if (!brotherVal || brotherVal === '—') {
-            highlightFieldError(brotherEl, "Brother details required (e.g. 1 younger, or None) (ભાઈની વિગત દાખલ કરો)");
-            showToast("Please specify Brother details (or 'None')");
-            brotherEl?.focus();
-            return;
-        }
-    } else {
-        // Toggle is OFF:
-        // PRESERVE user's entered family details so they are NEVER erased or lost!
-        fatherNameVal = (fNameEl && fNameEl.value.trim()) || myProfile?.father || myProfile?.fatherName || myProfile?.father_name || state.currentUser?.father || '';
-        fatherOccVal = (fOccEl && fOccEl.value.trim()) || myProfile?.fatherOcc || myProfile?.father_occ || state.currentUser?.fatherOcc || '';
-
-        const rawFatherMobile = fMobileEl ? fMobileEl.value.trim() : '';
-        const extractedFM = extract10DigitMobile(rawFatherMobile);
-        cleanFatherMobile = extractedFM || (typeof getUnmaskedContactFromAnywhere === 'function' ? getUnmaskedContactFromAnywhere('father', myProfile) : '') || myProfile?.rawFatherMobile || myProfile?.father_mobile || '';
-
-        motherNameVal = (mNameEl && mNameEl.value.trim()) || myProfile?.mother || myProfile?.motherName || myProfile?.mother_name || state.currentUser?.mother || '';
-        motherOccVal = (mOccEl && mOccEl.value.trim()) || myProfile?.motherOcc || myProfile?.mother_occ || state.currentUser?.motherOcc || '';
-        sisterVal = (sisterEl && sisterEl.value.trim()) || myProfile?.sister || state.currentUser?.sister || '—';
-        brotherVal = (brotherEl && brotherEl.value.trim()) || myProfile?.brother || state.currentUser?.brother || '—';
-    }
-
-    const rawOwnMobile = ownMobileEl ? ownMobileEl.value.trim() : '';
-    let cleanOwnMobile = extract10DigitMobile(rawOwnMobile);
-    if (!cleanOwnMobile) {
-        // Fallback to any unmasked existing personal mobile in profile, currentUser, or stored accounts
-        cleanOwnMobile = (typeof getUnmaskedContactFromAnywhere === 'function')
-            ? getUnmaskedContactFromAnywhere('own', myProfile)
-            : '';
-    }
-    if (!cleanOwnMobile) {
-        highlightFieldError(ownMobileEl, "Please enter your valid 10-digit personal mobile number");
-        showToast("Please enter your valid 10-digit personal mobile number");
-        return;
-    }
-    if (ownMobileEl) ownMobileEl.value = formatPhoneNumber(cleanOwnMobile);
-
     const city = cityEl ? cityEl.value.trim() : '';
     if (!city) {
-        highlightFieldError(cityEl, 'City / Village is required');
-        showToast('Please enter your City / Village');
+        highlightFieldError(cityEl, 'Village / City is required (ગામ / શહેર લખો)');
+        showToast('Please enter your Village / City');
+        return;
+    }
+
+    const distVal = distEl ? distEl.value.trim() : '';
+    if (!distVal) {
+        highlightFieldError(distEl, 'District is required (જિલ્લો લખો)');
+        showToast('Please enter your District');
         return;
     }
 
@@ -1072,15 +437,9 @@ async function saveEditProfile() {
         }
     }
 
-    // Read hobbies
-    const editHobbyInputs = document.querySelectorAll('#editHobbyList input');
-    const updatedHobbies = Array.from(editHobbyInputs)
-        .map(i => i.value.trim())
-        .filter(h => h.length > 0 && h.toLowerCase() !== 'none' && h !== '—');
-
     // Read Date of Birth & calculate age
     const dobVal = document.getElementById('editDobInput')?.value.trim() || '';
-    let calculatedAge = myProfile ? myProfile.age : 27;
+    let calculatedAge = myProfile ? myProfile.age : 24;
     if (dobVal) {
         const parts = dobVal.split('/').map(s => parseInt(s.trim(), 10));
         if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])) {
@@ -1088,146 +447,63 @@ async function saveEditProfile() {
         }
     }
 
-    const rawEditHeight = String(document.getElementById('editHeight')?.value || '').trim();
-    const rawEditWeight = String(document.getElementById('editWeight')?.value || '').trim();
-    const numEditHeight = parseFloat(rawEditHeight);
-    const numEditWeight = parseFloat(rawEditWeight);
-    const heightEl = document.getElementById('editHeight');
-    const weightEl = document.getElementById('editWeight');
-    if (rawEditHeight && (isNaN(numEditHeight) || numEditHeight < 90 || numEditHeight > 250)) {
-        highlightFieldError(heightEl, 'Please enter a valid height between 90 cm and 250 cm');
-        showToast('Please enter a valid height between 90 cm and 250 cm');
-        return;
-    }
-    if (rawEditWeight && (isNaN(numEditWeight) || numEditWeight < 30 || numEditWeight > 200)) {
-        highlightFieldError(weightEl, 'Please enter a valid weight between 30 kg and 200 kg');
-        showToast('Please enter a valid weight between 30 kg and 200 kg');
-        return;
-    }
-    const heightVal = rawEditHeight ? String(Math.round(numEditHeight)) : '';
-    const weightVal = rawEditWeight ? String(Math.round(numEditWeight)) : '';
-    const maritalVal = document.querySelector('#ddMaritalEdit .dd-trigger span')?.textContent.trim() || 'Unmarried';
-    const physicalVal = document.querySelector('#ddPhysicalEdit .dd-trigger span')?.textContent.trim() || 'Normal';
-    const occVal = document.getElementById('editOccupation')?.value.trim() || '';
-    const incomeVal = document.querySelector('#ddIncomeEdit .dd-trigger span')?.textContent.trim() || '₹40K – ₹75K';
-    const eduVal = document.getElementById('editEducation')?.value.trim() || '';
-
+    const maritalRaw = document.querySelector('#ddMaritalEdit .dd-trigger span')?.textContent.trim() || 'Unmarried';
+    const maritalVal = maritalRaw.split('(')[0].trim() || 'Unmarried';
+    const physicalRaw = document.querySelector('#ddPhysicalEdit .dd-trigger span')?.textContent.trim() || 'Normal';
+    const physicalVal = physicalRaw.split('(')[0].trim() || 'Normal';
     const talukaVal = document.getElementById('editTaluka')?.value.trim() || '';
-    const distVal = document.getElementById('editDistrict')?.value.trim() || '';
-    const addrVal = document.getElementById('editAddress')?.value.trim() || '';
 
     const visibleToggle = document.getElementById('editVisibleToggle');
     const isVisible = visibleToggle ? visibleToggle.classList.contains('on') : true;
 
-    // Profile Created / Managed By (Self vs Parents)
-    const selectedCreator = window._editProfileCreatedBy || 'Self';
-
     if (myProfile) {
         myProfile.visible = isVisible;
-        myProfile.profileCreatedBy = selectedCreator;
-        myProfile.created_by = selectedCreator;
         myProfile.name = fullName;
         myProfile.dob = dobVal;
         myProfile.age = calculatedAge;
-        if (heightVal) myProfile.height = `${heightVal} cm`;
-        if (weightVal) myProfile.weight = `${weightVal} kg`;
         myProfile.marital = maritalVal;
         myProfile.physical = physicalVal;
-        myProfile.occ = occVal;
-        myProfile.occupation = occVal;
-        myProfile.income = incomeVal;
-        myProfile.education = eduVal;
-
-        myProfile.familyDetailsEnabled = Boolean(isFamilyOn);
-        myProfile.family_details_enabled = Boolean(isFamilyOn);
-        myProfile.father = fatherNameVal;
-        myProfile.fatherName = fatherNameVal;
-        myProfile.father_name = fatherNameVal;
-        myProfile.fatherOcc = fatherOccVal;
-        myProfile.father_occ = fatherOccVal;
-        myProfile.fatherMobile = cleanFatherMobile ? formatPhoneNumber(cleanFatherMobile) : '';
-        myProfile.rawFatherMobile = cleanFatherMobile;
-        myProfile.father_mobile = cleanFatherMobile;
-        myProfile.mother = motherNameVal;
-        myProfile.motherName = motherNameVal;
-        myProfile.mother_name = motherNameVal;
-        myProfile.motherOcc = motherOccVal;
-        myProfile.mother_occ = motherOccVal;
-        myProfile.sister = sisterVal;
-        myProfile.brother = brotherVal;
-
         myProfile.village = city;
         myProfile.city = city;
         myProfile.taluka = talukaVal;
         myProfile.district = distVal;
-        myProfile.address = addrVal;
-        myProfile.fullAddress = addrVal;
-        myProfile.full_address = addrVal;
-
-        myProfile.hobbies = updatedHobbies;
-        myProfile.ownMobile = formatPhoneNumber(cleanOwnMobile);
-        myProfile.rawOwnMobile = cleanOwnMobile;
-        myProfile.own_mobile = cleanOwnMobile;
-        myProfile.mobile = formatPhoneNumber(cleanOwnMobile);
 
         if (photos.length > 0) {
             myProfile.photos = photos;
             myProfile.img = photos[0];
         }
         myProfile.raw_data = {
-            ...(myProfile.raw_data || {}),
-            ...myProfile,
-            profileCreatedBy: selectedCreator,
-            created_by: selectedCreator,
-            familyDetailsEnabled: Boolean(isFamilyOn),
-            family_details_enabled: Boolean(isFamilyOn)
+            id: myProfile.id,
+            user_id: myProfile.user_id,
+            name: myProfile.name,
+            gender: myProfile.gender,
+            community: myProfile.community,
+            dob: myProfile.dob,
+            age: myProfile.age,
+            marital: myProfile.marital,
+            physical: myProfile.physical,
+            village: myProfile.village,
+            city: myProfile.city,
+            taluka: myProfile.taluka,
+            district: myProfile.district,
+            img: myProfile.img,
+            photos: myProfile.photos,
+            email: myProfile.email,
+            visible: myProfile.visible
         };
     }
 
     if (state.currentUser) {
         state.currentUser.visible = isVisible;
-        state.currentUser.profileCreatedBy = selectedCreator;
-        state.currentUser.created_by = selectedCreator;
         state.currentUser.name = fullName;
         state.currentUser.dob = dobVal;
         state.currentUser.age = calculatedAge;
-        state.currentUser.height = heightVal ? `${heightVal} cm` : '';
-        state.currentUser.weight = weightVal ? `${weightVal} kg` : '';
-        state.currentUser.education = eduVal;
-        state.currentUser.occupation = occVal;
-        state.currentUser.occ = occVal;
-        state.currentUser.income = incomeVal;
         state.currentUser.marital = maritalVal;
         state.currentUser.physical = physicalVal;
-        state.currentUser.familyDetailsEnabled = Boolean(isFamilyOn);
-        state.currentUser.family_details_enabled = Boolean(isFamilyOn);
-        state.currentUser.father = fatherNameVal;
-        state.currentUser.fatherName = fatherNameVal;
-        state.currentUser.father_name = fatherNameVal;
-        state.currentUser.fatherOcc = fatherOccVal;
-        state.currentUser.father_occ = fatherOccVal;
-        state.currentUser.fatherMobile = cleanFatherMobile ? formatPhoneNumber(cleanFatherMobile) : '';
-        state.currentUser.rawFatherMobile = cleanFatherMobile;
-        state.currentUser.father_mobile = cleanFatherMobile;
-        state.currentUser.mother = motherNameVal;
-        state.currentUser.motherName = motherNameVal;
-        state.currentUser.mother_name = motherNameVal;
-        state.currentUser.motherOcc = motherOccVal;
-        state.currentUser.mother_occ = motherOccVal;
-        state.currentUser.sister = sisterVal;
-        state.currentUser.brother = brotherVal;
         state.currentUser.village = city;
         state.currentUser.city = city;
         state.currentUser.taluka = talukaVal;
         state.currentUser.district = distVal;
-        state.currentUser.address = addrVal;
-        state.currentUser.fullAddress = addrVal;
-        state.currentUser.full_address = addrVal;
-        state.currentUser.hobbies = updatedHobbies;
-        state.currentUser.mobile = formatPhoneNumber(cleanOwnMobile);
-        state.currentUser.ownMobile = formatPhoneNumber(cleanOwnMobile);
-        state.currentUser.rawOwnMobile = cleanOwnMobile;
-        state.currentUser.own_mobile = cleanOwnMobile;
         if (photos.length > 0) {
             state.currentUser.photos = photos;
             state.currentUser.img = photos[0];
@@ -1241,59 +517,23 @@ async function saveEditProfile() {
         state.regData.city = city;
         state.regData.taluka = talukaVal;
         state.regData.district = distVal;
-        state.regData.address = addrVal;
-        state.regData.hobbies = updatedHobbies;
     }
 
-    // Persist all 25+ fields to stored accounts
     try {
         if (typeof getStoredAccounts === 'function' && typeof saveStoredAccounts === 'function') {
             const accounts = getStoredAccounts();
             const uIdx = accounts.findIndex(u => (u.email && state.currentUser?.email && u.email.toLowerCase() === state.currentUser.email.toLowerCase()) || (state.currentUser && u.id === state.currentUser.id));
             if (uIdx !== -1) {
                 accounts[uIdx].visible = isVisible;
-                accounts[uIdx].profileCreatedBy = selectedCreator;
-                accounts[uIdx].created_by = selectedCreator;
                 accounts[uIdx].name = fullName;
                 accounts[uIdx].dob = dobVal;
                 accounts[uIdx].age = calculatedAge;
-                accounts[uIdx].height = heightVal ? `${heightVal} cm` : '';
-                accounts[uIdx].weight = weightVal ? `${weightVal} kg` : '';
-                accounts[uIdx].education = eduVal;
-                accounts[uIdx].occupation = occVal;
-                accounts[uIdx].occ = occVal;
-                accounts[uIdx].income = incomeVal;
                 accounts[uIdx].marital = maritalVal;
                 accounts[uIdx].physical = physicalVal;
-                accounts[uIdx].familyDetailsEnabled = Boolean(isFamilyOn);
-                accounts[uIdx].family_details_enabled = Boolean(isFamilyOn);
-                accounts[uIdx].father = fatherNameVal;
-                accounts[uIdx].fatherName = fatherNameVal;
-                accounts[uIdx].father_name = fatherNameVal;
-                accounts[uIdx].fatherOcc = fatherOccVal;
-                accounts[uIdx].father_occ = fatherOccVal;
-                accounts[uIdx].fatherMobile = cleanFatherMobile ? formatPhoneNumber(cleanFatherMobile) : '';
-                accounts[uIdx].rawFatherMobile = cleanFatherMobile;
-                accounts[uIdx].father_mobile = cleanFatherMobile;
-                accounts[uIdx].mother = motherNameVal;
-                accounts[uIdx].motherName = motherNameVal;
-                accounts[uIdx].mother_name = motherNameVal;
-                accounts[uIdx].motherOcc = motherOccVal;
-                accounts[uIdx].mother_occ = motherOccVal;
-                accounts[uIdx].sister = sisterVal;
-                accounts[uIdx].brother = brotherVal;
-                accounts[uIdx].mobile = formatPhoneNumber(cleanOwnMobile);
-                accounts[uIdx].ownMobile = formatPhoneNumber(cleanOwnMobile);
-                accounts[uIdx].rawOwnMobile = cleanOwnMobile;
-                accounts[uIdx].own_mobile = cleanOwnMobile;
                 accounts[uIdx].city = city;
                 accounts[uIdx].village = city;
                 accounts[uIdx].taluka = talukaVal;
                 accounts[uIdx].district = distVal;
-                accounts[uIdx].address = addrVal;
-                accounts[uIdx].fullAddress = addrVal;
-                accounts[uIdx].full_address = addrVal;
-                accounts[uIdx].hobbies = updatedHobbies;
                 if (photos.length > 0) {
                     accounts[uIdx].photos = photos;
                     accounts[uIdx].img = photos[0];
@@ -1304,7 +544,6 @@ async function saveEditProfile() {
         }
     } catch(e) { console.warn(e); }
 
-    // Keep active in-memory window.PROFILES strictly in sync with all updated fields
     if (Array.isArray(window.PROFILES) && myProfile) {
         const pIdx = window.PROFILES.findIndex(p => p && (
             (p.id && (String(p.id) === String(myProfile.id) || Number(p.id) === Number(myProfile.id))) ||
@@ -1318,7 +557,6 @@ async function saveEditProfile() {
         }
     }
 
-    // Show live loader during cloud save
     if (typeof showGlobalLoader === 'function') {
         showGlobalLoader('Saving profile updates to cloud...');
     }
@@ -1351,7 +589,6 @@ async function saveEditProfile() {
                 name: fullName,
                 gender: state.currentUser.gender,
                 caste: myProfile?.community || state.currentUser.caste,
-                mobile: formatPhoneNumber(cleanOwnMobile),
                 status: state.currentUser.status || 'Active',
                 profileComplete: true,
                 paymentStatus: state.currentUser.paymentStatus || 'Unpaid'
@@ -2227,7 +1464,12 @@ function renderBrowse(query) {
 
     if (query) {
         const q = query.toLowerCase();
-        list = list.filter(p => p.name.toLowerCase().includes(q) || p.city.toLowerCase().includes(q) || p.occ.toLowerCase().includes(q) || p.community.toLowerCase().includes(q));
+        list = list.filter(p =>
+            (p.name || '').toLowerCase().includes(q) ||
+            (p.city || p.village || '').toLowerCase().includes(q) ||
+            (p.district || '').toLowerCase().includes(q) ||
+            (p.community || p.caste || '').toLowerCase().includes(q)
+        );
     }
 
     if (list.length === 0) {
@@ -2306,12 +1548,12 @@ function profileCard(p) {
             </div>
             <div class="pbody">
               <div class="pname">${escapeHtml(p.name || '')}, ${p.age}</div>
-              <div class="ploc"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(p.city || p.village || '')}</div>
+              <div class="ploc"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(p.city || p.village || '')}${p.district ? ', ' + escapeHtml(p.district) : ''}</div>
               <div class="pmeta-grid">
-                <div class="m"><i class="fa-solid fa-briefcase"></i> ${escapeHtml(p.occ || p.occupation || 'Professional')}</div>
-                <div class="m"><i class="fa-solid fa-sack-dollar"></i> ${escapeHtml(p.income || 'Confidential')}</div>
-                <div class="m"><i class="fa-solid fa-ruler-vertical"></i> ${escapeHtml(p.height || '—')}</div>
-                <div class="m"><i class="fa-solid fa-users"></i> ${escapeHtml(p.community || p.caste || '')}</div>
+                <div class="m"><i class="fa-solid fa-users"></i> ${escapeHtml(p.community || p.caste || 'Hindu')}</div>
+                <div class="m"><i class="fa-solid fa-ring"></i> ${escapeHtml(p.marital || 'Unmarried')}</div>
+                <div class="m"><i class="fa-solid fa-person"></i> ${escapeHtml(p.physical || 'Normal')}</div>
+                <div class="m"><i class="fa-solid fa-map-location-dot"></i> ${escapeHtml(p.district || p.city || 'India')}</div>
               </div>
               <button class="vbtn" onclick="openProfile(${p.id})">View full profile <i class="fa-solid fa-arrow-right"></i></button>
             </div>`;
@@ -2448,7 +1690,6 @@ function openShareModal() {
 if (typeof renderHome !== 'undefined') window.renderHome = renderHome;
 if (typeof renderBrowse !== 'undefined') window.renderBrowse = renderBrowse;
 if (typeof renderFavorites !== 'undefined') window.renderFavorites = renderFavorites;
-if (typeof initHobbies !== 'undefined') window.initHobbies = initHobbies;
 if (typeof setTab !== 'undefined') window.setTab = setTab;
 if (typeof toggleFav !== 'undefined') window.toggleFav = toggleFav;
 if (typeof renderFilterCasteOptions !== 'undefined') window.renderFilterCasteOptions = renderFilterCasteOptions;
@@ -2457,7 +1698,5 @@ if (typeof updateAgeSliderView !== 'undefined') window.updateAgeSliderView = upd
 if (typeof openShareModal !== 'undefined') window.openShareModal = openShareModal;
 if (typeof populateEditProfile !== 'undefined') window.populateEditProfile = populateEditProfile;
 if (typeof getCurrentUserProfile !== 'undefined') window.getCurrentUserProfile = getCurrentUserProfile;
-if (typeof getUnmaskedContactFromAnywhere !== 'undefined') window.getUnmaskedContactFromAnywhere = getUnmaskedContactFromAnywhere;
 if (typeof saveEditProfile !== 'undefined') window.saveEditProfile = saveEditProfile;
-if (typeof toggleEditFamily !== 'undefined') window.toggleEditFamily = toggleEditFamily;
 

@@ -99,8 +99,6 @@ function mapProfileForSupabase(p) {
         ? p.rawEmail.trim().toLowerCase()
         : ((p.email && !p.email.includes('•')) ? p.email.trim().toLowerCase() : curEmail);
 
-    const isFamOn = (p.familyDetailsEnabled === true || p.family_details_enabled === true);
-
     return {
         id: cleanId,
         user_id: userIdStr,
@@ -108,48 +106,15 @@ function mapProfileForSupabase(p) {
         name: p.name || '',
         age: parseInt(p.age) || 24,
         dob: p.dob || '',
-        height: p.height || '',
-        weight: p.weight || '',
-        education: p.education || '',
-        occupation: p.occ || p.occupation || '',
-        occ: p.occ || p.occupation || '',
-        income: p.income || '',
         marital: p.marital || 'Unmarried',
         physical: p.physical || 'Normal',
         community: p.community || p.caste || '',
-        hobbies: Array.isArray(p.hobbies) ? p.hobbies : [],
-        father: (p.father || p.father_name || p.fatherName || ''),
-        father_name: (p.father_name || p.father || p.fatherName || ''),
-        father_occ: (p.fatherOcc || p.father_occ || ''),
-        father_mobile: ((!p.rawFatherMobile?.includes('•') && p.rawFatherMobile) ||
-                       (!p.father_mobile?.includes('•') && p.father_mobile) ||
-                       (!p.fatherMobile?.includes('•') && p.fatherMobile) ||
-                       ''),
-        father_whatsapp: p.fatherWhatsapp !== false && p.father_whatsapp !== false,
-        own_mobile: (!p.rawOwnMobile?.includes('•') && p.rawOwnMobile) ||
-                    (!p.own_mobile?.includes('•') && p.own_mobile) ||
-                    (!p.ownMobile?.includes('•') && p.ownMobile) ||
-                    (!p.mobile?.includes('•') && p.mobile) ||
-                    '',
-        mother: (p.mother || p.mother_name || p.motherName || ''),
-        mother_name: (p.mother_name || p.mother || p.motherName || ''),
-        mother_occ: (p.motherOcc || p.mother_occ || ''),
-        sister: (p.sister || 'None'),
-        brother: (p.brother || 'None'),
         village: p.village || p.city || '',
         taluka: p.taluka || '',
         district: p.district || '',
-        full_address: p.fullAddress || p.full_address || p.address || '',
-        address: p.fullAddress || p.full_address || p.address || '',
         img: p.img || (Array.isArray(p.photos) ? p.photos[0] : '') || '',
         photos: Array.isArray(p.photos) && p.photos.length > 0 ? p.photos : (p.img ? [p.img] : []),
         email: cleanEmail,
-        mobile: (!p.mobile?.includes('•') && p.mobile) ||
-                (!p.ownMobile?.includes('•') && p.ownMobile) ||
-                (!p.own_mobile?.includes('•') && p.own_mobile) ||
-                (!p.rawOwnMobile?.includes('•') && p.rawOwnMobile) ||
-                (!p.fatherMobile?.includes('•') && p.fatherMobile) ||
-                '',
         verify_status: p.verifyStatus || p.verify_status || 'approved',
         payment_status: p.paymentStatus || p.payment_status || 'unpaid',
         account_status: p.accountStatus || p.account_status || 'active',
@@ -160,65 +125,33 @@ function mapProfileForSupabase(p) {
         visible: (p.visible !== false && p.visible !== 'false'),
         featured: !!p.featured,
         raw_data: {
-            ...p,
-            email: cleanEmail,
-            familyDetailsEnabled: isFamOn,
-            family_details_enabled: isFamOn,
             id: cleanId,
             userId: userIdStr,
             user_id: userIdStr,
+            name: p.name || '',
+            gender: p.gender || 'boys',
+            age: parseInt(p.age) || 24,
             dob: p.dob || '',
-            height: p.height || '',
-            weight: p.weight || '',
-            education: p.education || '',
-            occ: p.occ || p.occupation || '',
-            occupation: p.occ || p.occupation || '',
-            income: p.income || '',
             marital: p.marital || 'Unmarried',
             physical: p.physical || 'Normal',
             community: p.community || p.caste || '',
-            hobbies: Array.isArray(p.hobbies) ? p.hobbies : [],
-            father: (p.father || p.father_name || p.fatherName || ''),
-            father_name: (p.father_name || p.father || p.fatherName || ''),
-            fatherOcc: (p.fatherOcc || p.father_occ || ''),
-            father_occ: (p.father_occ || p.fatherOcc || ''),
-            fatherMobile: ((!p.rawFatherMobile?.includes('•') && p.rawFatherMobile) ||
-                          (!p.father_mobile?.includes('•') && p.father_mobile) ||
-                          (!p.fatherMobile?.includes('•') && p.fatherMobile) ||
-                          ''),
-            rawFatherMobile: ((!p.rawFatherMobile?.includes('•') && p.rawFatherMobile) ||
-                             (!p.father_mobile?.includes('•') && p.father_mobile) ||
-                             (!p.fatherMobile?.includes('•') && p.fatherMobile) ||
-                             ''),
-            mother: (p.mother || p.mother_name || p.motherName || ''),
-            mother_name: (p.mother_name || p.mother || p.motherName || ''),
-            motherOcc: (p.motherOcc || p.mother_occ || ''),
-            mother_occ: (p.mother_occ || p.motherOcc || ''),
-            sister: (p.sister || '—'),
-            brother: (p.brother || '—'),
             village: p.village || p.city || '',
             city: p.city || p.village || '',
             taluka: p.taluka || '',
             district: p.district || '',
-            fullAddress: p.fullAddress || p.full_address || p.address || '',
-            address: p.fullAddress || p.full_address || p.address || '',
-            ownMobile: (!p.rawOwnMobile?.includes('•') && p.rawOwnMobile) ||
-                       (!p.own_mobile?.includes('•') && p.own_mobile) ||
-                       (!p.ownMobile?.includes('•') && p.ownMobile) ||
-                       (!p.mobile?.includes('•') && p.mobile) ||
-                       '',
-            rawOwnMobile: (!p.rawOwnMobile?.includes('•') && p.rawOwnMobile) ||
-                          (!p.own_mobile?.includes('•') && p.own_mobile) ||
-                          (!p.ownMobile?.includes('•') && p.ownMobile) ||
-                          (!p.mobile?.includes('•') && p.mobile) ||
-                          '',
+            img: p.img || (Array.isArray(p.photos) ? p.photos[0] : '') || '',
+            photos: Array.isArray(p.photos) && p.photos.length > 0 ? p.photos : (p.img ? [p.img] : []),
+            email: cleanEmail,
             visible: (p.visible !== false && p.visible !== 'false'),
+            verifyStatus: p.verifyStatus || p.verify_status || 'approved',
+            accountStatus: p.accountStatus || p.account_status || 'active',
             paymentStatus: p.paymentStatus || p.payment_status || 'unpaid',
             payment_status: p.paymentStatus || p.payment_status || 'unpaid',
             planStart: p.planStart || p.plan_start || null,
             plan_start: p.planStart || p.plan_start || null,
             planExpiry: p.planExpiry || p.plan_expiry || null,
             plan_expiry: p.planExpiry || p.plan_expiry || null,
+            registered: p.registered || new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
             agreedTerms: p.agreedTerms !== undefined ? p.agreedTerms : true,
             agreedTermsAt: p.agreedTermsAt || new Date().toISOString()
         },
@@ -393,54 +326,10 @@ function mapProfileFromSupabase(row, forAdmin = false) {
     );
     const canViewUnmasked = isSelf || isAdmin || isAccepted;
 
-    let rawFatherMobile = (!row.father_mobile?.includes('•') && row.father_mobile) ||
-                          (!raw.fatherMobile?.includes('•') && raw.fatherMobile) ||
-                          (!raw.father_mobile?.includes('•') && raw.father_mobile) ||
-                          row.father_mobile || raw.fatherMobile || '';
-    if (canViewUnmasked && (!rawFatherMobile || rawFatherMobile.includes('•'))) {
-        if (typeof window !== 'undefined' && window.AUTHORIZED_CONTACT_CACHE && window.AUTHORIZED_CONTACT_CACHE.has(Number(row.id))) {
-            const cached = window.AUTHORIZED_CONTACT_CACHE.get(Number(row.id));
-            if (cached && cached.fatherMobile && !cached.fatherMobile.includes('•')) {
-                rawFatherMobile = cached.fatherMobile;
-            }
-        }
-    }
-    let rawOwnMobile = (!row.own_mobile?.includes('•') && row.own_mobile) ||
-                       (!raw.ownMobile?.includes('•') && raw.ownMobile) ||
-                       (!raw.own_mobile?.includes('•') && raw.own_mobile) ||
-                       (!row.mobile?.includes('•') && row.mobile) ||
-                       (!raw.mobile?.includes('•') && raw.mobile) ||
-                       row.own_mobile || raw.ownMobile || row.mobile || '';
     const rawEmail = row.email || raw.email || '';
-    const rawFullAddress = row.full_address || raw.fullAddress || row.address || '';
-
-    // Mask sensitive contact details for public directory feed, but provide full raw details to Admin or authorized matches
-    const fatherMobile = canViewUnmasked ? rawFatherMobile : maskPhoneNumber(rawFatherMobile);
-    const ownMobile = canViewUnmasked ? rawOwnMobile : maskPhoneNumber(rawOwnMobile);
-    const mobile = canViewUnmasked ? (rawOwnMobile || rawFatherMobile) : ownMobile;
     const email = canViewUnmasked ? rawEmail : maskEmailAddress(rawEmail);
-    const fullAddress = canViewUnmasked ? rawFullAddress : (row.village || row.city ? `${row.village || row.city}${row.district ? ', Dist. ' + row.district : ''}` : 'Gujarat, India');
-
-    // Anti-Data Scraping Guard: Strip raw private identifiers when user is not authorized
-    const cleanRaw = { ...raw };
-    if (!canViewUnmasked) {
-        delete cleanRaw.fatherMobile;
-        delete cleanRaw.father_mobile;
-        delete cleanRaw.ownMobile;
-        delete cleanRaw.own_mobile;
-        delete cleanRaw.mobile;
-        delete cleanRaw.email;
-        delete cleanRaw.address;
-        delete cleanRaw.fullAddress;
-        delete cleanRaw.full_address;
-        delete cleanRaw.docImg;
-        delete cleanRaw.doc_img;
-        delete cleanRaw.docName;
-        delete cleanRaw.doc_name;
-    }
 
     return {
-        ...cleanRaw,
         id: row.id,
         userId: row.user_id || raw.userId || row.id,
         gender: row.gender || raw.gender || 'boys',
@@ -451,129 +340,45 @@ function mapProfileFromSupabase(row, forAdmin = false) {
         village: row.village || raw.village || raw.city || '',
         taluka: row.taluka || raw.taluka || '',
         district: row.district || raw.district || '',
-        fullAddress: fullAddress,
-        occ: row.occupation || raw.occ || raw.occupation || '',
-        occupation: row.occupation || raw.occupation || raw.occ || '',
-        education: row.education || raw.education || '',
-        income: row.income || raw.income || '',
-        height: row.height || raw.height || '',
-        weight: row.weight || raw.weight || '',
         marital: row.marital || raw.marital || 'Unmarried',
         physical: row.physical || raw.physical || 'Normal',
-        profileCreatedBy: (raw.profileCreatedBy || raw.created_by || 'Self'),
-        created_by: (raw.profileCreatedBy || raw.created_by || 'Self'),
-        familyDetailsEnabled: (function() {
-            if (raw.familyDetailsEnabled === false || raw.family_details_enabled === false) return false;
-            if (row.familyDetailsEnabled === false || row.family_details_enabled === false) return false;
-            if (raw.familyDetailsEnabled === true || raw.family_details_enabled === true) return true;
-            if (row.familyDetailsEnabled === true || row.family_details_enabled === true) return true;
-            const f = (row.father || row.father_name || raw.father || raw.fatherName || raw.father_name || '').trim();
-            const m = (row.mother || row.mother_name || raw.mother || raw.motherName || raw.mother_name || '').trim();
-            return Boolean((f && f !== '—' && f !== 'Father') || (m && m !== '—' && m !== 'Mother'));
-        })(),
-        family_details_enabled: (function() {
-            if (raw.familyDetailsEnabled === false || raw.family_details_enabled === false) return false;
-            if (row.familyDetailsEnabled === false || row.family_details_enabled === false) return false;
-            if (raw.familyDetailsEnabled === true || raw.family_details_enabled === true) return true;
-            if (row.familyDetailsEnabled === true || row.family_details_enabled === true) return true;
-            const f = (row.father || row.father_name || raw.father || raw.fatherName || raw.father_name || '').trim();
-            const m = (row.mother || row.mother_name || raw.mother || raw.motherName || raw.mother_name || '').trim();
-            return Boolean((f && f !== '—' && f !== 'Father') || (m && m !== '—' && m !== 'Mother'));
-        })(),
-        raw_data: raw,
         community: row.community || raw.community || '',
-        hobbies: Array.isArray(row.hobbies) ? row.hobbies : (raw.hobbies || []),
-        father: (
-            (row.father && String(row.father).trim()) ||
-            (row.father_name && String(row.father_name).trim()) ||
-            (raw.father && String(raw.father).trim()) ||
-            (raw.fatherName && String(raw.fatherName).trim()) ||
-            (raw.father_name && String(raw.father_name).trim()) ||
-            ''
-        ),
-        father_name: (
-            (row.father_name && String(row.father_name).trim()) ||
-            (row.father && String(row.father).trim()) ||
-            (raw.father_name && String(raw.father_name).trim()) ||
-            (raw.father && String(raw.father).trim()) ||
-            (raw.fatherName && String(raw.fatherName).trim()) ||
-            ''
-        ),
-        fatherOcc: (
-            (row.father_occ && String(row.father_occ).trim()) ||
-            (raw.fatherOcc && String(raw.fatherOcc).trim()) ||
-            (raw.father_occ && String(raw.father_occ).trim()) ||
-            ''
-        ),
-        father_occ: (
-            (row.father_occ && String(row.father_occ).trim()) ||
-            (raw.fatherOcc && String(raw.fatherOcc).trim()) ||
-            (raw.father_occ && String(raw.father_occ).trim()) ||
-            ''
-        ),
-        fatherMobile: fatherMobile,
-        ownMobile: ownMobile,
-        rawFatherMobile: canViewUnmasked ? rawFatherMobile : null,
-        rawOwnMobile: canViewUnmasked ? rawOwnMobile : null,
+        raw_data: {
+            id: row.id,
+            userId: row.user_id || raw.userId || row.id,
+            gender: row.gender || raw.gender || 'boys',
+            name: row.name || raw.name || '',
+            age: row.age !== undefined ? row.age : (raw.age || 24),
+            dob: row.dob || raw.dob || '',
+            city: row.village || raw.city || raw.village || '',
+            village: row.village || raw.village || raw.city || '',
+            taluka: row.taluka || raw.taluka || '',
+            district: row.district || raw.district || '',
+            marital: row.marital || raw.marital || 'Unmarried',
+            physical: row.physical || raw.physical || 'Normal',
+            community: row.community || raw.community || '',
+            visible: (row.visible === false || row.visible === 'false' || raw.visible === false || raw.visible === 'false') ? false : true,
+            paymentStatus: row.payment_status || raw.paymentStatus || raw.payment_status || 'unpaid',
+            planStart: row.plan_start || raw.planStart || raw.plan_start || null,
+            planExpiry: row.plan_expiry || raw.planExpiry || raw.plan_expiry || null
+        },
         rawEmail: canViewUnmasked ? rawEmail : null,
-        rawFullAddress: canViewUnmasked ? rawFullAddress : null,
-        mobile: mobile,
         email: email,
-        mother: (
-            (row.mother && String(row.mother).trim()) ||
-            (row.mother_name && String(row.mother_name).trim()) ||
-            (raw.mother && String(raw.mother).trim()) ||
-            (raw.motherName && String(raw.motherName).trim()) ||
-            (raw.mother_name && String(raw.mother_name).trim()) ||
-            ''
-        ),
-        mother_name: (
-            (row.mother_name && String(row.mother_name).trim()) ||
-            (row.mother && String(row.mother).trim()) ||
-            (raw.mother_name && String(raw.mother_name).trim()) ||
-            (raw.mother && String(raw.mother).trim()) ||
-            (raw.motherName && String(raw.motherName).trim()) ||
-            ''
-        ),
-        motherOcc: (
-            (row.mother_occ && String(row.mother_occ).trim()) ||
-            (raw.motherOcc && String(raw.motherOcc).trim()) ||
-            (raw.mother_occ && String(raw.mother_occ).trim()) ||
-            ''
-        ),
-        mother_occ: (
-            (row.mother_occ && String(row.mother_occ).trim()) ||
-            (raw.motherOcc && String(raw.motherOcc).trim()) ||
-            (raw.mother_occ && String(raw.mother_occ).trim()) ||
-            ''
-        ),
-        sister: (
-            (row.sister && String(row.sister).trim()) ||
-            (raw.sister && String(raw.sister).trim()) ||
-            '—'
-        ),
-        brother: (
-            (row.brother && String(row.brother).trim()) ||
-            (raw.brother && String(raw.brother).trim()) ||
-            '—'
-        ),
         img: (function() {
-            const isG = (row.gender === 'girls' || row.gender === 'girls' || row.gender === 'Girl' || (typeof isGirlGender === 'function' && isGirlGender(row.gender || raw.gender)));
+            const isG = (row.gender === 'girls' || row.gender === 'Girl' || (typeof isGirlGender === 'function' && isGirlGender(row.gender || raw.gender)));
             const def = isG ? 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=800&auto=format&fit=crop' : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=800&auto=format&fit=crop';
             let list = (Array.isArray(row.photos) && row.photos.length > 0) ? row.photos.filter(Boolean) : (Array.isArray(raw.photos) && raw.photos.length > 0 ? raw.photos.filter(Boolean) : []);
             if (list.length > 0) return list[0];
             return (row.img || raw.img || row.photo || raw.photo || def);
         })(),
         photos: (function() {
-            const isG = (row.gender === 'girls' || row.gender === 'girls' || row.gender === 'Girl' || (typeof isGirlGender === 'function' && isGirlGender(row.gender || raw.gender)));
+            const isG = (row.gender === 'girls' || row.gender === 'Girl' || (typeof isGirlGender === 'function' && isGirlGender(row.gender || raw.gender)));
             const def = isG ? 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=800&auto=format&fit=crop' : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=800&auto=format&fit=crop';
             let list = (Array.isArray(row.photos) && row.photos.length > 0) ? row.photos.filter(Boolean) : (Array.isArray(raw.photos) && raw.photos.length > 0 ? raw.photos.filter(Boolean) : []);
             if (list.length > 0) return list;
             const single = (row.img || raw.img || row.photo || raw.photo || '').trim();
             return single ? [single] : [def];
         })(),
-        email: email,
-        mobile: mobile,
         verifyStatus: row.verify_status || raw.verifyStatus || 'approved',
         paymentStatus: (function() {
             const ps = row.payment_status || raw.paymentStatus || raw.payment_status || 'unpaid';
@@ -590,7 +395,6 @@ function mapProfileFromSupabase(row, forAdmin = false) {
             const exp = row.plan_expiry || raw.planExpiry || raw.plan_expiry || null;
             if (exp) return exp;
             if (isPaid) {
-                // Auto-heal: Ensure paid members always have a valid 30-day active window
                 return new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
             }
             return null;
@@ -678,191 +482,8 @@ async function supabaseFetchProfiles(filters = {}) {
  * @param {string|number} profileId
  */
 async function supabaseFetchAuthorizedContact(profileId) {
-    const numId = Number(profileId);
-    const curUser = (typeof state !== 'undefined' && state.currentUser) ? state.currentUser : null;
-    const myEmail = (curUser && curUser.email) ? curUser.email.trim().toLowerCase() : '';
-    const myId = (curUser && curUser.id) ? curUser.id : null;
-
-    const isAdmin = (typeof forAdmin !== 'undefined' && forAdmin) || 
-                    (typeof isSessionValidSync === 'function' && isSessionValidSync()) || 
-                    (typeof window !== 'undefined' && (window.location.pathname.includes('admin') || window.location.pathname.includes('mangalsetu1180')));
-
-    const local = (typeof findProfile === 'function') ? findProfile(profileId) : null;
-    const isSelf = (curUser && (
-        (myId && (String(myId) === String(profileId) || (local && String(local.userId) === String(myId)))) ||
-        (myEmail && local && local.email && myEmail === local.email.trim().toLowerCase())
-    ));
-
-    const client = getSupabaseClient();
-
-    // STRICT ANTI-TAMPER GATEKEEPER:
-    // When requesting private contact details, NEVER blindly trust client-side in-memory arrays.
-    // An attacker in DevTools console could modify in-memory arrays; Supabase PostgreSQL live table is the absolute source of truth!
-    let isAccepted = false;
-    if (!isSelf && !isAdmin) {
-        // Fast-path: check if client already confirmed accepted interest locally
-        if (typeof interestStatusFor === 'function') {
-            if (interestStatusFor(numId) === 'accepted' || (local && local.email && interestStatusFor(local.email) === 'accepted')) {
-                isAccepted = true;
-            }
-        }
-        if (typeof window !== 'undefined' && window.AUTHORIZED_CONTACT_CACHE && window.AUTHORIZED_CONTACT_CACHE.has(numId)) {
-            const cached = window.AUTHORIZED_CONTACT_CACHE.get(numId);
-            if (cached && cached.authorized) isAccepted = true;
-        }
-
-        if (!isAccepted && client && (myEmail || myId)) {
-            try {
-                const myNumericId = Number(curUser?.profileId || (!isNaN(Number(myId)) ? Number(myId) : 0));
-                const filterOrs = [];
-                if (myEmail && numId > 0) {
-                    filterOrs.push(`and(sender_email.ilike.${myEmail},receiver_id.eq.${numId})`);
-                    filterOrs.push(`and(receiver_email.ilike.${myEmail},sender_id.eq.${numId})`);
-                }
-                if (myNumericId > 0 && numId > 0) {
-                    filterOrs.push(`and(sender_id.eq.${myNumericId},receiver_id.eq.${numId})`);
-                    filterOrs.push(`and(receiver_id.eq.${myNumericId},sender_id.eq.${numId})`);
-                }
-                const peerEmail = (local && local.email && !local.email.includes('•')) ? local.email.trim().toLowerCase() : '';
-                if (myEmail && peerEmail) {
-                    filterOrs.push(`and(sender_email.ilike.${myEmail},receiver_email.ilike.${peerEmail})`);
-                    filterOrs.push(`and(receiver_email.ilike.${myEmail},sender_email.ilike.${peerEmail})`);
-                }
-                if (filterOrs.length > 0) {
-                    const { data: intRow } = await client
-                        .from('interests')
-                        .select('id, status')
-                        .eq('status', 'accepted')
-                        .or(filterOrs.join(','))
-                        .limit(1)
-                        .maybeSingle();
-
-                    if (intRow && intRow.status === 'accepted') {
-                        isAccepted = true;
-                    }
-                }
-            } catch (e) {
-                console.warn('[Contact Security] Database verification error:', e);
-            }
-        }
-    }
-
-    // STRICT GATEKEEPER: Direct father contact reveals ONLY if Interest is accepted, self, or admin
-    if (!isSelf && !isAdmin && !isAccepted) {
-        return {
-            authorized: false,
-            fatherMobile: null,
-            ownMobile: null,
-            email: local ? maskEmailAddress(local.email || '') : '',
-            fullAddress: local ? (local.village || local.city ? `${local.village || local.city}, Dist. ${local.district || ''}` : 'Gujarat, India') : '',
-            message: 'Direct family WhatsApp and Call contacts unlock only after Interest is accepted by member.'
-        };
-    }
-
-    if (!client) {
-        if (local) {
-            const isLocalFamDisabled = (
-                local.familyDetailsEnabled === false ||
-                local.family_details_enabled === false ||
-                local.raw_data?.familyDetailsEnabled === false ||
-                local.raw_data?.family_details_enabled === false
-            );
-            return {
-                authorized: true,
-                familyDetailsEnabled: !isLocalFamDisabled,
-                family_details_enabled: !isLocalFamDisabled,
-                father: isLocalFamDisabled ? '' : (local.father || local.father_name || local.fatherName || ''),
-                father_name: isLocalFamDisabled ? '' : (local.father_name || local.father || local.fatherName || ''),
-                fatherOcc: isLocalFamDisabled ? '' : (local.fatherOcc || local.father_occ || ''),
-                father_occ: isLocalFamDisabled ? '' : (local.father_occ || local.fatherOcc || ''),
-                fatherMobile: isLocalFamDisabled ? '' : (local.rawFatherMobile || local.fatherMobile || local.father_mobile || ''),
-                mother: isLocalFamDisabled ? '' : (local.mother || local.mother_name || local.motherName || ''),
-                mother_name: isLocalFamDisabled ? '' : (local.mother_name || local.mother || local.motherName || ''),
-                motherOcc: isLocalFamDisabled ? '' : (local.motherOcc || local.mother_occ || ''),
-                mother_occ: isLocalFamDisabled ? '' : (local.mother_occ || local.motherOcc || ''),
-                sister: isLocalFamDisabled ? '—' : (local.sister || '—'),
-                brother: isLocalFamDisabled ? '—' : (local.brother || '—'),
-                ownMobile: local.rawOwnMobile || local.ownMobile || local.mobile || '',
-                email: local.rawEmail || local.email || '',
-                fullAddress: local.rawFullAddress || local.fullAddress || local.address || ''
-            };
-        }
-        return null;
-    }
-
-    try {
-        // Direct Authorized Query from profiles table (fetches full unmasked contacts and family details)
-        let query = client.from('profiles').select('id, email, mobile, own_mobile, father, father_name, father_occ, father_mobile, father_whatsapp, mother, mother_name, mother_occ, sister, brother, full_address, address, raw_data');
-        if (!isNaN(numId) && numId > 0) {
-            query = query.eq('id', numId);
-        } else {
-            query = query.eq('user_id', String(profileId));
-        }
-
-        const { data, error } = await query.maybeSingle();
-        if (error || !data) {
-            console.warn('[Supabase] Authorized contact fetch note:', error?.message);
-            return null;
-        }
-
-        const rd = (data.raw_data && typeof data.raw_data === 'object') ? data.raw_data : {};
-        const fVal = (data.father || data.father_name || rd.father || rd.fatherName || rd.father_name || '').trim();
-        const mVal = (data.mother || data.mother_name || rd.mother || rd.motherName || rd.mother_name || '').trim();
-        const hasAnyFamInfo = Boolean((fVal && fVal !== '—' && fVal !== 'Father') || (mVal && mVal !== '—' && mVal !== 'Mother'));
-
-        const isFamExplicitlyOff = (
-            rd.familyDetailsEnabled === false ||
-            rd.family_details_enabled === false ||
-            data.family_details_enabled === false ||
-            data.familyDetailsEnabled === false
-        );
-
-        const isFamExplicitlyOn = !isFamExplicitlyOff && (
-            rd.familyDetailsEnabled === true ||
-            rd.family_details_enabled === true ||
-            data.family_details_enabled === true ||
-            data.familyDetailsEnabled === true
-        );
-
-        const isFamDisabled = isFamExplicitlyOff || (!isFamExplicitlyOn && !hasAnyFamInfo);
-        const hideForPeer = !isSelf && !isAdmin && isFamDisabled;
-
-        const realFM = (!data.father_mobile?.includes('•') && data.father_mobile) ||
-                       (!rd.fatherMobile?.includes('•') && rd.fatherMobile) ||
-                       (!rd.rawFatherMobile?.includes('•') && rd.rawFatherMobile) ||
-                       data.father_mobile || '';
-        const realOM = (!data.own_mobile?.includes('•') && data.own_mobile) ||
-                       (!data.mobile?.includes('•') && data.mobile) ||
-                       (!rd.ownMobile?.includes('•') && rd.ownMobile) ||
-                       data.own_mobile || data.mobile || '';
-
-        const res = {
-            authorized: true,
-            familyDetailsEnabled: !isFamDisabled,
-            family_details_enabled: !isFamDisabled,
-            father: hideForPeer ? '' : (data.father || data.father_name || rd.father || rd.fatherName || rd.father_name || ''),
-            father_name: hideForPeer ? '' : (data.father_name || data.father || rd.father_name || rd.father || rd.fatherName || ''),
-            fatherOcc: hideForPeer ? '' : (data.father_occ || rd.fatherOcc || rd.father_occ || ''),
-            father_occ: hideForPeer ? '' : (data.father_occ || rd.fatherOcc || rd.father_occ || ''),
-            fatherMobile: hideForPeer ? '' : realFM,
-            mother: hideForPeer ? '' : (data.mother || data.mother_name || rd.mother || rd.motherName || rd.mother_name || ''),
-            mother_name: hideForPeer ? '' : (data.mother_name || data.mother || rd.mother_name || rd.mother || rd.motherName || ''),
-            motherOcc: hideForPeer ? '' : (data.mother_occ || rd.motherOcc || rd.mother_occ || ''),
-            mother_occ: hideForPeer ? '' : (data.mother_occ || rd.motherOcc || rd.mother_occ || ''),
-            sister: hideForPeer ? '—' : (data.sister || rd.sister || '—'),
-            brother: hideForPeer ? '—' : (data.brother || rd.brother || '—'),
-            ownMobile: realOM,
-            email: data.email || rd.email || '',
-            fullAddress: data.full_address || data.address || rd.fullAddress || ''
-        };
-        if (typeof window !== 'undefined' && window.AUTHORIZED_CONTACT_CACHE) {
-            window.AUTHORIZED_CONTACT_CACHE.set(numId, res);
-        }
-        return res;
-    } catch (e) {
-        console.warn('[Supabase] Authorized contact fetch error:', e);
-        return null;
-    }
+    // Personal mobile, father mobile, and full street address are no longer collected or stored for safety.
+    return { authorized: true };
 }
 window.supabaseFetchAuthorizedContact = supabaseFetchAuthorizedContact;
 
@@ -1236,13 +857,6 @@ async function supabaseFetchAllProfilesForAdmin() {
                 mapped.agreedTerms = uMatch.agreed_terms !== false;
                 mapped.agreedTermsAt = uMatch.agreed_terms_at || mapped.agreedTermsAt || p.created_at || null;
                 if (uMatch.role) mapped.role = uMatch.role;
-                if (uMatch.mobile && typeof uMatch.mobile === 'string' && uMatch.mobile.replace(/\D/g, '').length >= 10) {
-                    mapped.rawOwnMobile = uMatch.mobile;
-                    mapped.ownMobile = uMatch.mobile;
-                    if (!mapped.mobile || mapped.mobile.includes('•') || mapped.mobile.replace(/\D/g, '').length < 10) {
-                        mapped.mobile = uMatch.mobile;
-                    }
-                }
                 if (uMatch.email && !uMatch.email.includes('•')) {
                     mapped.rawEmail = uMatch.email;
                     mapped.email = uMatch.email;
@@ -1296,38 +910,19 @@ async function supabaseFetchAllProfilesForAdmin() {
                 user_id: normId,
                 name: u.name || 'Member',
                 gender: isGirl ? 'girls' : 'boys',
-                community: u.caste || 'Luhar Suthar',
+                community: u.caste || '',
                 age: 24,
                 dob: '',
-                height: '',
-                weight: '',
-                education: '',
-                occ: '',
-                occupation: '',
-                income: '',
                 marital: 'Unmarried',
                 physical: 'Normal',
-                hobbies: [],
-                father: '',
-                fatherOcc: '',
-                fatherMobile: '',
-                mother: '',
-                motherOcc: '',
-                sister: 'None',
-                brother: 'None',
                 village: '',
                 city: '',
                 taluka: '',
                 district: '',
-                address: '',
-                fullAddress: '',
                 img: isGirl ? 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=800&auto=format&fit=crop' : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=800&auto=format&fit=crop',
                 photos: [],
                 email: normEmail,
-                mobile: u.mobile || '',
-                ownMobile: u.mobile || '',
                 rawEmail: normEmail,
-                rawOwnMobile: u.mobile || '',
                 verifyStatus: u.profile_complete ? 'approved' : 'pending',
                 paymentStatus: isGirl ? 'free' : (u.payment_status || 'unpaid'),
                 accountStatus: u.status === 'Suspended' ? 'suspended' : 'active',
@@ -1654,16 +1249,12 @@ async function supabaseAdminUpdateMember(profileId, u) {
         }
 
         // 5. Keep public.users table synchronized as well
-        const unmaskedPhone = (!u.ownMobile?.includes('•') && u.ownMobile) || (!u.mobile?.includes('•') && u.mobile) || '';
         const userUpdatePayload = {
             name: u.name || '',
             gender: (u.gender === 'girls' || u.gender === 'Girl') ? 'Girl' : 'Boy',
             caste: u.community || u.caste || '',
             updated_at: new Date().toISOString()
         };
-        if (unmaskedPhone && unmaskedPhone.replace(/\D/g, '').length >= 10) {
-            userUpdatePayload.mobile = unmaskedPhone;
-        }
         if (normEmail && !normEmail.includes('•')) {
             await client.from('users').update(userUpdatePayload).ilike('email', normEmail);
         }
@@ -2146,21 +1737,12 @@ function supabaseBroadcastProfileUpsert(prof) {
             caste: prof.community || prof.caste || '',
             age: prof.age,
             dob: prof.dob,
-            height: prof.height,
-            weight: prof.weight,
-            education: prof.education,
-            occ: prof.occ || prof.occupation || '',
-            occupation: prof.occ || prof.occupation || '',
-            income: prof.income,
             marital: prof.marital || 'Unmarried',
             physical: prof.physical || 'Normal',
-            hobbies: prof.hobbies || [],
             village: prof.village || prof.city || '',
             city: prof.city || prof.village || '',
             taluka: prof.taluka || '',
             district: prof.district || '',
-            fullAddress: prof.fullAddress || prof.address || '',
-            address: prof.fullAddress || prof.address || '',
             img: prof.img || prof.photo || '',
             photo: prof.img || prof.photo || '',
             photos: Array.isArray(prof.photos) ? prof.photos : [],
@@ -2174,26 +1756,7 @@ function supabaseBroadcastProfileUpsert(prof) {
             registered: prof.registered || new Date().toLocaleDateString('en-GB'),
             planStart: prof.planStart || prof.plan_start,
             planExpiry: prof.planExpiry || prof.plan_expiry,
-            profileCreatedBy: prof.profileCreatedBy || prof.created_by || 'Self',
-            created_by: prof.profileCreatedBy || prof.created_by || 'Self',
-            familyDetailsEnabled: prof.familyDetailsEnabled === true || prof.family_details_enabled === true,
-            family_details_enabled: prof.familyDetailsEnabled === true || prof.family_details_enabled === true,
-            father: prof.father || prof.father_name || '',
-            father_name: prof.father_name || prof.father || '',
-            fatherOcc: prof.fatherOcc || prof.father_occ || '',
-            father_occ: prof.father_occ || prof.fatherOcc || '',
-            fatherMobile: (!String(prof.rawFatherMobile || '').includes('•') && prof.rawFatherMobile) || (!String(prof.father_mobile || '').includes('•') && prof.father_mobile) || (!String(prof.fatherMobile || '').includes('•') && prof.fatherMobile) || '',
-            father_mobile: (!String(prof.rawFatherMobile || '').includes('•') && prof.rawFatherMobile) || (!String(prof.father_mobile || '').includes('•') && prof.father_mobile) || (!String(prof.fatherMobile || '').includes('•') && prof.fatherMobile) || '',
-            mother: prof.mother || prof.mother_name || '',
-            mother_name: prof.mother_name || prof.mother || '',
-            motherOcc: prof.motherOcc || prof.mother_occ || '',
-            mother_occ: prof.mother_occ || prof.motherOcc || '',
-            sister: prof.sister || '—',
-            brother: prof.brother || '—',
-            raw_data: prof.raw_data || {
-                familyDetailsEnabled: prof.familyDetailsEnabled === true || prof.family_details_enabled === true,
-                family_details_enabled: prof.familyDetailsEnabled === true || prof.family_details_enabled === true
-            },
+            raw_data: prof.raw_data || {},
             timestamp: Date.now()
         };
 
@@ -2315,7 +1878,6 @@ async function supabaseUpsertUser(userRecord) {
             name: userRecord.name || '',
             gender: userRecord.gender ? ((userRecord.gender === 'girls' || userRecord.gender === 'Girl' || userRecord.gender === 'girl') ? 'Girl' : 'Boy') : null,
             caste: userRecord.caste || userRecord.community || '',
-            mobile: userRecord.mobile || userRecord.ownMobile || '',
             role: userRecord.role || 'member',
             status: userRecord.status || 'Active',
             profile_complete: !!userRecord.profileComplete,
@@ -2671,8 +2233,6 @@ async function supabaseSendInterest(senderProfile, receiverProfile) {
                 name: senderProfile.name,
                 age: senderProfile.age,
                 caste: senderProfile.community || senderProfile.caste,
-                education: senderProfile.education,
-                occ: senderProfile.occ || senderProfile.occupation,
                 city: senderProfile.city || senderProfile.village,
                 district: senderProfile.district,
                 photo: realSenderPhoto
@@ -2988,8 +2548,6 @@ async function supabaseUpdateInterestStatus(interestId, newStatus, senderProfile
                 caste: receiverProfile?.community || receiverProfile?.caste || '',
                 city: receiverProfile?.city || receiverProfile?.village || '',
                 district: receiverProfile?.district || '',
-                occupation: receiverProfile?.occ || receiverProfile?.occupation || '',
-                education: receiverProfile?.education || '',
                 photo: realReceiverPhoto
             }
         });

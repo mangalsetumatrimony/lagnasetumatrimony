@@ -63,7 +63,6 @@ function resetRegistrationStateAndInputs() {
     if (typeof state !== 'undefined') {
         state.regData = {
             email: '',
-            password: '',
             caste: '',
             photos: ['', '', ''],
             photo: '',
@@ -71,44 +70,20 @@ function resetRegistrationStateAndInputs() {
             name: '',
             dob: '',
             age: null,
-            height: '',
-            weight: '',
-            education: '',
             marital: '',
             physical: '',
-            occupation: '',
-            income: '',
-            hobbies: [],
-            fatherName: '',
-            fatherOcc: '',
-            fatherMobile: '',
-            fatherWhatsapp: true,
-            motherName: '',
-            motherOcc: '',
-            sister: '',
-            brother: '',
             city: '',
             taluka: '',
-            district: '',
-            address: ''
+            district: ''
         };
     }
 
-    // Step 1: Account inputs
-    const r1email = document.getElementById('r1email');
-    if (r1email) { r1email.value = ''; r1email.classList.remove('input-error'); }
-    const r1pass = document.getElementById('r1pass');
-    if (r1pass) { r1pass.value = ''; r1pass.classList.remove('input-error'); }
-    const agreeCheck = document.getElementById('agreeTermsCheck');
-    if (agreeCheck) { agreeCheck.checked = false; }
-    if (typeof toggleRegSubmitButton === 'function') { toggleRegSubmitButton(); }
-
-    // Step 2: Caste inputs
+    // Step 1: Caste inputs
     const casteSearch = document.getElementById('regCasteInput') || document.getElementById('casteSearchInput');
     if (casteSearch) casteSearch.value = '';
     document.querySelectorAll('#casteListContainer .caste-item').forEach(el => el.classList.remove('active'));
 
-    // Step 3: Personal & family inputs
+    // Step 2: Photos, basic details & address inputs
     for (let slot = 1; slot <= 3; slot++) {
         const img = document.getElementById(`regSlotImg${slot}`);
         const empty = document.getElementById(`regSlotEmpty${slot}`);
@@ -126,10 +101,7 @@ function resetRegistrationStateAndInputs() {
     if (ddGender) ddGender.classList.remove('open');
 
     const fields = [
-        'regFullName', 'regDobInput', 'regOwnMobile', 'regHeight', 'regWeight',
-        'regEducation', 'regOccupation', 'regFatherName', 'regFatherOcc',
-        'regFatherMobile', 'regMotherName', 'regMotherOcc', 'regCity',
-        'regTaluka', 'regDistrict', 'regAddress'
+        'regFullName', 'regDobInput', 'regCity', 'regTaluka', 'regDistrict'
     ];
     fields.forEach(id => {
         const el = document.getElementById(id);
@@ -144,28 +116,9 @@ function resetRegistrationStateAndInputs() {
     if (ageBadge) ageBadge.style.display = 'none';
 
     const maritalSpan = document.querySelector('#ddMarital .dd-trigger span');
-    if (maritalSpan) maritalSpan.textContent = 'Select marital status';
+    if (maritalSpan) maritalSpan.textContent = 'Select marital status (વૈવાહિક સ્થિતિ પસંદ કરો)';
     const physicalSpan = document.querySelector('#ddPhysical .dd-trigger span');
-    if (physicalSpan) physicalSpan.textContent = 'Select physical status';
-    const incomeSpan = document.querySelector('#ddIncome .dd-trigger span');
-    if (incomeSpan) incomeSpan.textContent = 'Select income range';
-
-    const hobbyList = document.getElementById('hobbyList');
-    if (hobbyList) hobbyList.innerHTML = '';
-    const sisterList = document.getElementById('sisterList');
-    if (sisterList) sisterList.innerHTML = '';
-    const brotherList = document.getElementById('brotherList');
-    if (brotherList) brotherList.innerHTML = '';
-
-    const tglSister = document.getElementById('tglSister');
-    if (tglSister) tglSister.classList.remove('active');
-    const sisterBlock = document.getElementById('sisterBlock');
-    if (sisterBlock) sisterBlock.style.display = 'block';
-
-    const tglBrother = document.getElementById('tglBrother');
-    if (tglBrother) tglBrother.classList.remove('active');
-    const brotherBlock = document.getElementById('brotherBlock');
-    if (brotherBlock) brotherBlock.style.display = 'block';
+    if (physicalSpan) physicalSpan.textContent = 'Select physical status (શારીરિક સ્થિતિ પસંદ કરો)';
 }
 window.resetRegistrationStateAndInputs = resetRegistrationStateAndInputs;
 
@@ -796,14 +749,6 @@ function handleRemoteProfileUpsert(data) {
         }
     }
 
-    // Invalidate stale contact cache if family details were disabled
-    if (data.familyDetailsEnabled === false || data.family_details_enabled === false) {
-        if (typeof window !== 'undefined' && window.AUTHORIZED_CONTACT_CACHE) {
-            if (data.id) window.AUTHORIZED_CONTACT_CACHE.delete(Number(data.id));
-            if (data.userId) window.AUTHORIZED_CONTACT_CACHE.delete(Number(data.userId));
-        }
-    }
-
     // Live refresh if currently viewing this profile on scr-profile
     if (typeof state !== 'undefined' && state.activeProfileId && (Number(state.activeProfileId) === Number(data.id) || String(state.activeProfileId) === String(data.userId))) {
         if (typeof refreshProfileContactState === 'function') {
@@ -825,29 +770,13 @@ function saveRegDraft(step = null) {
         gender: state.regData.gender || '',
         dob: state.regData.dob || '',
         age: state.regData.age || '',
-        ownMobile: state.regData.ownMobile || '',
-        height: state.regData.height || '',
-        weight: state.regData.weight || '',
-        education: state.regData.education || '',
         marital: state.regData.marital || '',
         physical: state.regData.physical || '',
-        occupation: state.regData.occupation || '',
-        income: state.regData.income || '',
-        hobbies: state.regData.hobbies || [],
-        fatherName: state.regData.fatherName || '',
-        fatherOcc: state.regData.fatherOcc || '',
-        fatherMobile: state.regData.fatherMobile || '',
-        fatherWhatsapp: state.regData.fatherWhatsapp !== undefined ? state.regData.fatherWhatsapp : true,
-        motherName: state.regData.motherName || '',
-        motherOcc: state.regData.motherOcc || '',
-        sister: state.regData.sister || '',
-        brother: state.regData.brother || '',
         photo: state.regData.photo || '',
         photos: state.regData.photos || [],
         city: state.regData.city || '',
         taluka: state.regData.taluka || '',
         district: state.regData.district || '',
-        address: state.regData.address || '',
         updatedAt: Date.now()
     };
     try {
@@ -885,22 +814,18 @@ function determineRemainingRegStep(regData, user) {
     const name = (regData && regData.name) || (user && user.name);
     const hasPhoto = (regData && (regData.photo || (Array.isArray(regData.photos) && regData.photos.filter(Boolean).length > 0))) || (user && (user.img || (Array.isArray(user.photos) && user.photos.length > 0)));
     const city = (regData && regData.city) || (user && user.city);
-    const address = (regData && regData.address) || (user && user.address);
+    const district = (regData && regData.district) || (user && user.district);
 
-    // 1. If caste not selected yet -> Step 1: Caste
+    // 1. If caste not selected yet -> Step 1: Community
     if (!caste) {
         return 'scr-reg-caste';
     }
-    // 2. If caste selected, but step 2 details (name, gender, photo) incomplete -> Step 2
-    if (!name || !gender || !hasPhoto) {
+    // 2. If caste selected, any remaining step 2 details (photos, basic info, location) -> Step 2
+    if (!name || !gender || !hasPhoto || !city || !district) {
         return 'scr-reg2';
     }
-    // 3. If step 2 done, but address incomplete -> Step 3
-    if (!city || !address) {
-        return 'scr-reg3';
-    }
 
-    // 4. All 3 registration steps are completed -> Home
+    // 3. Both steps completed -> Home
     return 'scr-home';
 }
 window.determineRemainingRegStep = determineRemainingRegStep;
@@ -923,7 +848,7 @@ function restoreRegFormFields(step, regData) {
         if (searchWrap) searchWrap.style.display = 'block';
     }
 
-    // Step 2: Personal details
+    // Step 2: Photos, Basic details & Address
     if (regData.name) {
         const nameEl = document.getElementById('regFullName');
         if (nameEl) nameEl.value = regData.name;
@@ -934,26 +859,6 @@ function restoreRegFormFields(step, regData) {
     if (regData.dob) {
         const dobEl = document.getElementById('regDobInput');
         if (dobEl) dobEl.value = regData.dob;
-    }
-    if (regData.ownMobile) {
-        const mEl = document.getElementById('regOwnMobile');
-        if (mEl) mEl.value = regData.ownMobile;
-    }
-    if (regData.height) {
-        const hEl = document.getElementById('regHeight');
-        if (hEl) hEl.value = regData.height;
-    }
-    if (regData.weight) {
-        const wEl = document.getElementById('regWeight');
-        if (wEl) wEl.value = regData.weight;
-    }
-    if (regData.education) {
-        const eduEl = document.getElementById('regEducation');
-        if (eduEl) eduEl.value = regData.education;
-    }
-    if (regData.occupation) {
-        const occEl = document.getElementById('regOccupation');
-        if (occEl) occEl.value = regData.occupation;
     }
     if (regData.marital) {
         const ddMarital = document.getElementById('ddMarital');
@@ -968,33 +873,6 @@ function restoreRegFormFields(step, regData) {
             const span = ddPhysical.querySelector('.dd-trigger span');
             if (span) span.textContent = regData.physical;
         }
-    }
-    if (regData.income) {
-        const ddIncome = document.getElementById('ddIncome');
-        if (ddIncome) {
-            const span = ddIncome.querySelector('.dd-trigger span');
-            if (span) span.textContent = regData.income;
-        }
-    }
-    if (regData.fatherName) {
-        const fnEl = document.getElementById('regFatherName');
-        if (fnEl) fnEl.value = regData.fatherName;
-    }
-    if (regData.fatherOcc) {
-        const foEl = document.getElementById('regFatherOcc');
-        if (foEl) foEl.value = regData.fatherOcc;
-    }
-    if (regData.fatherMobile) {
-        const fmEl = document.getElementById('regFatherMobile');
-        if (fmEl) fmEl.value = regData.fatherMobile;
-    }
-    if (regData.motherName) {
-        const mnEl = document.getElementById('regMotherName');
-        if (mnEl) mnEl.value = regData.motherName;
-    }
-    if (regData.motherOcc) {
-        const moEl = document.getElementById('regMotherOcc');
-        if (moEl) moEl.value = regData.motherOcc;
     }
     // Photos
     if (Array.isArray(regData.photos) && regData.photos.length > 0) {
@@ -1018,7 +896,7 @@ function restoreRegFormFields(step, regData) {
         }
     }
 
-    // Step 3: Address
+    // Address
     if (regData.city) {
         const cityEl = document.getElementById('regCity');
         if (cityEl) cityEl.value = regData.city;
@@ -1030,10 +908,6 @@ function restoreRegFormFields(step, regData) {
     if (regData.district) {
         const distEl = document.getElementById('regDistrict');
         if (distEl) distEl.value = regData.district;
-    }
-    if (regData.address) {
-        const addrEl = document.getElementById('regAddress');
-        if (addrEl) addrEl.value = regData.address;
     }
 }
 window.restoreRegFormFields = restoreRegFormFields;

@@ -737,7 +737,7 @@ function renderRevenueAnalyticsView(container) {
                         Boys 30-Day Pass @ ₹199
                     </div>
                     <div style="font-size:11.5px;color:var(--text-muted);line-height:1.45;">
-                        Fixed 30 days bride directory &amp; direct father call/WhatsApp access. Only ₹6.60/day. No hidden charges or other tiers. Girls 100% Free Lifetime.
+                        Fixed 30 days bride directory &amp; safe in-app chat access with accepted matches. Only ₹6.60/day. No hidden charges or other tiers. Girls 100% Free Lifetime.
                     </div>
                 </div>
 

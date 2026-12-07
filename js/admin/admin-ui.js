@@ -799,22 +799,6 @@
             }
         }
 
-        function toggleAdminEditFamily(forceState) {
-            const btn = document.getElementById('adminEditToggleFamily');
-            const container = document.getElementById('adminEditFamilyInputsContainer');
-            if (!btn) return;
-            let isNowOn;
-            if (typeof forceState === 'boolean') {
-                isNowOn = forceState;
-                btn.classList.toggle('on', isNowOn);
-            } else {
-                isNowOn = btn.classList.toggle('on');
-            }
-            if (container) {
-                container.style.display = isNowOn ? 'block' : 'none';
-            }
-        }
-
         function populateAdminEditFields(u) {
             if (!u) return;
             const setVal = (id, val) => {
@@ -850,16 +834,6 @@
                 removeAdminEditCaste();
             }
 
-            setVal('adminEditEducation', u.education || '');
-            setVal('adminEditOccupation', u.occ || u.occupation || '');
-
-            // Monthly Income custom dropdown
-            const incomeVal = u.income || '₹40K – ₹75K';
-            pickAdminEditDropdown('adminEditDdIncome', 'adminEditIncome', incomeVal, incomeVal);
-
-            setVal('adminEditHeight', u.height || '');
-            setVal('adminEditWeight', u.weight || '');
-
             // Marital Status custom dropdown
             const maritalVal = u.marital || 'Unmarried';
             pickAdminEditDropdown('adminEditDdMarital', 'adminEditMarital', maritalVal, maritalVal);
@@ -868,52 +842,11 @@
             const physicalVal = u.physical || 'Normal';
             pickAdminEditDropdown('adminEditDdPhysical', 'adminEditPhysical', physicalVal, physicalVal);
 
-            const isValidPhoneField = (str) => {
-                if (!str || typeof str !== 'string') return false;
-                if (str.includes('•') || str.includes('*') || str.includes('—')) return false;
-                return str.replace(/\D/g, '').length >= 10;
-            };
-            const unmaskedOwn = (typeof getAdminUnmaskedPhone === 'function') ? getAdminUnmaskedPhone(u, 'own') : (u.rawOwnMobile || u.ownMobile || u.mobile || '');
-            const unmaskedFather = (typeof getAdminUnmaskedPhone === 'function') ? getAdminUnmaskedPhone(u, 'father') : (u.rawFatherMobile || u.fatherMobile || '');
-            setVal('adminEditOwnMobile', isValidPhoneField(unmaskedOwn) ? unmaskedOwn : (isValidPhoneField(u.mobile) ? u.mobile : ''));
             setVal('adminEditEmail', (u.rawEmail && !u.rawEmail.includes('•')) ? u.rawEmail : (u.email && !u.email.includes('•') ? u.email : (u.raw_data && u.raw_data.email && !u.raw_data.email.includes('•') ? u.raw_data.email : '')));
-            setVal('adminEditFatherMobile', isValidPhoneField(unmaskedFather) ? unmaskedFather : '');
-
-            // Family Details (check all possible sources so user-added details never get lost)
-            const fatherVal = u.father || u.fatherName || u.father_name || u.raw_data?.father || u.raw_data?.fatherName || u.raw_data?.father_name || '';
-            const fatherOccVal = u.fatherOcc || u.father_occ || u.raw_data?.fatherOcc || u.raw_data?.father_occ || '';
-            const motherVal = u.mother || u.motherName || u.mother_name || u.raw_data?.mother || u.raw_data?.motherName || u.raw_data?.mother_name || '';
-            const motherOccVal = u.motherOcc || u.mother_occ || u.raw_data?.motherOcc || u.raw_data?.mother_occ || '';
-            const sisterVal = (u.sister === '—' || u.sister === 'None' || u.raw_data?.sister === '—' || u.raw_data?.sister === 'None') ? '' : (u.sister || u.raw_data?.sister || '');
-            const brotherVal = (u.brother === '—' || u.brother === 'None' || u.raw_data?.brother === '—' || u.raw_data?.brother === 'None') ? '' : (u.brother || u.raw_data?.brother || '');
-
-            setVal('adminEditFather', fatherVal);
-            setVal('adminEditFatherOcc', fatherOccVal);
-            setVal('adminEditMother', motherVal);
-            setVal('adminEditMotherOcc', motherOccVal);
-            setVal('adminEditSister', sisterVal);
-            setVal('adminEditBrother', brotherVal);
 
             setVal('adminEditVillage', u.village || u.city || u.raw_data?.village || u.raw_data?.city || '');
             setVal('adminEditTaluka', u.taluka || u.raw_data?.taluka || '');
             setVal('adminEditDistrict', u.district || u.raw_data?.district || '');
-            setVal('adminEditAddress', u.fullAddress || u.full_address || u.address || u.raw_data?.fullAddress || u.raw_data?.address || '');
-
-            // Family details toggle state
-            const hasFamilyData = Boolean(
-                (fatherVal && fatherVal !== '—') ||
-                (motherVal && motherVal !== '—') ||
-                (unmaskedFather && isValidPhoneField(unmaskedFather))
-            );
-            const isFamDisabled = (
-                u.familyDetailsEnabled === false ||
-                u.family_details_enabled === false ||
-                u.raw_data?.familyDetailsEnabled === false ||
-                u.raw_data?.family_details_enabled === false ||
-                (!hasFamilyData && u.familyDetailsEnabled !== true && u.family_details_enabled !== true)
-            );
-
-            toggleAdminEditFamily(!isFamDisabled);
         }
 
         async function openAdminEditUserModal(id) {
@@ -991,88 +924,56 @@
             const age = Number(document.getElementById('adminEditAge').value) || u.age || 24;
             const dob = document.getElementById('adminEditDob').value.trim();
             const community = document.getElementById('adminEditCommunity').value.trim();
-            const education = document.getElementById('adminEditEducation').value.trim();
-            const occupation = document.getElementById('adminEditOccupation').value.trim();
-            const income = document.getElementById('adminEditIncome').value.trim();
-            const height = document.getElementById('adminEditHeight').value.trim();
-            const weight = document.getElementById('adminEditWeight').value.trim();
             const marital = document.getElementById('adminEditMarital').value;
             const physical = document.getElementById('adminEditPhysical').value;
-
-            const ownMobile = document.getElementById('adminEditOwnMobile').value.trim();
             const email = document.getElementById('adminEditEmail').value.trim();
-            const fatherMobile = document.getElementById('adminEditFatherMobile').value.trim();
-
-            const father = document.getElementById('adminEditFather').value.trim();
-            const fatherOcc = document.getElementById('adminEditFatherOcc').value.trim();
-            const mother = document.getElementById('adminEditMother').value.trim();
-            const motherOcc = document.getElementById('adminEditMotherOcc').value.trim();
-            const sister = document.getElementById('adminEditSister').value.trim();
-            const brother = document.getElementById('adminEditBrother').value.trim();
-
             const village = document.getElementById('adminEditVillage').value.trim();
             const taluka = document.getElementById('adminEditTaluka').value.trim();
             const district = document.getElementById('adminEditDistrict').value.trim();
-            const address = document.getElementById('adminEditAddress').value.trim();
 
-            // Update user in-memory model
+            // Update user in-memory model with streamlined profile fields
             u.name = name;
             u.gender = gender;
             u.age = age;
             u.dob = dob;
             u.community = community;
             u.caste = community;
-            u.education = education;
-            u.occ = occupation;
-            u.occupation = occupation;
-            u.income = income;
-            u.height = height;
-            u.weight = weight;
             u.marital = marital;
             u.physical = physical;
-
-            u.ownMobile = ownMobile;
-            u.rawOwnMobile = ownMobile;
-            u.mobile = ownMobile;
             u.email = email;
             u.rawEmail = email;
-            u.fatherMobile = fatherMobile;
-            u.rawFatherMobile = fatherMobile;
-            u.father_mobile = fatherMobile;
-
-            u.father = father;
-            u.fatherName = father;
-            u.father_name = father;
-            u.fatherOcc = fatherOcc;
-            u.father_occ = fatherOcc;
-            u.mother = mother;
-            u.motherName = mother;
-            u.mother_name = mother;
-            u.motherOcc = motherOcc;
-            u.mother_occ = motherOcc;
-            u.sister = sister || '—';
-            u.brother = brother || '—';
-
-            const famToggleBtn = document.getElementById('adminEditToggleFamily');
-            const isFamilyEnabled = famToggleBtn ? famToggleBtn.classList.contains('on') : true;
-
-            u.familyDetailsEnabled = isFamilyEnabled;
-            u.family_details_enabled = isFamilyEnabled;
-
             u.village = village;
             u.city = village;
             u.taluka = taluka;
             u.district = district;
-            u.fullAddress = address;
-            u.address = address;
-            u.full_address = address;
 
-            // Update raw_data object as well
+            // Strip any legacy removed fields from in-memory & raw_data
+            ['education', 'occ', 'occupation', 'income', 'height', 'weight', 'hobbies', 'mobile', 'ownMobile', 'rawOwnMobile', 'own_mobile', 'fatherMobile', 'rawFatherMobile', 'father_mobile', 'father', 'fatherName', 'father_name', 'fatherOcc', 'father_occ', 'mother', 'motherName', 'mother_name', 'motherOcc', 'mother_occ', 'sister', 'brother', 'familyDetailsEnabled', 'family_details_enabled', 'profileCreatedBy', 'fullAddress', 'address', 'full_address'].forEach(k => {
+                delete u[k];
+            });
+
+            const cleanRaw = Object.assign({}, u.raw_data || {});
+            ['education', 'occ', 'occupation', 'income', 'height', 'weight', 'hobbies', 'mobile', 'ownMobile', 'rawOwnMobile', 'own_mobile', 'fatherMobile', 'rawFatherMobile', 'father_mobile', 'father', 'fatherName', 'father_name', 'fatherOcc', 'father_occ', 'mother', 'motherName', 'mother_name', 'motherOcc', 'mother_occ', 'sister', 'brother', 'familyDetailsEnabled', 'family_details_enabled', 'profileCreatedBy', 'fullAddress', 'address', 'full_address'].forEach(k => {
+                delete cleanRaw[k];
+            });
             u.raw_data = {
-                ...(u.raw_data || {}),
-                ...u,
-                familyDetailsEnabled: isFamilyEnabled,
-                family_details_enabled: isFamilyEnabled
+                ...cleanRaw,
+                id: u.id,
+                name: u.name,
+                gender: u.gender,
+                age: u.age,
+                dob: u.dob,
+                community: u.community,
+                caste: u.caste,
+                marital: u.marital,
+                physical: u.physical,
+                email: u.email,
+                village: u.village,
+                city: u.city,
+                taluka: u.taluka,
+                district: u.district,
+                photos: u.photos,
+                img: u.img
             };
 
             // Also synchronize in window.PROFILES and localStorage
@@ -1821,7 +1722,6 @@ if (typeof openInterestDetail !== 'undefined') {
 if (typeof initAdminApp !== 'undefined') window.initAdminApp = initAdminApp;
 if (typeof findUser !== 'undefined') window.findUser = findUser;
 if (typeof openAdminEditUserModal !== 'undefined') window.openAdminEditUserModal = openAdminEditUserModal;
-if (typeof toggleAdminEditFamily !== 'undefined') window.toggleAdminEditFamily = toggleAdminEditFamily;
 if (typeof populateAdminEditFields !== 'undefined') window.populateAdminEditFields = populateAdminEditFields;
 if (typeof saveAdminUserEdit !== 'undefined') window.saveAdminUserEdit = saveAdminUserEdit;
 if (typeof pickAdminEditDropdown !== 'undefined') window.pickAdminEditDropdown = pickAdminEditDropdown;

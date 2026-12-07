@@ -1,28 +1,28 @@
 /* ============================================================ HELP & FAQS CONTENT ============================================================ */
 const DEFAULT_HOW_IT_WORKS = [
     { title: '1-Click Google Sign In', desc: 'Fast, secure & 100% password-free login with your official Google account.' },
-    { title: 'Select community', desc: 'Choose your specific caste & community from 250+ verified Hindu Gujarati Samaj.' },
-    { title: 'Personal & family biodata', desc: 'Add education, occupation, income, hobbies, and respectful family background.' },
-    { title: 'Upload verified photos', desc: 'Upload up to 3 high-resolution photos (1 main verified photo + 2 gallery slots).' },
-    { title: 'Native location & address', desc: 'Specify your native village, taluka, and district for localized matchmaking.' },
+    { title: 'Select community', desc: 'Choose your specific caste & community from 390+ verified Hindu Samaj across India (or type Other).' },
+    { title: 'Upload photos & basic details', desc: 'Upload up to 3 photos and enter Gender, Name, DOB, Physical Status, Marital Status & Village/District — no lengthy forms!' },
+    { title: '100% Safety-First Privacy', desc: 'For member safety, mobile numbers, full home address, job, income, and family details are never collected at signup.' },
     { title: 'Membership & Instant UPI Pass', desc: 'Community girls: 100% Lifetime Free · Boys: ₹199 for 30 Days Pass via Instant UPI QR Scan / UPI Apps (GPay, PhonePe, Paytm).' },
     { title: 'Explore verified profiles', desc: 'Browse genuine eligible brides and grooms from your community.' },
     { title: 'Send interest (3 daily limit)', desc: 'Send up to 3 interest requests per day to maintain genuine, spam-free connections.' },
-    { title: 'Direct family connect', desc: 'Once interest is accepted, unlock direct Father\'s Phone Call, WhatsApp, and in-app chat.' }
+    { title: 'Safe 1-on-1 In-App Chat', desc: 'Once interest is accepted, start safe text-only chat inside the app and politely ask each other about education, work, or family.' }
 ];
 
 const DEFAULT_FAQS = [
     ['Is Mangal Setu a government-registered enterprise?', 'Yes. Mangal Setu Matrimony is an officially verified Micro Enterprise registered with the Ministry of Micro, Small and Medium Enterprises (MSME), Government of India (Udyam Registration No: UDYAM-GJ-20-0323404, Rajkot, Gujarat).'],
-    ['How do I register?', 'Sign in with Google in 1 click (no passwords or manual registration forms required), select your community, complete your family details, and upload your photos. Your account is active immediately!'],
+    ['How do I register?', 'Sign in with Google in 1 click (no passwords required), select your community (Step 1), then upload your photos and enter basic details & village/district (Step 2). Your account is active immediately!'],
+    ['Why are mobile number, full address, education, job & family details not asked during signup?', 'For complete safety, privacy, and easy registration (especially for village families and women), sensitive personal and family details are not collected at signup. Once an interest is accepted, members can politely ask each other inside safe text chat.'],
     ['Is membership free for girls?', 'Yes! 100% Lifetime Free access is guaranteed for all community girls.'],
     ['How much is the membership pass for boys?', 'Boys get 30 Days Full Access for just ₹199, payable instantly via UPI QR Code Scanner or direct UPI Apps (Google Pay, PhonePe, Paytm, BHIM) to official UPI ID: 9726362863@ybl. Community girls enjoy 100% Lifetime Free access.'],
     ['How many interest requests can I send per day?', 'To maintain privacy, prevent mass spamming, and ensure serious matrimonial connections, every member (both girls and boys) can send a maximum of 3 interest requests in a 24-hour period.'],
     ['What happens after 30 days of membership?', 'After 30 days, your account remains active, but browsing candidate profiles is locked until you renew the ₹199 pass.'],
-    ['How do members contact each other?', 'A member can send an in-app interest request. Once the candidate accepts, direct Phone Call and WhatsApp buttons for the girl\'s father are unlocked automatically, along with text chat.'],
-    ['Is a member\'s phone number public?', 'No. A member\'s own personal mobile number is kept strictly private for Admin verification only. Only the father\'s verified contact number unlocks for accepted interest connections.'],
+    ['How do members contact each other?', 'Send an in-app interest request. Once the candidate accepts, safe 1-on-1 text chat inside the app unlocks automatically.'],
+    ['Is a member\'s phone number or full address public?', 'No! Phone numbers and full home addresses are never collected or displayed publicly on Mangal Setu.'],
     ['How do multi-photo profiles work?', 'Members can upload up to 3 high-resolution photos. Verified members can view all photos in the photo gallery carousel.'],
     ['How can I contact official Admin support?', 'You can reach our Jasdan administrative cell via WhatsApp or Phone at +91 97263 62863 or email mangalsetu.in@gmail.com.'],
-    ['Can I disconnect or end a match if I don\'t wish to proceed?', 'Yes, absolutely. Either member can tap "Disconnect Match" at any time. This instantly locks contact details back to private (••••••) and permanently deletes all chat messages between the two members from database servers for complete privacy.'],
+    ['Can I disconnect or end a match if I don\'t wish to proceed?', 'Yes, absolutely. Either member can tap "Disconnect Match" at any time. This immediately closes the match and permanently deletes all chat messages between the two members from database servers for complete privacy.'],
     ['Can I send an interest again after disconnecting?', 'Yes. If families reconsider in the future, you can send an interest request again using the "Re-connect" button. It adheres to the 3 daily requests limit and requires fresh acceptance from the other party.'],
     ['What happens when I delete my account?', 'Under our DPDP-compliant zero-trace policy, deleting your account permanently wipes your login credentials, profile, photos, chat history, and interests from our servers with 100% zero residual data left behind.']
 ];

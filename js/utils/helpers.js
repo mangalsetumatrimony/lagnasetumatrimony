@@ -341,234 +341,20 @@ function formatPhoneNumber(val) {
     return '+91 ' + d.slice(0, 5) + ' ' + d.slice(5);
 }
 
-function attachPhoneFormatter(inputEl) {
-    if (!inputEl || !inputEl.addEventListener || inputEl._phoneFormatterAttached) return;
-    inputEl._phoneFormatterAttached = true;
-
-    if (!inputEl.value || inputEl.value.trim() === '' || inputEl.value.trim() === '+91') {
-        inputEl.value = '+91 ';
-    } else {
-        inputEl.value = formatPhoneNumber(inputEl.value);
-    }
-
-    inputEl.addEventListener('focus', function () {
-        if (!this.value || this.value.trim() === '' || this.value.trim() === '+91') {
-            this.value = '+91 ';
-        }
-        setTimeout(() => {
-            if (this.selectionStart < 4) {
-                this.setSelectionRange(this.value.length, this.value.length);
-            }
-        }, 10);
-    });
-
-    inputEl.addEventListener('click', function () {
-        if (this.selectionStart < 4) {
-            this.setSelectionRange(this.value.length, this.value.length);
-        }
-    });
-
-    inputEl.addEventListener('keydown', function (e) {
-        if (e.key === 'Backspace') {
-            if (this.selectionStart <= 4 && this.selectionEnd <= 4) {
-                e.preventDefault();
-            }
-        }
-    });
-
-    inputEl.addEventListener('input', function () {
-        clearFieldError(this);
-        const formatted = formatPhoneNumber(this.value);
-        if (this.value !== formatted) {
-            this.value = formatted;
-        }
-    });
-
-    inputEl.addEventListener('blur', function () {
-        const isOptionalField = (this.id === 'regFatherMobile' || this.id === 'editFatherMobile');
-        const digits = this.value.replace(/\D/g, '');
-        const hasDigits = digits.length > 2 && (digits.startsWith('91') ? digits.length > 2 : digits.length > 0);
-        
-        if (!hasDigits) {
-            if (isOptionalField) {
-                this.value = '';
-            } else {
-                this.value = '+91 ';
-            }
-        }
-    });
-}
-
-function initPhoneInputs() {
-    ['regOwnMobile', 'regFatherMobile', 'editOwnMobile', 'editFatherMobile'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) attachPhoneFormatter(el);
-    });
-}
-
 /**
- * Pick whether the profile is being registered by Candidate Self or Parents
- * @param {'Self'|'Parents'} type
+ * Validate Step 2 registration fields (Photos, Gender, Name, DOB/18+, Physical, Marital)
+ * Called by submitProfileCompletion() before validating Address & saving profile.
  */
-function pickProfileCreatedBy(type) {
-    const val = (type === 'Parents') ? 'Parents' : 'Self';
-    if (!state.regData) state.regData = {};
-    state.regData.profileCreatedBy = val;
-
-    const selfCard = document.getElementById('createdForSelf');
-    const parentsCard = document.getElementById('createdForParents');
-    const checkSelf = document.getElementById('createdCheckSelf');
-    const checkParents = document.getElementById('createdCheckParents');
-
-    const optBadge = document.getElementById('regFamilyOptionalBadge');
-    const selfNotice = document.getElementById('regSelfFamilyNotice');
-    const stars = document.querySelectorAll('.family-req-star');
-
-    const famToggle = document.getElementById('tglRegFamily');
-    const famContainer = document.getElementById('regFamilyInputsContainer');
-    const famToggleSubtext = document.getElementById('regFamilyToggleSubtext');
-    const famToggleWrap = document.getElementById('regFamilyToggleWrap');
-
-    if (val === 'Self') {
-        if (selfCard) {
-            selfCard.style.borderColor = 'var(--primary)';
-            selfCard.style.background = 'var(--primary-light)';
-        }
-        if (parentsCard) {
-            parentsCard.style.borderColor = 'var(--border)';
-            parentsCard.style.background = '#fff';
-        }
-        if (checkSelf) checkSelf.className = 'fa-solid fa-circle-check';
-        if (checkSelf) checkSelf.style.color = 'var(--primary)';
-        if (checkParents) checkParents.className = 'fa-regular fa-circle';
-        if (checkParents) checkParents.style.color = 'var(--text-faint)';
-
-        if (optBadge) {
-            optBadge.style.display = 'inline-block';
-            optBadge.innerText = 'Optional for Self / મરજીયાત';
-            optBadge.style.background = 'rgba(16,185,129,0.12)';
-            optBadge.style.color = '#059669';
-        }
-        if (selfNotice) selfNotice.style.display = 'flex';
-
-        if (famToggle) famToggle.classList.remove('on');
-        if (famContainer) famContainer.style.display = 'none';
-        if (famToggleSubtext) famToggleSubtext.textContent = 'Optional for Self • Turn ON to add family details now (મરજીયાત • ઉમેરવા માટે ચાલુ કરો)';
-        if (famToggleWrap) {
-            famToggleWrap.style.pointerEvents = 'auto';
-            famToggleWrap.style.opacity = '1';
-        }
-        if (state.regData) state.regData.familyDetailsEnabled = false;
-
-        stars.forEach(s => s.style.display = 'none');
-    } else {
-        if (selfCard) {
-            selfCard.style.borderColor = 'var(--border)';
-            selfCard.style.background = '#fff';
-        }
-        if (parentsCard) {
-            parentsCard.style.borderColor = '#059669';
-            parentsCard.style.background = 'rgba(16,185,129,0.08)';
-        }
-        if (checkSelf) checkSelf.className = 'fa-regular fa-circle';
-        if (checkSelf) checkSelf.style.color = 'var(--text-faint)';
-        if (checkParents) checkParents.className = 'fa-solid fa-circle-check';
-        if (checkParents) checkParents.style.color = '#059669';
-
-        if (optBadge) {
-            optBadge.style.display = 'inline-block';
-            optBadge.innerText = 'Mandatory for Parents / ફરજિયાત';
-            optBadge.background = 'rgba(239,68,68,0.1)';
-            optBadge.style.color = '#DC2626';
-        }
-        if (selfNotice) selfNotice.style.display = 'none';
-
-        if (famToggle) famToggle.classList.add('on');
-        if (famContainer) famContainer.style.display = 'block';
-        if (famToggleSubtext) famToggleSubtext.textContent = 'Mandatory for Parents / વાલી દ્વારા પ્રોફાઇલ માટે પરિવારની વિગત ફરજિયાત છે';
-        if (famToggleWrap) {
-            famToggleWrap.style.pointerEvents = 'none';
-            famToggleWrap.style.opacity = '0.9';
-        }
-        if (state.regData) state.regData.familyDetailsEnabled = true;
-
-        stars.forEach(s => s.style.display = 'inline');
-    }
-}
-window.pickProfileCreatedBy = pickProfileCreatedBy;
-
-function toggleRegFamily(e) {
-    if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
-    const isParentManaged = state.regData && state.regData.profileCreatedBy === 'Parents';
-    const tgl = document.getElementById('tglRegFamily');
-    const container = document.getElementById('regFamilyInputsContainer');
-    if (!tgl || !container) return;
-
-    if (isParentManaged) {
-        tgl.classList.add('on');
-        container.style.display = 'block';
-        if (state.regData) state.regData.familyDetailsEnabled = true;
-        return;
-    }
-
-    tgl.classList.toggle('on');
-    const isOn = tgl.classList.contains('on');
-    container.style.display = isOn ? 'block' : 'none';
-    if (state.regData) {
-        state.regData.familyDetailsEnabled = isOn;
-    }
-    if (!isOn) {
-        container.querySelectorAll('input').forEach(inp => {
-            inp.classList.remove('input-error');
-            inp.style.borderColor = '';
-        });
-    }
-}
-window.toggleRegFamily = toggleRegFamily;
-
-/**
- * Fast track skip family details for candidate self
- */
-function skipRegFamilyDetails() {
-    if (!state.regData) state.regData = {};
-    state.regData.profileCreatedBy = 'Self';
-    state.regData.familyDetailsEnabled = false;
-    state.regData.fatherName = '';
-    state.regData.fatherOcc = '';
-    state.regData.fatherMobile = '';
-    state.regData.motherName = '';
-    state.regData.motherOcc = '';
-    state.regData.sister = 'None';
-    state.regData.brother = 'None';
-
-    const familyInputs = [
-        document.getElementById('regFatherName'),
-        document.getElementById('regFatherOcc'),
-        document.getElementById('regFatherMobile'),
-        document.getElementById('regMotherName'),
-        document.getElementById('regMotherOcc')
-    ];
-    familyInputs.forEach(inp => {
-        if (inp) {
-            inp.classList.remove('input-error');
-            inp.style.borderColor = '';
-        }
-    });
-
-    goToRegStep3();
-}
-window.skipRegFamilyDetails = skipRegFamilyDetails;
-
-function goToRegStep3() {
+function validateRegStep2Details() {
     // 1. Profile Photo Validation (Slot 1 Main photo is required)
     const hasPhoto = state.regData.photo || (state.regData.photos && state.regData.photos[0]);
     if (!hasPhoto) {
-        showToast('Profile photo is required. Please upload your Slot 1 photo.');
+        showToast('Profile photo is required. Please upload your Slot 1 photo. (પ્રથમ ફોટો અપલોડ કરવો ફરજિયાત છે.)');
         const box = document.getElementById('regSlotCard1') || document.getElementById('regAvatarBox');
         if (box) {
             highlightFieldError(box, 'Profile photo is required. Please upload your Slot 1 photo.');
         }
-        return;
+        return false;
     }
 
     // 2. Gender Selection (Strict Mandatory: Boy or Girl)
@@ -585,435 +371,56 @@ function goToRegStep3() {
             }
         }
         showToast('Please select your gender: Boy (વર) or Girl (કન્યા) is mandatory.');
-        return;
+        return false;
     }
 
     // 3. Full Name
     const nameInput = document.getElementById('regFullName');
     const nameVal = nameInput ? nameInput.value.trim() : '';
     if (!nameVal || nameVal.length < 3) {
-        highlightFieldError(nameInput, 'Please enter your full name (minimum 3 characters)');
-        return;
+        highlightFieldError(nameInput, 'Please enter your full name (પૂરું નામ લખો - minimum 3 characters)');
+        return false;
     }
 
-    // 4. Date of Birth & 18+ Age Validation (2026 System Standard)
+    // 4. Date of Birth & 18+ Age Validation
     const dobInput = document.getElementById('regDobInput');
     if (!state.regData.dob || !state.regData.dob.trim()) {
         const wrap = (dobInput && typeof dobInput.closest === 'function') ? dobInput.closest('.input-icon-wrap') : dobInput;
-        highlightFieldError(wrap, 'Please select your Date of Birth');
+        highlightFieldError(wrap, 'Please select your Date of Birth (જન્મ તારીખ પસંદ કરો)');
         openDobModal('reg');
-        return;
+        return false;
     }
     if (!state.regData.age || state.regData.age < 18) {
         const wrap = (dobInput && typeof dobInput.closest === 'function') ? dobInput.closest('.input-icon-wrap') : dobInput;
-        highlightFieldError(wrap, 'You must be at least 18 years old to register on Mangal Setu');
-        return;
+        highlightFieldError(wrap, 'You must be at least 18 years old to register (ઓછામાં ઓછી ઉંમર ૧૮ વર્ષ હોવી જરૂરી છે)');
+        return false;
     }
 
-    // 5. User's Personal Mobile Number (100% Private & Confidential - Admin Only)
-    const ownMobileInput = document.getElementById('regOwnMobile');
-    const rawOwnMobile = ownMobileInput ? ownMobileInput.value.trim() : '';
-    const cleanOwnMobile = extract10DigitMobile(rawOwnMobile);
-    if (!cleanOwnMobile) {
-        highlightFieldError(ownMobileInput, "Please enter your personal mobile number");
-        return;
-    }
-    if (cleanOwnMobile.length !== 10 || !/^[6-9]\d{9}$/.test(cleanOwnMobile)) {
-        highlightFieldError(ownMobileInput, "Please enter a valid 10-digit personal mobile number starting with 6, 7, 8, or 9 (e.g. 98765 43210)");
-        return;
-    }
-    state.regData.ownMobile = '+91 ' + cleanOwnMobile.slice(0, 5) + ' ' + cleanOwnMobile.slice(5);
-    if (ownMobileInput) ownMobileInput.value = state.regData.ownMobile;
-
-    // 6. Height (cm) Validation
-    const heightInput = document.getElementById('regHeight');
-    const rawHeight = heightInput ? heightInput.value.trim() : '';
-    const numHeight = parseFloat(rawHeight);
-    if (!rawHeight) {
-        highlightFieldError(heightInput, "Please enter your height in cm (e.g. 165)");
-        return;
-    }
-    if (isNaN(numHeight) || numHeight < 90 || numHeight > 250) {
-        highlightFieldError(heightInput, "Please enter a valid height between 90 cm and 250 cm");
-        return;
-    }
-    state.regData.height = String(Math.round(numHeight));
-
-    // 7. Weight (kg) Validation
-    const weightInput = document.getElementById('regWeight');
-    const rawWeight = weightInput ? weightInput.value.trim() : '';
-    const numWeight = parseFloat(rawWeight);
-    if (!rawWeight) {
-        highlightFieldError(weightInput, "Please enter your weight in kg (e.g. 65)");
-        return;
-    }
-    if (isNaN(numWeight) || numWeight < 30 || numWeight > 200) {
-        highlightFieldError(weightInput, "Please enter a valid weight between 30 kg and 200 kg");
-        return;
-    }
-    state.regData.weight = String(Math.round(numWeight));
-
-    // 8. Education Degree Validation
-    const eduInput = document.getElementById('regEducation');
-    const eduVal = eduInput ? eduInput.value.trim() : '';
-    if (!eduVal || eduVal.length < 2) {
-        highlightFieldError(eduInput, "Please enter your education degree (e.g. B.Tech / B.Com / MBA)");
-        return;
-    }
-    state.regData.education = eduVal;
-
-    // 9. Marital Status Validation
-    if (!state.regData.marital) {
-        const ddMarital = document.getElementById('ddMarital');
-        const trigger = ddMarital ? ddMarital.querySelector('.dd-trigger') : null;
-        highlightFieldError(trigger, "Please select your marital status");
-        return;
-    }
-
-    // 10. Physical Status Validation
+    // 5. Physical Status Validation
     if (!state.regData.physical) {
         const ddPhysical = document.getElementById('ddPhysical');
         const trigger = ddPhysical ? ddPhysical.querySelector('.dd-trigger') : null;
-        highlightFieldError(trigger, "Please select your physical status (e.g. Normal)");
-        return;
+        highlightFieldError(trigger, 'Please select your physical status (શારીરિક સ્થિતિ પસંદ કરો)');
+        return false;
     }
 
-    // 11. Occupation Validation
-    const occInput = document.getElementById('regOccupation');
-    const occVal = occInput ? occInput.value.trim() : '';
-    if (!occVal || occVal.length < 2) {
-        highlightFieldError(occInput, "Please enter your occupation (e.g. Software Engineer / Business)");
-        return;
-    }
-    state.regData.occupation = occVal;
-
-    // 12. Monthly Income Validation
-    if (!state.regData.income) {
-        const ddIncome = document.getElementById('ddIncome');
-        const trigger = ddIncome ? ddIncome.querySelector('.dd-trigger') : null;
-        highlightFieldError(trigger, "Please select your monthly income range");
-        return;
+    // 6. Marital Status Validation
+    if (!state.regData.marital) {
+        const ddMarital = document.getElementById('ddMarital');
+        const trigger = ddMarital ? ddMarital.querySelector('.dd-trigger') : null;
+        highlightFieldError(trigger, 'Please select your marital status (વૈવાહિક સ્થિતિ પસંદ કરો)');
+        return false;
     }
 
-    // 13. Hobbies Collection (Preserve entered hobbies or default to empty array)
-    const hobbyInputs = document.querySelectorAll('#hobbyList input');
-    const collectedHobbies = [];
-    hobbyInputs.forEach(inp => {
-        const val = inp.value.trim();
-        if (val && !collectedHobbies.includes(val) && val.toLowerCase() !== 'none' && val !== '—') {
-            collectedHobbies.push(val);
-        }
-    });
-    state.regData.hobbies = collectedHobbies;
-
-    // 14. Family Details Validation (Conditional: Strict for Parents, Flexible for Candidate Self)
-    const isParentManaged = state.regData.profileCreatedBy === 'Parents';
-    const famToggle = document.getElementById('tglRegFamily');
-    const isFamilyToggledOn = isParentManaged || (famToggle ? famToggle.classList.contains('on') : false);
-
-    state.regData.familyDetailsEnabled = isFamilyToggledOn;
-
-    if (!isFamilyToggledOn) {
-        // Candidate Self with Family Details Toggle OFF:
-        // Automatically skip family details cleanly and smoothly!
-        state.regData.fatherName = '';
-        state.regData.fatherOcc = '';
-        state.regData.fatherMobile = '';
-        state.regData.fatherWhatsapp = false;
-        state.regData.motherName = '';
-        state.regData.motherOcc = '';
-        state.regData.sister = 'None';
-        state.regData.brother = 'None';
-        state.regData.sisterCount = 0;
-        state.regData.brotherCount = 0;
-    } else {
-        const fNameInput = document.getElementById('regFatherName');
-        const fNameVal = fNameInput ? fNameInput.value.trim() : '';
-
-        const fMobileInput = document.getElementById('regFatherMobile');
-        const rawMobile = fMobileInput ? fMobileInput.value.trim() : '';
-        const cleanMobile = extract10DigitMobile(rawMobile);
-
-        const mNameInput = document.getElementById('regMotherName');
-        const mNameVal = mNameInput ? mNameInput.value.trim() : '';
-
-        if (isParentManaged) {
-            if (!fNameVal || fNameVal.length < 2) {
-                highlightFieldError(fNameInput, "Please enter father's full name (વાલી દ્વારા પ્રોફાઇલ માટે પિતાનું નામ જરૂરી છે)");
-                return;
-            }
-            if (!cleanMobile) {
-                highlightFieldError(fMobileInput, "Please enter father's mobile number (વાલીનો મોબાઈલ નંબર દાખલ કરો)");
-                return;
-            }
-            if (cleanMobile.length !== 10 || !/^[6-9]\d{9}$/.test(cleanMobile)) {
-                highlightFieldError(fMobileInput, "Please enter a valid 10-digit mobile number for father starting with 6, 7, 8, or 9 (e.g. 98765 43210)");
-                return;
-            }
-            if (!mNameVal || mNameVal.length < 2) {
-                highlightFieldError(mNameInput, "Please enter mother's full name (માતાનું નામ દાખલ કરો)");
-                return;
-            }
-        } else {
-            // Candidate Self: Optional for privacy. If mobile is entered, validate 10 digits; if blank, proceed smoothly.
-            if (rawMobile && rawMobile !== '+91' && rawMobile !== '+91 ') {
-                if (!cleanMobile || cleanMobile.length !== 10 || !/^[6-9]\d{9}$/.test(cleanMobile)) {
-                    highlightFieldError(fMobileInput, "Please enter a valid 10-digit mobile number or leave blank for privacy (10 આંકડાનો સાચો નંબર લખો અથવા ખાલી રાખો)");
-                    return;
-                }
-            }
-        }
-
-        state.regData.fatherName = fNameVal;
-        state.regData.fatherOcc = document.getElementById('regFatherOcc') ? document.getElementById('regFatherOcc').value.trim() : '';
-        state.regData.fatherMobile = cleanMobile ? ('+91 ' + cleanMobile.slice(0, 5) + ' ' + cleanMobile.slice(5)) : '';
-        if (fMobileInput && cleanMobile) fMobileInput.value = state.regData.fatherMobile;
-
-        const fWhatsapp = document.getElementById('regFatherWhatsapp');
-        state.regData.fatherWhatsapp = fWhatsapp ? fWhatsapp.classList.contains('on') : true;
-
-        state.regData.motherName = mNameVal;
-        state.regData.motherOcc = document.getElementById('regMotherOcc') ? document.getElementById('regMotherOcc').value.trim() : '';
-
-        // 17. Sister Details (Strict for Parents, Optional for Self)
-        if (state.siblingEnabled && state.siblingEnabled.sister) {
-            const sisterList = document.getElementById('sisterList');
-            const sisterInputs = sisterList ? Array.from(sisterList.querySelectorAll('input')) : [];
-            if (isParentManaged && sisterInputs.length === 0) {
-                addSibling('sister');
-                const newInputs = sisterList.querySelectorAll('input');
-                const target = newInputs[newInputs.length - 1];
-                highlightFieldError(target, "Please enter sister's name or turn on 'I don't have a sister'");
-                return;
-            }
-            for (let i = 0; i < sisterInputs.length; i++) {
-                const inp = sisterInputs[i];
-                if (isParentManaged && !inp.value.trim()) {
-                    highlightFieldError(inp, "Please enter sister's name or turn on 'I don't have a sister'");
-                    return;
-                }
-            }
-            const sisterNames = sisterInputs.map(inp => inp.value.trim()).filter(Boolean);
-            state.regData.sister = sisterNames.length > 0 ? sisterNames.join(', ') : 'None';
-            state.regData.sisterCount = sisterNames.length;
-        } else {
-            state.regData.sister = 'None';
-            state.regData.sisterCount = 0;
-        }
-
-        // 18. Brother Details (Strict for Parents, Optional for Self)
-        if (state.siblingEnabled && state.siblingEnabled.brother) {
-            const brotherList = document.getElementById('brotherList');
-            const brotherInputs = brotherList ? Array.from(brotherList.querySelectorAll('input')) : [];
-            if (isParentManaged && brotherInputs.length === 0) {
-                addSibling('brother');
-                const newInputs = brotherList.querySelectorAll('input');
-                const target = newInputs[newInputs.length - 1];
-                highlightFieldError(target, "Please enter brother's name or turn on 'I don't have a brother'");
-                return;
-            }
-            for (let i = 0; i < brotherInputs.length; i++) {
-                const inp = brotherInputs[i];
-                if (isParentManaged && !inp.value.trim()) {
-                    highlightFieldError(inp, "Please enter brother's name or turn on 'I don't have a brother'");
-                    return;
-                }
-            }
-            const brotherNames = brotherInputs.map(inp => inp.value.trim()).filter(Boolean);
-            state.regData.brother = brotherNames.length > 0 ? brotherNames.join(', ') : 'None';
-            state.regData.brotherCount = brotherNames.length;
-        } else {
-            state.regData.brother = 'None';
-            state.regData.brotherCount = 0;
-        }
-    }
-
-    // 19. Save remaining details & proceed
     state.regData.name = nameVal;
-    if (typeof closeModal === 'function') {
-        closeModal('modalCompleteProfile');
-    }
-    if (typeof saveRegDraft === 'function') {
-        saveRegDraft('scr-reg3');
-    }
-
-    go('scr-reg3');
+    return true;
 }
+window.validateRegStep2Details = validateRegStep2Details;
 
 
-/* ============================================================ QUICK ACTIONS (CALL / WHATSAPP / REPORT) ============================================================ */
+/* ============================================================ QUICK ACTIONS (REPORT) ============================================================ */
 function quickInterest(id) {
     openInterestModal(id);
-}
-async function quickCall(phone, profileId) {
-    const isViewerBoy = (typeof state !== 'undefined' && state.currentUser) && (typeof isBoyGender === 'function' ? isBoyGender(state.currentUser.gender) : (state.currentUser.gender === 'Boy' || state.currentUser.gender === 'boy'));
-    const isViewerUnpaidBoy = isViewerBoy && (typeof checkBoyPassStatus === 'function' ? !checkBoyPassStatus(state.currentUser).active : (state.currentUser.paymentStatus !== 'Active' && state.currentUser.paymentStatus !== 'paid'));
-    if (isViewerUnpaidBoy) {
-        if (typeof openPaymentModal === 'function') openPaymentModal('contact');
-        else if (typeof openModal === 'function') openModal('modalPaywall');
-        if (typeof showToast === 'function') showToast('🔒 દીકરીઓ સાથે વાત કરવા માટે ₹૧૯૯ પાસ જરૂરી છે.');
-        return;
-    }
-
-    let clean = (phone && typeof phone === 'string' && !phone.includes('•')) ? phone.replace(/[^0-9]/g, '') : '';
-    const pid = profileId || (typeof state !== 'undefined' && state.activeProfileId) || (typeof window !== 'undefined' && window.currentViewingProfileId);
-
-    // If phone is missing or masked, resolve authorized contact on-demand
-    if (!clean || clean.length < 10) {
-        const curUser = (typeof state !== 'undefined') ? state.currentUser : null;
-        const isSelf = curUser && pid && ((curUser.id && String(curUser.id) === String(pid)) || (curUser.userId && String(curUser.userId) === String(pid)));
-        const isAdmin = (typeof isSessionValidSync === 'function' && isSessionValidSync()) || 
-                        (typeof window !== 'undefined' && (window.location.pathname.includes('admin') || window.location.pathname.includes('mangalsetu1180')));
-        const isAccepted = (typeof interestStatusFor === 'function' && pid) ? interestStatusFor(pid) === 'accepted' : false;
-
-        if (!isSelf && !isAdmin && !isAccepted) {
-            if (typeof showToast === 'function') {
-                showToast('🔒 Contact is protected. WhatsApp & Call unlock once interest is accepted.');
-            }
-            return;
-        }
-
-        // Check in-memory cache first
-        if (typeof window !== 'undefined' && window.AUTHORIZED_CONTACT_CACHE && window.AUTHORIZED_CONTACT_CACHE.has(Number(pid))) {
-            const cached = window.AUTHORIZED_CONTACT_CACHE.get(Number(pid));
-            const cPhone = (cached && cached.fatherMobile && !cached.fatherMobile.includes('•')) ? cached.fatherMobile : (cached?.ownMobile && !cached.ownMobile.includes('•') ? cached.ownMobile : '');
-            if (cPhone) clean = cPhone.replace(/[^0-9]/g, '');
-        }
-
-        // If still not found, fetch from Supabase authorized RPC
-        if ((!clean || clean.length < 10) && typeof supabaseFetchAuthorizedContact === 'function' && pid) {
-            try {
-                if (typeof showToast === 'function') showToast('Connecting call to family...');
-                const contact = await supabaseFetchAuthorizedContact(pid);
-                const realPhone = (contact && contact.fatherMobile && !contact.fatherMobile.includes('•'))
-                    ? contact.fatherMobile
-                    : (contact && contact.ownMobile && !contact.ownMobile.includes('•') ? contact.ownMobile : '');
-                if (realPhone) {
-                    clean = realPhone.replace(/[^0-9]/g, '');
-                    const p = (typeof findProfile === 'function') ? findProfile(pid) : null;
-                    if (p) {
-                        p.fatherMobile = realPhone;
-                        p.rawFatherMobile = realPhone;
-                        const wrap = document.getElementById('profileFatherContactWrap');
-                        if (wrap && typeof renderFatherContactSection === 'function') {
-                            wrap.outerHTML = renderFatherContactSection(p);
-                        }
-                    }
-                }
-            } catch (err) {
-                console.warn('[quickCall] Fetch contact note:', err);
-            }
-        }
-    }
-
-    if (!clean || clean.length < 10) {
-        if (typeof showToast === 'function') {
-            showToast('Family mobile number is not yet available or configured.');
-        }
-        return;
-    }
-
-    let dial = clean;
-    if (dial.length === 11 && dial.startsWith('0')) {
-        dial = dial.substring(1);
-    }
-    if (dial.length === 10) {
-        dial = '+91' + dial;
-    } else if (dial.length === 12 && dial.startsWith('91')) {
-        dial = '+' + dial;
-    } else if (!dial.startsWith('+')) {
-        dial = '+' + dial;
-    }
-    window.location.href = `tel:${dial}`;
-}
-
-async function quickWhatsApp(phone, name, profileId) {
-    const isViewerBoy = (typeof state !== 'undefined' && state.currentUser) && (typeof isBoyGender === 'function' ? isBoyGender(state.currentUser.gender) : (state.currentUser.gender === 'Boy' || state.currentUser.gender === 'boy'));
-    const isViewerUnpaidBoy = isViewerBoy && (typeof checkBoyPassStatus === 'function' ? !checkBoyPassStatus(state.currentUser).active : (state.currentUser.paymentStatus !== 'Active' && state.currentUser.paymentStatus !== 'paid'));
-    if (isViewerUnpaidBoy) {
-        if (typeof openPaymentModal === 'function') openPaymentModal('contact');
-        else if (typeof openModal === 'function') openModal('modalPaywall');
-        if (typeof showToast === 'function') showToast('🔒 દીકરીઓ સાથે વાત કરવા માટે ₹૧૯૯ પાસ જરૂરી છે.');
-        return;
-    }
-
-    let clean = (phone && typeof phone === 'string' && !phone.includes('•')) ? phone.replace(/[^0-9]/g, '') : '';
-    const pid = profileId || (typeof state !== 'undefined' && state.activeProfileId) || (typeof window !== 'undefined' && window.currentViewingProfileId);
-
-    // If phone is missing or masked, resolve authorized contact on-demand
-    if (!clean || clean.length < 10) {
-        const curUser = (typeof state !== 'undefined') ? state.currentUser : null;
-        const isSelf = curUser && pid && ((curUser.id && String(curUser.id) === String(pid)) || (curUser.userId && String(curUser.userId) === String(pid)));
-        const isAdmin = (typeof isSessionValidSync === 'function' && isSessionValidSync()) || 
-                        (typeof window !== 'undefined' && (window.location.pathname.includes('admin') || window.location.pathname.includes('mangalsetu1180')));
-        const isAccepted = (typeof interestStatusFor === 'function' && pid) ? interestStatusFor(pid) === 'accepted' : false;
-
-        if (!isSelf && !isAdmin && !isAccepted) {
-            if (typeof showToast === 'function') {
-                showToast('🔒 Contact is protected. WhatsApp & Call unlock once interest is accepted.');
-            }
-            return;
-        }
-
-        // Check in-memory cache first
-        if (typeof window !== 'undefined' && window.AUTHORIZED_CONTACT_CACHE && window.AUTHORIZED_CONTACT_CACHE.has(Number(pid))) {
-            const cached = window.AUTHORIZED_CONTACT_CACHE.get(Number(pid));
-            const cPhone = (cached && cached.fatherMobile && !cached.fatherMobile.includes('•')) ? cached.fatherMobile : (cached?.ownMobile && !cached.ownMobile.includes('•') ? cached.ownMobile : '');
-            if (cPhone) clean = cPhone.replace(/[^0-9]/g, '');
-        }
-
-        // If still not found, fetch from Supabase authorized RPC
-        if ((!clean || clean.length < 10) && typeof supabaseFetchAuthorizedContact === 'function' && pid) {
-            try {
-                if (typeof showToast === 'function') showToast('Opening WhatsApp...');
-                const contact = await supabaseFetchAuthorizedContact(pid);
-                const realPhone = (contact && contact.fatherMobile && !contact.fatherMobile.includes('•'))
-                    ? contact.fatherMobile
-                    : (contact && contact.ownMobile && !contact.ownMobile.includes('•') ? contact.ownMobile : '');
-                if (realPhone) {
-                    clean = realPhone.replace(/[^0-9]/g, '');
-                    const p = (typeof findProfile === 'function') ? findProfile(pid) : null;
-                    if (p) {
-                        p.fatherMobile = realPhone;
-                        p.rawFatherMobile = realPhone;
-                        const wrap = document.getElementById('profileFatherContactWrap');
-                        if (wrap && typeof renderFatherContactSection === 'function') {
-                            wrap.outerHTML = renderFatherContactSection(p);
-                        }
-                    }
-                }
-            } catch (err) {
-                console.warn('[quickWhatsApp] Fetch contact note:', err);
-            }
-        }
-    }
-
-    if (!clean || clean.length < 10) {
-        if (typeof showToast === 'function') {
-            showToast('Family WhatsApp number is not yet available or configured.');
-        }
-        return;
-    }
-
-    // Format for WhatsApp international: Ensure country code 91
-    if (clean.length === 11 && clean.startsWith('0')) {
-        clean = clean.substring(1);
-    }
-    if (clean.length === 10) {
-        clean = '91' + clean;
-    } else if (clean.startsWith('0091')) {
-        clean = clean.substring(2);
-    }
-
-    const memberName = name || 'Family';
-    const text = encodeURIComponent(`Namaste, we saw ${memberName}'s profile on Mangal Setu Matrimony and would like to connect.`);
-    const waUrl = `https://wa.me/${clean}?text=${text}`;
-
-    // Attempt popup with fallback for mobile browser popup blockers
-    const win = window.open(waUrl, '_blank');
-    if (!win || win.closed || typeof win.closed === 'undefined') {
-        window.location.href = waUrl;
-    }
 }
 function openQuickReport(id) {
     state.activeReportId = id;
@@ -1078,68 +485,7 @@ async function submitQuickReport() {
     showToast('Report submitted to admin team. Thank you.');
 }
 
-/* ============================================================ TOGGLES & SIBLINGS ============================================================ */
-function toggleCheck(id, rowEl) {
-    document.getElementById(id).classList.toggle('on');
-}
-function toggleSibling(kind, btn) {
-    btn.classList.toggle('on');
-    const disabled = btn.classList.contains('on');
-    state.siblingEnabled[kind] = !disabled;
-    const block = document.getElementById(kind + 'Block');
-    if (block) {
-        block.style.display = disabled ? 'none' : 'block';
-        if (disabled) {
-            block.querySelectorAll('input').forEach(inp => {
-                inp.classList.remove('input-error');
-                inp.style.borderColor = '';
-            });
-        } else {
-            const list = document.getElementById(kind + 'List');
-            if (list && list.children.length === 0) {
-                addSibling(kind);
-            }
-        }
-    }
-}
-let sibUid = 0;
-function addSibling(kind) {
-    const wrap = document.getElementById(kind + 'List');
-    if (!wrap) return;
-    sibUid++;
-    const row = document.createElement('div');
-    row.className = 'sib-card';
-    row.id = 'sib-' + sibUid;
-    row.innerHTML = `<input class="input" placeholder="${kind === 'sister' ? 'Sister' : 'Brother'} full name" oninput="this.classList.remove('input-error');this.style.borderColor='';">
-    <button type="button" class="sib-remove" onclick="removeSibling('${kind}', 'sib-${sibUid}')" title="Remove"><i class="fa-solid fa-xmark"></i></button>`;
-    wrap.appendChild(row);
-    const inp = row.querySelector('input');
-    if (inp) {
-        inp.focus();
-    }
-}
-function removeSibling(kind, elementId) {
-    const el = document.getElementById(elementId);
-    if (el) el.remove();
-}
-addSibling('sister'); addSibling('brother');
-
-
-/* ============================================================ 2026 LIVE INPUT VALIDATION CLEANUP ============================================================ */
-document.addEventListener('input', (e) => {
-    if (e.target && e.target.tagName === 'INPUT') {
-        e.target.classList.remove('input-error');
-        e.target.style.borderColor = '';
-        const wrap = e.target.closest('.input-icon-wrap') || e.target.closest('.field');
-        if (wrap) {
-            wrap.classList.remove('input-error');
-            wrap.style.borderColor = '';
-        }
-    }
-});
-
 function initAppHelpers() {
-    if (typeof initPhoneInputs === 'function') initPhoneInputs();
     if (typeof setupChatMobileHandlers === 'function') setupChatMobileHandlers();
     if (typeof renderFilterCasteOptions === 'function') renderFilterCasteOptions();
     if (typeof renderFilterCityOptions === 'function') renderFilterCityOptions();
@@ -1169,7 +515,6 @@ if (typeof closeModal !== 'undefined') window.closeModal = closeModal;
 if (typeof closeAllModals !== 'undefined') window.closeAllModals = closeAllModals;
 if (typeof initAppHelpers !== 'undefined') window.initAppHelpers = initAppHelpers;
 if (typeof escapeHtml !== 'undefined') window.escapeHtml = escapeHtml;
-if (typeof initPhoneInputs !== 'undefined') window.initPhoneInputs = initPhoneInputs;
 if (typeof togglePw !== 'undefined') window.togglePw = togglePw;
 if (typeof otpMove !== 'undefined') window.otpMove = otpMove;
 if (typeof handleOtpPaste !== 'undefined') window.handleOtpPaste = handleOtpPaste;

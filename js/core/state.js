@@ -10,11 +10,8 @@ var CHAT_THREADS = window.CHAT_THREADS;
 var state = {
     tab: 'girls',
     favorites: new Set(),
-    siblingCount: { sister: 0, brother: 0 },
-    siblingEnabled: { sister: true, brother: true },
     history: [],
     reportPicked: false,
-    hobbies: [],
     inboxTab: 'requests',
     activeInterestId: null,
     activeChatId: null,
@@ -32,9 +29,7 @@ var state = {
     },
     currentUser: null,
     regData: {
-        profileCreatedBy: 'Self',
         email: '',
-        password: '',
         caste: '',
         photos: ['', '', ''],
         photo: '',
@@ -42,26 +37,11 @@ var state = {
         name: '',
         dob: '',
         age: null,
-        height: '',
-        weight: '',
-        education: '',
         marital: '',
         physical: '',
-        occupation: '',
-        income: '',
-        hobbies: [],
-        fatherName: '',
-        fatherOcc: '',
-        fatherMobile: '',
-        fatherWhatsapp: true,
-        motherName: '',
-        motherOcc: '',
-        sister: '',
-        brother: '',
         city: '',
         taluka: '',
-        district: '',
-        address: ''
+        district: ''
     }
 };
 window.state = state;
@@ -204,7 +184,7 @@ function isProfileFullyComplete(user) {
     }
 
     // Check location or verified profile in PROFILES
-    const hasLocation = Boolean(user.city || user.village || user.district || user.address || user.fullAddress);
+    const hasLocation = Boolean(user.city || user.village || user.district);
     if (user.profileId || hasLocation) {
         return true;
     }
@@ -350,14 +330,6 @@ function loadSessionState() {
                         state.currentUser.img = matchedProf.img || matchedProf.photo || (matchedProf.photos && matchedProf.photos[0]);
                         state.currentUser.photo = state.currentUser.img;
                     }
-                    if (matchedProf.education) state.currentUser.education = matchedProf.education;
-                    if (matchedProf.occ || matchedProf.occupation) {
-                        state.currentUser.occupation = matchedProf.occ || matchedProf.occupation;
-                        state.currentUser.occ = matchedProf.occ || matchedProf.occupation;
-                    }
-                    if (matchedProf.income) state.currentUser.income = matchedProf.income;
-                    if (matchedProf.height) state.currentUser.height = matchedProf.height;
-                    if (matchedProf.weight) state.currentUser.weight = matchedProf.weight;
                     if (matchedProf.dob) state.currentUser.dob = matchedProf.dob;
                     if (matchedProf.age) state.currentUser.age = matchedProf.age;
                     if (matchedProf.marital) state.currentUser.marital = matchedProf.marital;
@@ -368,18 +340,6 @@ function loadSessionState() {
                     }
                     if (matchedProf.taluka) state.currentUser.taluka = matchedProf.taluka;
                     if (matchedProf.district) state.currentUser.district = matchedProf.district;
-                    if (matchedProf.fullAddress || matchedProf.address) {
-                        state.currentUser.address = matchedProf.fullAddress || matchedProf.address;
-                        state.currentUser.fullAddress = matchedProf.fullAddress || matchedProf.address;
-                    }
-                    const isFamDisabled = (
-                        matchedProf.familyDetailsEnabled === false ||
-                        matchedProf.family_details_enabled === false ||
-                        matchedProf.raw_data?.familyDetailsEnabled === false ||
-                        matchedProf.raw_data?.family_details_enabled === false
-                    );
-                    state.currentUser.familyDetailsEnabled = !isFamDisabled;
-                    state.currentUser.family_details_enabled = !isFamDisabled;
 
                     // Reconcile approved pass status from database/profiles
                     if (matchedProf.paymentStatus === 'paid' || matchedProf.payment_status === 'paid' || matchedProf.paymentStatus === 'Active') {

@@ -184,7 +184,7 @@ async function renderAnalyticsPage(isManualRefresh) {
                 var sb=(st==='suspended'||st==='Suspended')?'<span class="ap-badge ap-badge-suspended"><i class="fa-solid fa-ban"></i> Suspended</span>':'<span class="ap-badge ap-badge-active"><i class="fa-solid fa-check"></i> Active</span>';
                 var nm=u.name||u.fullName||'', uid=u.id||u.userId||'';
                 rr+='<tr><td class="ap-td-num">'+(i+1)+'</td>';
-                rr+='<td class="ap-td-name"><div class="ap-member-cell"><div class="ap-avatar">'+(nm?nm.charAt(0).toUpperCase():'?')+'</div><div><div class="ap-member-name">'+apEsc(nm||'Unknown')+'</div><div class="ap-member-sub">'+apEsc(u.email||u.mobile||'')+'</div></div></div></td>';
+                rr+='<td class="ap-td-name"><div class="ap-member-cell"><div class="ap-avatar">'+(nm?nm.charAt(0).toUpperCase():'?')+'</div><div><div class="ap-member-name">'+apEsc(nm||'Unknown')+'</div><div class="ap-member-sub">'+apEsc(u.email||'')+'</div></div></div></td>';
                 rr+='<td>'+gb+'</td>';
                 rr+='<td class="ap-td-city">'+apEsc(u.village||u.city||'')+'</td>';
                 rr+='<td class="ap-td-community">'+apEsc(u.community||u.caste||'')+'</td>';

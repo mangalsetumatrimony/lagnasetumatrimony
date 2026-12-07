@@ -86,36 +86,12 @@ SELECT
     p.name,
     p.age,
     p.dob,
-    p.height,
-    p.weight,
-    p.education,
-    p.occupation,
-    p.occ,
-    p.income,
     p.marital,
     p.physical,
     p.community,
-    p.hobbies,
-    p.father,
-    p.father_occ,
-    p.father_whatsapp,
-    p.mother,
-    p.mother_occ,
-    p.sister,
-    p.brother,
     p.village,
     p.taluka,
     p.district,
-    -- Localized safe address (Village/City + District only, NEVER personal street address)
-    COALESCE(
-        NULLIF(TRIM(p.village), ''), 
-        NULLIF(TRIM(p.district), ''), 
-        'Gujarat'
-    ) || CASE 
-        WHEN p.district IS NOT NULL AND TRIM(p.district) <> '' AND LOWER(TRIM(COALESCE(p.village, ''))) <> LOWER(TRIM(p.district)) 
-        THEN ', Dist. ' || p.district 
-        ELSE '' 
-    END AS full_address,
     p.img,
     p.avatar_url,
     p.photos,
@@ -126,17 +102,6 @@ SELECT
     p.featured,
     p.created_at,
     p.updated_at,
-    -- Cryptographic / Pattern Masking for public browsing
-    CASE 
-        WHEN p.father_mobile IS NOT NULL AND LENGTH(TRIM(p.father_mobile)) >= 7 THEN
-            SUBSTRING(TRIM(p.father_mobile), 1, 3) || '•••••' || RIGHT(TRIM(p.father_mobile), 2)
-        ELSE '••••••'
-    END AS father_mobile,
-    CASE 
-        WHEN p.own_mobile IS NOT NULL AND LENGTH(TRIM(p.own_mobile)) >= 7 THEN
-            SUBSTRING(TRIM(p.own_mobile), 1, 3) || '•••••' || RIGHT(TRIM(p.own_mobile), 2)
-        ELSE '••••••'
-    END AS own_mobile,
     CASE 
         WHEN p.email IS NOT NULL AND POSITION('@' IN p.email) > 2 THEN
             SUBSTRING(TRIM(p.email), 1, 2) || '•••••@' || SPLIT_PART(TRIM(p.email), '@', 2)
@@ -341,86 +306,11 @@ USING (id IS NOT NULL);
 
 
 -- ------------------------------------------------------------------------------
--- 9. AUTHORIZED CONTACT UNLOCK RPC (Strict Interest-Accepted Verification)
+-- 9. LEGACY GET_AUTHORIZED_CONTACT REMOVED
+-- Phone numbers and full addresses are no longer collected or stored.
 -- ------------------------------------------------------------------------------
 DROP FUNCTION IF EXISTS public.get_authorized_contact(BIGINT, TEXT);
 DROP FUNCTION IF EXISTS public.get_authorized_contact;
-
-CREATE OR REPLACE FUNCTION public.get_authorized_contact(target_profile_id BIGINT, viewer_email TEXT)
-RETURNS JSONB
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
-DECLARE
-    target_row RECORD;
-    is_matched BOOLEAN := FALSE;
-    is_self BOOLEAN := FALSE;
-    norm_viewer TEXT := LOWER(TRIM(COALESCE(viewer_email, '')));
-    is_family_disabled BOOLEAN := FALSE;
-BEGIN
-    SELECT * INTO target_row FROM public.profiles WHERE id = target_profile_id;
-    IF NOT FOUND THEN
-        RETURN jsonb_build_object('authorized', false, 'error', 'Profile not found');
-    END IF;
-
-    -- Check if viewer is viewing their own profile
-    IF norm_viewer <> '' AND LOWER(TRIM(COALESCE(target_row.email, ''))) = norm_viewer THEN
-        is_self := TRUE;
-    END IF;
-
-    -- Check if candidate has explicitly disabled family details in settings
-    IF (target_row.raw_data->>'familyDetailsEnabled')::text = 'false' OR
-       (target_row.raw_data->>'family_details_enabled')::text = 'false' THEN
-        is_family_disabled := TRUE;
-    END IF;
-
-    -- Check if mutual interest request has been ACCEPTED by both parties
-    IF norm_viewer <> '' THEN
-        SELECT EXISTS(
-            SELECT 1 FROM public.interests
-            WHERE status = 'accepted'
-              AND (
-                (LOWER(TRIM(sender_email)) = norm_viewer AND receiver_id = target_profile_id)
-                OR
-                (LOWER(TRIM(receiver_email)) = norm_viewer AND sender_id = target_profile_id)
-              )
-        ) INTO is_matched;
-    END IF;
-
-    IF is_matched OR is_self THEN
-        -- If family details toggle is explicitly disabled by the candidate, father's mobile remains strictly hidden
-        IF NOT is_self AND is_family_disabled THEN
-            RETURN jsonb_build_object(
-                'authorized', true,
-                'father_mobile', NULL,
-                'family_details_enabled', false,
-                'own_mobile', target_row.own_mobile,
-                'email', target_row.email,
-                'message', 'Candidate has kept family contact details private. You may connect directly via in-app chat.'
-            );
-        END IF;
-
-        RETURN jsonb_build_object(
-            'authorized', true,
-            'father_mobile', target_row.father_mobile,
-            'family_details_enabled', true,
-            'own_mobile', target_row.own_mobile,
-            'email', target_row.email,
-            'full_address', target_row.full_address
-        );
-    ELSE
-        RETURN jsonb_build_object(
-            'authorized', false,
-            'father_mobile', NULL,
-            'family_details_enabled', NOT is_family_disabled,
-            'message', 'Direct family contact details unlock only after Interest is accepted by member.'
-        );
-    END IF;
-END;
-$$;
-
-GRANT EXECUTE ON FUNCTION public.get_authorized_contact(BIGINT, TEXT) TO anon, authenticated, service_role;
 
 
 -- ------------------------------------------------------------------------------

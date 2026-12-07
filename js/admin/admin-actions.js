@@ -207,17 +207,14 @@ window.escapeHtml = escapeHtmlAdmin;
             const termsBadge = '<span class="status-badge" style="background:rgba(46,196,182,0.12);color:#2EC4B6;border:1px solid rgba(46,196,182,0.3);font-size:10px;padding:2px 7px;font-weight:700;" title="Terms & Privacy Policy Agreed"><i class="fa-solid fa-shield-halved"></i> Terms Agreed</span>';
             const photoCount = (Array.isArray(u.photos) && u.photos.length > 0) ? u.photos.length : 1;
             const photoBadge = photoCount > 1 ? `<span style="display:inline-flex;align-items:center;gap:3px;font-size:10.5px;color:var(--primary);font-weight:700;"><i class="fa-solid fa-camera"></i> ${photoCount}</span> • ` : '';
-            const occEdu = [u.occ || u.occupation, u.education].filter(Boolean).join(' · ');
-
-            const ownPhone = getAdminUnmaskedPhone(u, 'own');
-            const fatherPhone = getAdminUnmaskedPhone(u, 'father');
-            const phoneToDisplay = (ownPhone !== '—' && !ownPhone.includes('••')) ? ownPhone : ((fatherPhone !== '—' && !fatherPhone.includes('••')) ? fatherPhone : '');
+            const emailDisplay = (u.rawEmail || u.email || (u.raw_data && u.raw_data.email) || '').trim();
+            const casteShort = (u.community || u.caste || '').trim();
 
             row.innerHTML = `
     <img class="ravatar" src="${u.img || ((u.photos && u.photos[0]) || '')}" alt="${escapeHtmlAdmin(u.name || '')}">
     <div class="rbody">
       <div class="rtitle">${escapeHtmlAdmin(u.name || '')}${isSuspended ? ' <span style="color:var(--error);font-size:11px;font-weight:800;">(Suspended)</span>' : ''}</div>
-      <div class="rsub">${photoBadge}${phoneToDisplay ? `<strong style="color:var(--primary);letter-spacing:0.3px;"><i class="fa-solid fa-phone" style="font-size:10px;"></i> ${escapeHtmlAdmin(phoneToDisplay)}</strong> • ` : ''}<i class="fa-solid fa-location-dot"></i> ${escapeHtmlAdmin(u.village || u.city || '')} • ${isGirl ? 'Girl' : 'Boy'}${occEdu ? ` • ${escapeHtmlAdmin(occEdu)}` : ''}</div>
+      <div class="rsub">${photoBadge}${emailDisplay ? `<strong style="color:var(--primary);"><i class="fa-solid fa-envelope" style="font-size:10px;"></i> ${escapeHtmlAdmin(emailDisplay)}</strong> • ` : ''}<i class="fa-solid fa-location-dot"></i> ${escapeHtmlAdmin(u.village || u.city || '')}${u.district ? ', ' + escapeHtmlAdmin(u.district) : ''} • ${isGirl ? 'Girl' : 'Boy'}${casteShort ? ` • ${escapeHtmlAdmin(casteShort)}` : ''}</div>
     </div>
     <div class="rmeta">
       ${quickActionsHtml}
@@ -231,23 +228,6 @@ window.escapeHtml = escapeHtmlAdmin;
         }
 
         /* ============================================================ USER DETAIL ============================================================ */
-        function renderAdminHobbiesHtml(hobbies) {
-            let list = [];
-            if (Array.isArray(hobbies)) {
-                list = hobbies.map(h => String(h || '').trim()).filter(h => h.length > 0 && h.toLowerCase() !== 'none' && h !== '—');
-            } else if (typeof hobbies === 'string' && hobbies.trim()) {
-                const trimmed = hobbies.trim();
-                if (trimmed.toLowerCase() !== 'none' && trimmed !== '—') {
-                    list = trimmed.split(',').map(s => s.trim()).filter(Boolean);
-                }
-            }
-
-            if (list.length > 0) {
-                return list.map(h => `<span class="chip"><i class="fa-solid fa-tag" style="font-size:10px;opacity:0.6;margin-right:4px;"></i>${escapeHtmlAdmin(h)}</span>`).join('');
-            }
-
-            return `<span class="p-muted" style="font-size:12.5px;font-style:italic;display:inline-flex;align-items:center;gap:6px;padding:2px 0;"><i class="fa-solid fa-circle-info" style="color:var(--text-muted);font-size:13px;opacity:0.8;"></i> No hobbies listed</span>`;
-        }
 
         function openUserDetail(id) {
             if (!id && id !== 0) return;
@@ -483,74 +463,18 @@ window.escapeHtml = escapeHtmlAdmin;
     </div>
 
     <div class="section-label">Personal Details</div>
-    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-graduation-cap"></i> Education</div><div class="dval">${escapeHtmlAdmin(u.education || '—')}</div></div>
-    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-briefcase"></i> Occupation</div><div class="dval">${escapeHtmlAdmin(u.occ || u.occupation || '—')}</div></div>
     <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-calendar-days"></i> Date of Birth</div><div class="dval">${escapeHtmlAdmin(u.dob || (u.age ? u.age + ' Years' : '—'))}</div></div>
-    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-sack-dollar"></i> Monthly Income</div><div class="dval">${escapeHtmlAdmin(u.income || '—')}</div></div>
-    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-ruler-vertical"></i> Height</div><div class="dval">${escapeHtmlAdmin(u.height ? (String(u.height).includes('cm') || String(u.height).includes("'") ? u.height : u.height + ' cm') : '—')}</div></div>
-    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-weight-scale"></i> Weight</div><div class="dval">${escapeHtmlAdmin(u.weight ? (String(u.weight).includes('kg') ? u.weight : u.weight + ' kg') : '—')}</div></div>
-    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-ring"></i> Marital Status</div><div class="dval">${escapeHtmlAdmin(u.marital || 'Unmarried')}</div></div>
     <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-heart-pulse"></i> Physical Status</div><div class="dval">${escapeHtmlAdmin(u.physical || 'Normal')}</div></div>
+    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-ring"></i> Marital Status</div><div class="dval">${escapeHtmlAdmin(u.marital || 'Unmarried')}</div></div>
     <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-users"></i> Caste / Community</div><div class="dval">${escapeHtmlAdmin(u.community || u.caste || '—')}</div></div>
-    <div class="detail-row" style="flex-direction:column;align-items:flex-start;gap:8px;padding:12px 0;">
-      <div class="dlabel"><i class="fa-solid fa-icons" style="color:var(--primary);"></i> Hobbies</div>
-      <div class="chip-row" style="margin-top:2px;">
-        ${renderAdminHobbiesHtml(u.hobbies)}
-      </div>
-    </div>
-
-    <div class="section-label">Family Details</div>
-    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-users-viewfinder"></i> Visibility to Matches</div><div class="dval">${(function(){
-        const isFamOff = (
-            u.familyDetailsEnabled === false ||
-            u.family_details_enabled === false ||
-            u.raw_data?.familyDetailsEnabled === false ||
-            u.raw_data?.family_details_enabled === false
-        );
-        return isFamOff
-            ? '<span class="status-badge" style="background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;font-size:11px;padding:3px 9px;font-weight:700;"><i class="fa-solid fa-eye-slash"></i> Hidden from Matches (બંધ છે)</span>'
-            : '<span class="status-badge" style="background:#D1FAE5;color:#065F46;border:1px solid #6EE7B7;font-size:11px;padding:3px 9px;font-weight:700;"><i class="fa-solid fa-eye"></i> Visible to Accepted Matches (ચાલુ છે)</span>';
-    })()}</div></div>
-    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-user-tie"></i> Father's Name</div><div class="dval">${escapeHtmlAdmin(u.father || u.fatherName || u.father_name || u.raw_data?.father || u.raw_data?.fatherName || '—')}</div></div>
-    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-briefcase"></i> Father's Occupation</div><div class="dval">${escapeHtmlAdmin(u.fatherOcc || u.father_occ || u.raw_data?.fatherOcc || u.raw_data?.father_occ || '—')}</div></div>
-    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-phone"></i> Father's Mobile</div><div class="dval">${escapeHtmlAdmin(u.rawFatherMobile || u.fatherMobile || u.father_mobile || u.raw_data?.fatherMobile || u.raw_data?.rawFatherMobile || '—')}</div></div>
-    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-person-dress"></i> Mother's Name</div><div class="dval">${escapeHtmlAdmin(u.mother || u.motherName || u.mother_name || u.raw_data?.mother || u.raw_data?.motherName || '—')}</div></div>
-    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-briefcase"></i> Mother's Occupation</div><div class="dval">${escapeHtmlAdmin(u.motherOcc || u.mother_occ || u.raw_data?.motherOcc || u.raw_data?.mother_occ || '—')}</div></div>
-    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-person"></i> Sister</div><div class="dval">${escapeHtmlAdmin((u.sister && u.sister !== '—') ? u.sister : (u.raw_data?.sister && u.raw_data.sister !== '—' ? u.raw_data.sister : 'None'))}</div></div>
-    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-person"></i> Brother</div><div class="dval">${escapeHtmlAdmin((u.brother && u.brother !== '—') ? u.brother : (u.raw_data?.brother && u.raw_data.brother !== '—' ? u.raw_data.brother : 'None'))}</div></div>
 
     <div class="section-label">Residential Address</div>
     <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-location-dot"></i> Village / City</div><div class="dval">${escapeHtmlAdmin(u.village || u.city || '—')}</div></div>
     <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-map"></i> Taluka</div><div class="dval">${escapeHtmlAdmin(u.taluka || '—')}</div></div>
     <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-map-location-dot"></i> District</div><div class="dval">${escapeHtmlAdmin(u.district || '—')}</div></div>
-    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-house"></i> Full Address</div><div class="dval">${escapeHtmlAdmin(u.fullAddress || u.address || ((u.city || u.village || '') + (u.district ? ', ' + u.district : '')) || '—')}</div></div>
 
-    <div class="section-label">Contact Information</div>
-    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-envelope"></i> Email</div><div class="dval"><strong style="font-size:14px;color:var(--text);">${escapeHtmlAdmin(u.rawEmail || u.email || (u.raw_data && u.raw_data.email) || '—')}</strong></div></div>
-    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-mobile-screen"></i> Own Mobile (Internal)</div><div class="dval"><strong style="font-size:15px;letter-spacing:0.5px;color:var(--primary);">${(function(){
-        const pStr = getAdminUnmaskedPhone(u, 'own');
-        const digits = String(pStr || '').replace(/\D/g, '');
-        const formatted = digits.length >= 10 && typeof formatPhoneNumber === 'function' ? formatPhoneNumber(pStr) : pStr;
-        const telNum = digits.length === 10 ? '+91' + digits : (digits.startsWith('91') ? '+' + digits : digits);
-        const callBtn = digits.length >= 10 ? `<a href="tel:${telNum}" style="margin-left:8px;font-size:11px;font-weight:700;color:var(--primary);text-decoration:none;background:rgba(230,57,70,0.1);padding:3px 9px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;" title="Direct Call Member"><i class="fa-solid fa-phone"></i> Call</a>` : '';
-        let cleanOwn = digits;
-        if (cleanOwn.length === 11 && cleanOwn.startsWith('0')) cleanOwn = cleanOwn.substring(1);
-        const waOwnNum = cleanOwn.length === 10 ? '91' + cleanOwn : cleanOwn;
-        const waOwnBtn = digits.length >= 10 ? `<a href="https://wa.me/${waOwnNum}" target="_blank" rel="noopener noreferrer" style="margin-left:6px;font-size:11px;font-weight:700;color:#1d7a44;text-decoration:none;background:rgba(37,211,102,0.12);padding:3px 9px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;" title="Direct WhatsApp Member"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>` : '';
-        return escapeHtmlAdmin(formatted) + callBtn + waOwnBtn;
-    })()}</strong><span class="privacy-tag"><i class="fa-solid fa-user-shield"></i> Admin view</span></div></div>
-    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-phone"></i> Father's Mobile</div><div class="dval"><strong style="font-size:15px;letter-spacing:0.5px;color:var(--text);">${(function(){
-        const pStr = getAdminUnmaskedPhone(u, 'father');
-        const digits = String(pStr || '').replace(/\D/g, '');
-        const formatted = digits.length >= 10 && typeof formatPhoneNumber === 'function' ? formatPhoneNumber(pStr) : pStr;
-        const telNum = digits.length === 10 ? '+91' + digits : (digits.startsWith('91') ? '+' + digits : digits);
-        const callBtn = digits.length >= 10 ? `<a href="tel:${telNum}" style="margin-left:8px;font-size:11px;font-weight:700;color:#2e7d32;text-decoration:none;background:rgba(46,125,50,0.1);padding:3px 9px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;" title="Direct Call Father"><i class="fa-solid fa-phone"></i> Call</a>` : '';
-        let cleanFather = digits;
-        if (cleanFather.length === 11 && cleanFather.startsWith('0')) cleanFather = cleanFather.substring(1);
-        const waFatherNum = cleanFather.length === 10 ? '91' + cleanFather : cleanFather;
-        const waFatherBtn = digits.length >= 10 ? `<a href="https://wa.me/${waFatherNum}" target="_blank" rel="noopener noreferrer" style="margin-left:6px;font-size:11px;font-weight:700;color:#1d7a44;text-decoration:none;background:rgba(37,211,102,0.12);padding:3px 9px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;" title="Direct WhatsApp Father"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>` : '';
-        return escapeHtmlAdmin(formatted) + callBtn + waFatherBtn;
-    })()}</strong><span class="privacy-tag" style="background:var(--success-bg);color:var(--success);"><i class="fa-solid fa-phone-volume"></i> Public Contact</span></div></div>
+    <div class="section-label">Account Information</div>
+    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-envelope"></i> Email (Google Auth)</div><div class="dval"><strong style="font-size:14px;color:var(--text);">${escapeHtmlAdmin(u.rawEmail || u.email || (u.raw_data && u.raw_data.email) || '—')}</strong></div></div>
     <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-calendar-days"></i> Registered Date</div><div class="dval">${escapeHtmlAdmin(u.registered || '—')}</div></div>
 
     <div class="section-label">Interests & Matches <span class="sl-action" onclick="setInterestTab('pending');go('scr-interests')">View all</span></div>
@@ -967,13 +891,11 @@ window.escapeHtml = escapeHtmlAdmin;
             if (query) {
                 const q = query.toLowerCase().trim();
                 list = list.filter(u => {
-                    const phone = typeof getAdminUnmaskedPhone === 'function' ? getAdminUnmaskedPhone(u, 'own') : (u.mobile || '');
                     return ((u.name || '').toLowerCase().includes(q)) ||
                            ((u.city || u.village || '').toLowerCase().includes(q)) ||
                            ((u.district || '').toLowerCase().includes(q)) ||
                            ((u.email || '').toLowerCase().includes(q)) ||
-                           ((u.community || u.caste || '').toLowerCase().includes(q)) ||
-                           (String(phone).includes(q));
+                           ((u.community || u.caste || '').toLowerCase().includes(q));
                 });
             }
 
@@ -1017,7 +939,7 @@ window.escapeHtml = escapeHtmlAdmin;
                 const isExpired = !isGirl && Boolean(u.planExpiry && (Date.now() > new Date(u.planExpiry).setHours(23, 59, 59, 999)));
                 const isRejected = !isGirl && (String(u.paymentStatus || u.payment_status || '').toLowerCase() === 'rejected');
                 const isUnpaidBoy = !isGirl && !isPaid && !isExpired && !isRejected;
-                const phone = typeof getAdminUnmaskedPhone === 'function' ? getAdminUnmaskedPhone(u, 'own') : (u.mobile || '—');
+                const emailLabel = (u.rawEmail || u.email || (u.raw_data && u.raw_data.email) || '—').trim();
                 const photo = u.img || (isGirl ? 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=200&auto=format&fit=crop' : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop');
 
                 let badgeHtml = '';
@@ -1067,7 +989,7 @@ window.escapeHtml = escapeHtmlAdmin;
                         <div class="rsub" style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">
                             <i class="fa-solid fa-location-dot" style="font-size:10px;"></i> ${escapeHtmlAdmin(u.city || u.village || '')}${u.district ? ', ' + escapeHtmlAdmin(u.district) : ''} · 
                             <i class="fa-solid fa-users" style="font-size:10px;"></i> ${escapeHtmlAdmin(u.community || u.caste || '')} · 
-                            <i class="fa-solid fa-phone" style="font-size:10px;"></i> ${escapeHtmlAdmin(phone)}
+                            <i class="fa-solid fa-envelope" style="font-size:10px;"></i> ${escapeHtmlAdmin(emailLabel)}
                         </div>
                     </div>
                     <div class="rmeta" style="flex-direction:row;gap:8px;align-items:center;flex-shrink:0;">
@@ -1248,12 +1170,12 @@ window.escapeHtml = escapeHtmlAdmin;
 
             const nameEl = document.getElementById('approvePassCandidateName');
             const cityEl = document.getElementById('approvePassCandidateCity');
-            const phoneEl = document.getElementById('approvePassCandidatePhone');
+            const emailEl = document.getElementById('approvePassCandidateEmail');
             const imgEl = document.getElementById('approvePassCandidateImg');
             const expiryEl = document.getElementById('approvePassExpiryDate');
             const idEl = document.getElementById('approvePassUserId');
 
-            const phone = typeof getAdminUnmaskedPhone === 'function' ? getAdminUnmaskedPhone(u, 'own') : (u.mobile || '—');
+            const emailStr = u.rawEmail || u.email || u.community || u.caste || '—';
             const photo = u.img || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop';
 
             const today = new Date();
@@ -1263,7 +1185,7 @@ window.escapeHtml = escapeHtmlAdmin;
 
             if (nameEl) nameEl.textContent = `${u.name || 'Member'}${u.age ? ', ' + u.age : ''}`;
             if (cityEl) cityEl.textContent = u.village || u.city || 'Botad';
-            if (phoneEl) phoneEl.textContent = phone;
+            if (emailEl) emailEl.textContent = emailStr;
             if (imgEl) imgEl.src = photo;
             if (expiryEl) expiryEl.textContent = `${expiryFormatted} (30 Days)`;
             if (idEl) idEl.value = String(u.id);

@@ -657,7 +657,7 @@ function openInterestModal(id) {
     if (txtEl) {
         const resetNote = (usage.count > 0 && usage.resetTimeText) ? ` (resets in ${usage.resetTimeText})` : '';
         txtEl.innerHTML =
-            `You're about to send an interest request to <b>${escapeHtml(p.name || 'this member')}</b>. They will receive an instant email notification on their registered email with your profile details. If they accept, safe text chat, <b>family details, location &amp; direct father contact</b> will unlock immediately.<br><br>` +
+            `You're about to send an interest request to <b>${escapeHtml(p.name || 'this member')}</b>. They will receive an instant email notification on their registered email with your profile details. If they accept, <b>safe 1-on-1 text chat</b> will unlock immediately.<br><br>` +
             `<div style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;background:rgba(123,44,191,0.08);color:var(--primary,#7B2CBF);border:1px solid rgba(123,44,191,0.2);border-radius:20px;font-size:12px;font-weight:700;">` +
             `<i class="fa-solid fa-clock-rotate-left"></i> Daily Limit: ${usage.remaining} of 3 interest requests left today${resetNote}</div>`;
     }
@@ -1905,7 +1905,7 @@ async function acceptRequest(profileId) {
         if (!thread.peerEmail && peerEmail) thread.peerEmail = peerEmail;
     }
 
-    showToast(`Matched with ${peerName}! Safe text chat, family details & location unlocked 🎉`);
+    showToast(`Matched with ${peerName}! Safe text chat unlocked 🎉`);
     saveSessionState();
     renderInbox();
     updateInboxBadge();
@@ -2732,17 +2732,10 @@ async function confirmDisconnectConnection(targetPid) {
             });
         }
 
-        // 2. Remove from active chat threads and clear cache
         CHAT_THREADS = CHAT_THREADS.filter(t => Number(t.profileId) !== numPid && String(t.profileId) !== String(pid));
         if (typeof window !== 'undefined') window.CHAT_THREADS = CHAT_THREADS;
         if (typeof window !== 'undefined' && window.AUTHORIZED_CONTACT_CACHE) {
             window.AUTHORIZED_CONTACT_CACHE.delete(numPid);
-        }
-        if (p) {
-            p.fatherMobile = '••••••';
-            p.ownMobile = '••••••';
-            p.rawFatherMobile = '••••••';
-            p.rawOwnMobile = '••••••';
         }
 
         saveSessionState();
@@ -3609,12 +3602,6 @@ function handleRealtimeInterestUpdate(dbInterest) {
         if (typeof window !== 'undefined' && window.AUTHORIZED_CONTACT_CACHE) {
             window.AUTHORIZED_CONTACT_CACHE.delete(peerId);
         }
-        if (peerProf) {
-            peerProf.fatherMobile = '••••••';
-            peerProf.ownMobile = '••••••';
-            peerProf.rawFatherMobile = '••••••';
-            peerProf.rawOwnMobile = '••••••';
-        }
         const isChatScreen = (document.getElementById('scr-chat')?.classList.contains('active')) && (Number(state.activeChatId) === peerId || String(state.activeChatId) === String(peerId));
         if (isChatScreen) {
             showToast(`${resolvedName} ended the connection. Chat closed.`);
@@ -3653,7 +3640,7 @@ function handleRealtimeInterestUpdate(dbInterest) {
 
     // Celebratory instant alert when interest is accepted
     if (isMeSender && dbInterest.status === 'accepted') {
-        showToast(`🎉 ${resolvedName} accepted your interest request! Safe text chat, family details & location are now unlocked.`);
+        showToast(`🎉 ${resolvedName} accepted your interest request! Safe text chat is now unlocked.`);
         if (typeof window.refreshProfileContactState === 'function') {
             window.refreshProfileContactState(peerId);
         }
@@ -3662,7 +3649,7 @@ function handleRealtimeInterestUpdate(dbInterest) {
                 id: `interest_acc_${peerId}_${Date.now()}`,
                 icon: 'fa-heart',
                 title: `🎉 ${resolvedName} accepted your interest request!`,
-                desc: 'Match accepted! Safe text chat, family details & location are now unlocked.',
+                desc: 'Match accepted! Safe text chat is now unlocked.',
                 time: 'Just now',
                 unread: true,
                 actionType: 'chat',
@@ -3813,17 +3800,11 @@ function handleRealtimePeerDisconnect(data) {
         if (typeof window !== 'undefined') window.CHAT_THREADS = CHAT_THREADS;
     }
 
-    // 4. Invalidate contact cache
+    // 4. Invalidate cache
     if (typeof window !== 'undefined' && window.AUTHORIZED_CONTACT_CACHE) {
         window.AUTHORIZED_CONTACT_CACHE.delete(targetPeerId);
     }
     const peerProf = (typeof findProfile === 'function') ? findProfile(targetPeerId, targetPeerEmail) : null;
-    if (peerProf) {
-        peerProf.fatherMobile = '••••••';
-        peerProf.ownMobile = '••••••';
-        peerProf.rawFatherMobile = '••••••';
-        peerProf.rawOwnMobile = '••••••';
-    }
 
     saveSessionState();
     updateInboxBadge();

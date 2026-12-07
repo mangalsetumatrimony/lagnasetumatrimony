@@ -88,94 +88,14 @@ async function syncProfilesFromSupabase(force = false, silent = false) {
                     }
                     if (myProf.dob !== undefined) state.currentUser.dob = myProf.dob || '';
                     if (myProf.age !== undefined && myProf.age !== null) state.currentUser.age = myProf.age;
-                    if (myProf.height !== undefined) state.currentUser.height = myProf.height || '';
-                    if (myProf.weight !== undefined) state.currentUser.weight = myProf.weight || '';
-                    if (myProf.education !== undefined) state.currentUser.education = myProf.education || '';
-                    if (myProf.occ !== undefined || myProf.occupation !== undefined) {
-                        state.currentUser.occupation = myProf.occ || myProf.occupation || '';
-                        state.currentUser.occ = myProf.occ || myProf.occupation || '';
-                    }
-                    if (myProf.income !== undefined) state.currentUser.income = myProf.income || '';
                     if (myProf.marital !== undefined) state.currentUser.marital = myProf.marital || 'Unmarried';
                     if (myProf.physical !== undefined) state.currentUser.physical = myProf.physical || 'Normal';
-                    if (Array.isArray(myProf.hobbies)) state.currentUser.hobbies = myProf.hobbies;
-
-                    const isFamDisabled = (
-                        myProf.familyDetailsEnabled === false ||
-                        myProf.family_details_enabled === false ||
-                        myProf.raw_data?.familyDetailsEnabled === false ||
-                        myProf.raw_data?.family_details_enabled === false
-                    );
-                    state.currentUser.familyDetailsEnabled = !isFamDisabled;
-                    state.currentUser.family_details_enabled = !isFamDisabled;
-
-                    if (myProf.profileCreatedBy !== undefined || myProf.created_by !== undefined) {
-                        state.currentUser.profileCreatedBy = myProf.profileCreatedBy || myProf.created_by || 'Self';
-                        state.currentUser.created_by = myProf.profileCreatedBy || myProf.created_by || 'Self';
-                    }
-
-                    // Preserve family details on state.currentUser for owner's edit profile
-                    const fVal = myProf.father || myProf.fatherName || myProf.father_name || myProf.raw_data?.father || myProf.raw_data?.fatherName || myProf.raw_data?.father_name;
-                    if (fVal) {
-                        state.currentUser.father = fVal;
-                        state.currentUser.fatherName = fVal;
-                        state.currentUser.father_name = fVal;
-                    }
-                    const fOccVal = myProf.fatherOcc || myProf.father_occ || myProf.raw_data?.fatherOcc || myProf.raw_data?.father_occ;
-                    if (fOccVal) {
-                        state.currentUser.fatherOcc = fOccVal;
-                        state.currentUser.father_occ = fOccVal;
-                    }
-                    const cleanIncomingFM = (!String(myProf.rawFatherMobile || '').includes('•') && myProf.rawFatherMobile) ||
-                                            (!String(myProf.father_mobile || '').includes('•') && myProf.father_mobile) ||
-                                            (!String(myProf.fatherMobile || '').includes('•') && myProf.fatherMobile) ||
-                                            (!String(myProf.raw_data?.rawFatherMobile || '').includes('•') && myProf.raw_data?.rawFatherMobile) ||
-                                            (!String(myProf.raw_data?.father_mobile || '').includes('•') && myProf.raw_data?.father_mobile) ||
-                                            (!String(myProf.raw_data?.fatherMobile || '').includes('•') && myProf.raw_data?.fatherMobile);
-                    if (cleanIncomingFM) {
-                        state.currentUser.fatherMobile = cleanIncomingFM;
-                        state.currentUser.rawFatherMobile = cleanIncomingFM;
-                        state.currentUser.father_mobile = cleanIncomingFM;
-                    }
-                    const mVal = myProf.mother || myProf.motherName || myProf.mother_name || myProf.raw_data?.mother || myProf.raw_data?.motherName || myProf.raw_data?.mother_name;
-                    if (mVal) {
-                        state.currentUser.mother = mVal;
-                        state.currentUser.motherName = mVal;
-                        state.currentUser.mother_name = mVal;
-                    }
-                    const mOccVal = myProf.motherOcc || myProf.mother_occ || myProf.raw_data?.motherOcc || myProf.raw_data?.mother_occ;
-                    if (mOccVal) {
-                        state.currentUser.motherOcc = mOccVal;
-                        state.currentUser.mother_occ = mOccVal;
-                    }
-                    const sVal = myProf.sister || myProf.raw_data?.sister;
-                    if (sVal && sVal !== 'None') state.currentUser.sister = sVal;
-                    const bVal = myProf.brother || myProf.raw_data?.brother;
-                    if (bVal && bVal !== 'None') state.currentUser.brother = bVal;
                     if (myProf.village !== undefined || myProf.city !== undefined) {
                         state.currentUser.village = myProf.village || myProf.city || '';
                         state.currentUser.city = myProf.village || myProf.city || '';
                     }
                     if (myProf.taluka !== undefined) state.currentUser.taluka = myProf.taluka || '';
                     if (myProf.district !== undefined) state.currentUser.district = myProf.district || '';
-                    if (myProf.fullAddress !== undefined || myProf.address !== undefined) {
-                        state.currentUser.address = myProf.fullAddress || myProf.address || '';
-                        state.currentUser.fullAddress = myProf.fullAddress || myProf.address || '';
-                    }
-                    const cleanIncomingOM = (!String(myProf.rawOwnMobile || '').includes('•') && myProf.rawOwnMobile) ||
-                                            (!String(myProf.own_mobile || '').includes('•') && myProf.own_mobile) ||
-                                            (!String(myProf.ownMobile || '').includes('•') && myProf.ownMobile) ||
-                                            (!String(myProf.mobile || '').includes('•') && myProf.mobile) ||
-                                            (!String(myProf.raw_data?.rawOwnMobile || '').includes('•') && myProf.raw_data?.rawOwnMobile) ||
-                                            (!String(myProf.raw_data?.own_mobile || '').includes('•') && myProf.raw_data?.own_mobile) ||
-                                            (!String(myProf.raw_data?.ownMobile || '').includes('•') && myProf.raw_data?.ownMobile) ||
-                                            (!String(myProf.raw_data?.mobile || '').includes('•') && myProf.raw_data?.mobile);
-                    if (cleanIncomingOM) {
-                        state.currentUser.ownMobile = cleanIncomingOM;
-                        state.currentUser.rawOwnMobile = cleanIncomingOM;
-                        state.currentUser.own_mobile = cleanIncomingOM;
-                        state.currentUser.mobile = cleanIncomingOM;
-                    }
                     if (Array.isArray(myProf.photos) && myProf.photos.length > 0) {
                         state.currentUser.photos = myProf.photos;
                     }
@@ -333,61 +253,14 @@ function handleRemoteProfileUpsert(incoming) {
             }
             if (prof.dob) state.currentUser.dob = prof.dob;
             if (prof.age) state.currentUser.age = prof.age;
-            if (prof.height) state.currentUser.height = prof.height;
-            if (prof.weight) state.currentUser.weight = prof.weight;
-            if (prof.education) state.currentUser.education = prof.education;
-            if (prof.occupation || prof.occ) {
-                state.currentUser.occupation = prof.occupation || prof.occ;
-                state.currentUser.occ = prof.occupation || prof.occ;
-            }
-            if (prof.income) state.currentUser.income = prof.income;
             if (prof.marital) state.currentUser.marital = prof.marital;
             if (prof.physical) state.currentUser.physical = prof.physical;
-            if (Array.isArray(prof.hobbies)) state.currentUser.hobbies = prof.hobbies;
             if (prof.village || prof.city) {
                 state.currentUser.village = prof.village || prof.city;
                 state.currentUser.city = prof.village || prof.city;
             }
             if (prof.taluka) state.currentUser.taluka = prof.taluka;
             if (prof.district) state.currentUser.district = prof.district;
-            if (prof.fullAddress || prof.address) {
-                state.currentUser.address = prof.fullAddress || prof.address;
-                state.currentUser.fullAddress = prof.fullAddress || prof.address;
-            }
-            const om = (!prof.rawOwnMobile?.includes('•') && prof.rawOwnMobile) ||
-                       (!prof.ownMobile?.includes('•') && prof.ownMobile) ||
-                       (!prof.mobile?.includes('•') && prof.mobile);
-            if (om) {
-                state.currentUser.ownMobile = om;
-                state.currentUser.mobile = om;
-                state.currentUser.rawOwnMobile = om;
-            }
-
-            // Family details & toggle
-            const isFamExplicitlyOff = (
-                prof.familyDetailsEnabled === false ||
-                prof.family_details_enabled === false ||
-                prof.raw_data?.familyDetailsEnabled === false ||
-                prof.raw_data?.family_details_enabled === false
-            );
-            state.currentUser.familyDetailsEnabled = !isFamExplicitlyOff;
-            state.currentUser.family_details_enabled = !isFamExplicitlyOff;
-
-            const fn = prof.father || prof.fatherName || prof.father_name || prof.raw_data?.father || prof.raw_data?.fatherName;
-            if (fn) { state.currentUser.father = fn; state.currentUser.fatherName = fn; state.currentUser.father_name = fn; }
-            const fo = prof.fatherOcc || prof.father_occ || prof.raw_data?.fatherOcc;
-            if (fo) { state.currentUser.fatherOcc = fo; state.currentUser.father_occ = fo; }
-            const fm = (!String(prof.rawFatherMobile || '').includes('•') && prof.rawFatherMobile) ||
-                       (!String(prof.father_mobile || '').includes('•') && prof.father_mobile) ||
-                       (!String(prof.fatherMobile || '').includes('•') && prof.fatherMobile) ||
-                       (!String(prof.raw_data?.rawFatherMobile || '').includes('•') && prof.raw_data?.rawFatherMobile);
-            if (fm) { state.currentUser.fatherMobile = fm; state.currentUser.rawFatherMobile = fm; state.currentUser.father_mobile = fm; }
-            const mn = prof.mother || prof.motherName || prof.mother_name || prof.raw_data?.mother;
-            if (mn) { state.currentUser.mother = mn; state.currentUser.motherName = mn; state.currentUser.mother_name = mn; }
-            const mo = prof.motherOcc || prof.mother_occ || prof.raw_data?.motherOcc;
-            if (mo) { state.currentUser.motherOcc = mo; state.currentUser.mother_occ = mo; }
-            if (prof.sister && prof.sister !== 'None') state.currentUser.sister = prof.sister;
-            if (prof.brother && prof.brother !== 'None') state.currentUser.brother = prof.brother;
 
             if (prof.paymentStatus) state.currentUser.paymentStatus = prof.paymentStatus;
             if (typeof saveSessionState === 'function') saveSessionState();
@@ -770,11 +643,11 @@ async function checkCurrentUserStatus() {
 }
 
 const FAQS = [
-    ['How do I register?', 'Tap "Create account" on the welcome screen and complete all 3 steps: community, personal & family details, and address.'],
+    ['How do I register?', 'Sign in with Google in 1 click and complete just 2 simple steps: select your community, and upload photos with your basic details & village/district.'],
     ['Is Mangal Setu free for girls?', 'Yes! 100% Lifetime Free access is guaranteed for all community girls.'],
-    ['How much is the membership pass for boys?', 'Boys get 30 Days Full Access for just ₹199, giving direct contact to verified community brides\' families.'],
-    ['How do I contact a profile?', 'You can direct Call or WhatsApp the girl\'s father using the verified contact buttons, or send an in-app interest request.'],
-    ['Is my personal phone number visible to everyone?', 'No. Your personal registration number is kept strictly private for Admin review only. Only your father\'s contact number is shown to verified members.'],
+    ['How much is the membership pass for boys?', 'Boys get 30 Days Full Access for just ₹199 to send interests and enjoy safe 1-on-1 in-app chat with accepted matches.'],
+    ['How do I contact a profile?', 'Send an in-app Interest Request. Once accepted, safe text chat unlocks immediately where both members can politely discuss further details.'],
+    ['Is my phone number or full address collected?', 'No! For complete safety and privacy, personal mobile numbers and full street addresses are never collected during registration.'],
     ['How do multi-photo profiles work?', 'Profiles with 2 or 3 photos display a photo counter badge. Tap on the photo to open the high-resolution photo carousel.'],
     ['How does the DOB age calculator work?', 'Tap on Date of Birth to open the custom scrollable calendar modal. Your exact age in years is calculated and verified automatically.'],
 ];

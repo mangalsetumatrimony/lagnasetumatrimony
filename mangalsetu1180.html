@@ -536,7 +536,7 @@
                 </div>
 
                 <div class="search-bar" style="margin-top:12px;"><i class="fa-solid fa-magnifying-glass"></i><input
-                        placeholder="Search live profiles by name, phone, city, caste..." id="profileMgmtSearch"
+                        placeholder="Search live profiles by name, email, city, caste..." id="profileMgmtSearch"
                         oninput="renderProfileMgmt(this.value)"></div>
                 <div style="margin-top:16px;" id="profileMgmtList"></div>
             </div>
@@ -715,9 +715,9 @@
                         <i class="fa-solid fa-shield-halved"
                             style="color:var(--info);font-size:18px;margin-top:2px;"></i>
                         <div style="font-size:12.5px;color:var(--info);line-height:1.7;">
-                            A member's personal mobile number is <b>never shown</b> on their public profile — other
-                            members only see the family's (father's) contact number. The member's own number stays
-                            visible to the admin team only, for verification and support purposes.
+                            For member safety and simplicity, mobile numbers, full residential addresses, family details,
+                            education, occupation, and income are <b>not collected</b>. Members connect through verified
+                            Google Sign-In and communicate via safe in-app text chat after mutual interest is accepted.
                         </div>
                     </div>
                 </div>
@@ -865,8 +865,8 @@
                             <span><i class="fa-solid fa-location-dot" style="color:#059669;font-size:10px;"></i> <span
                                     id="approvePassCandidateCity">Botad</span></span>
                             <span>•</span>
-                            <span><i class="fa-solid fa-phone" style="color:#059669;font-size:10px;"></i> <span
-                                    id="approvePassCandidatePhone">+91 9726362863</span></span>
+                            <span><i class="fa-solid fa-envelope" style="color:#059669;font-size:10px;"></i> <span
+                                    id="approvePassCandidateEmail">—</span></span>
                         </div>
                     </div>
                 </div>
@@ -895,7 +895,7 @@
                         <div><i class="fa-solid fa-circle-check" style="color:#059669;margin-right:4px;"></i> ૩૦ દિવસ
                             સુધી દરરોજ ૩ પ્રોફાઇલમાં Interested મોકલી શકશે.</div>
                         <div><i class="fa-solid fa-circle-check" style="color:#059669;margin-right:4px;"></i> એક્સેપ્ટ
-                            થયેલ કન્યા સાથે અમર્યાદિત ચેટિંગ અને કોન્ટેક્ટ વિગતો અનલોક થશે.</div>
+                            થયેલ કન્યા સાથે સુરક્ષિત ઇન-એપ ચેટિંગ (Safe Chat) અનલોક થશે.</div>
                         <div><i class="fa-solid fa-circle-check" style="color:#059669;margin-right:4px;"></i> ઉમેદવારને
                             કન્ફર્મેશન ઇમેઇલ તરત જ સેન્ડ થશે.</div>
                     </div>
@@ -1407,47 +1407,6 @@
 
                 <div class="row-2">
                     <div class="field">
-                        <label>Education</label>
-                        <input class="input" id="adminEditEducation" placeholder="e.g. B.Tech IT, MBA">
-                    </div>
-                    <div class="field">
-                        <label>Occupation</label>
-                        <input class="input" id="adminEditOccupation" placeholder="e.g. Software Engineer, Business">
-                    </div>
-                </div>
-
-                <div class="row-2">
-                    <div class="field">
-                        <label>Monthly Income</label>
-                        <div class="dd" id="adminEditDdIncome">
-                            <div class="dd-trigger" onclick="ddOpen('adminEditDdIncome')">
-                                <span id="adminEditIncomeText">₹40K – ₹75K</span>
-                                <i class="fa-solid fa-chevron-down"></i>
-                            </div>
-                            <ul class="dd-menu">
-                                <li
-                                    onclick="pickAdminEditDropdown('adminEditDdIncome', 'adminEditIncome', 'No income (N/A)', 'No income (N/A)', this)">
-                                    No income (N/A)</li>
-                                <li
-                                    onclick="pickAdminEditDropdown('adminEditDdIncome', 'adminEditIncome', 'Below ₹20K', 'Below ₹20K', this)">
-                                    Below ₹20K</li>
-                                <li
-                                    onclick="pickAdminEditDropdown('adminEditDdIncome', 'adminEditIncome', '₹20K – ₹40K', '₹20K – ₹40K', this)">
-                                    ₹20K – ₹40K</li>
-                                <li
-                                    onclick="pickAdminEditDropdown('adminEditDdIncome', 'adminEditIncome', '₹40K – ₹75K', '₹40K – ₹75K', this)">
-                                    ₹40K – ₹75K</li>
-                                <li
-                                    onclick="pickAdminEditDropdown('adminEditDdIncome', 'adminEditIncome', '₹75K – ₹1L', '₹75K – ₹1L', this)">
-                                    ₹75K – ₹1L</li>
-                                <li
-                                    onclick="pickAdminEditDropdown('adminEditDdIncome', 'adminEditIncome', 'Above ₹1L', 'Above ₹1L', this)">
-                                    Above ₹1L</li>
-                            </ul>
-                        </div>
-                        <input type="hidden" id="adminEditIncome" value="">
-                    </div>
-                    <div class="field">
                         <label>Marital Status <span style="color:var(--error);">*</span></label>
                         <div class="dd" id="adminEditDdMarital">
                             <div class="dd-trigger" onclick="ddOpen('adminEditDdMarital')">
@@ -1471,110 +1430,38 @@
                         </div>
                         <input type="hidden" id="adminEditMarital" value="Unmarried">
                     </div>
-                </div>
-
-                <div class="row-2">
                     <div class="field">
-                        <label>Height</label>
-                        <input class="input" id="adminEditHeight" placeholder="e.g. 172 cm or 5'8&quot;">
-                    </div>
-                    <div class="field">
-                        <label>Weight</label>
-                        <input class="input" id="adminEditWeight" placeholder="e.g. 68 kg">
-                    </div>
-                </div>
-
-                <div class="field">
-                    <label>Physical Status <span style="color:var(--error);">*</span></label>
-                    <div class="dd" id="adminEditDdPhysical">
-                        <div class="dd-trigger" onclick="ddOpen('adminEditDdPhysical')">
-                            <span id="adminEditPhysicalText">Normal</span>
-                            <i class="fa-solid fa-chevron-down"></i>
+                        <label>Physical Status <span style="color:var(--error);">*</span></label>
+                        <div class="dd" id="adminEditDdPhysical">
+                            <div class="dd-trigger" onclick="ddOpen('adminEditDdPhysical')">
+                                <span id="adminEditPhysicalText">Normal</span>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </div>
+                            <ul class="dd-menu">
+                                <li
+                                    onclick="pickAdminEditDropdown('adminEditDdPhysical', 'adminEditPhysical', 'Normal', 'Normal', this)">
+                                    Normal</li>
+                                <li
+                                    onclick="pickAdminEditDropdown('adminEditDdPhysical', 'adminEditPhysical', 'Physically Challenged', 'Physically Challenged', this)">
+                                    Physically Challenged</li>
+                            </ul>
                         </div>
-                        <ul class="dd-menu">
-                            <li
-                                onclick="pickAdminEditDropdown('adminEditDdPhysical', 'adminEditPhysical', 'Normal', 'Normal', this)">
-                                Normal</li>
-                            <li
-                                onclick="pickAdminEditDropdown('adminEditDdPhysical', 'adminEditPhysical', 'Physically Challenged', 'Physically Challenged', this)">
-                                Physically Challenged</li>
-                        </ul>
+                        <input type="hidden" id="adminEditPhysical" value="Normal">
                     </div>
-                    <input type="hidden" id="adminEditPhysical" value="Normal">
                 </div>
 
-                <!-- Contact Details -->
-                <div class="section-label">Contact Details</div>
-                <div class="row-2">
-                    <div class="field">
-                        <label>Member's Own Mobile <span class="privacy-tag"><i class="fa-solid fa-eye-slash"></i> Admin
-                                only</span></label>
-                        <input class="input" id="adminEditOwnMobile" placeholder="+91 98765 43210">
-                    </div>
-                    <div class="field">
-                        <label>Father's Mobile <span class="privacy-tag"
-                                style="background:var(--success-bg);color:var(--success);"><i
-                                    class="fa-solid fa-eye"></i> Public Contact</span></label>
-                        <input class="input" id="adminEditFatherMobile" placeholder="+91 98765 00000">
-                    </div>
-                </div>
+                <!-- Account Email -->
+                <div class="section-label">Account Email (Google Auth)</div>
                 <div class="field">
                     <label>Email Address</label>
                     <input class="input" id="adminEditEmail" type="email" placeholder="example@gmail.com">
-                </div>
-
-                <!-- Family Details -->
-                <div class="section-label">Family Details</div>
-                <div class="toggle-row" style="margin-top:8px;margin-bottom:14px;">
-                    <div>
-                        <div class="tlabel" style="display:flex;align-items:center;gap:6px;">
-                            <i class="fa-solid fa-users" style="color:var(--primary);"></i>
-                            Show Family Details to Accepted Matches?
-                        </div>
-                        <div class="tsub">Turn OFF to hide family members &amp; father contact from matches</div>
-                    </div>
-                    <button type="button" class="toggle on" id="adminEditToggleFamily" onclick="toggleAdminEditFamily()"></button>
-                </div>
-                <div id="adminEditFamilyInputsContainer">
-                    <div class="row-2">
-                        <div class="field">
-                            <label>Father's Name</label>
-                            <input class="input" id="adminEditFather" placeholder="Father's Name">
-                        </div>
-                        <div class="field">
-                            <label>Father's Occupation</label>
-                            <input class="input" id="adminEditFatherOcc" placeholder="Business, Farmer, Job...">
-                        </div>
-                    </div>
-
-                    <div class="row-2">
-                        <div class="field">
-                            <label>Mother's Name</label>
-                            <input class="input" id="adminEditMother" placeholder="Mother's Name">
-                        </div>
-                        <div class="field">
-                            <label>Mother's Occupation</label>
-                            <input class="input" id="adminEditMotherOcc" placeholder="Homemaker, Teacher...">
-                        </div>
-                    </div>
-
-                    <div class="row-2">
-                        <div class="field">
-                            <label>Sister(s)</label>
-                            <input class="input" id="adminEditSister" placeholder="Names or None">
-                        </div>
-                        <div class="field">
-                            <label>Brother(s)</label>
-                            <input class="input" id="adminEditBrother" placeholder="Names or None">
-                        </div>
-                    </div>
                 </div>
 
                 <!-- Residential Location -->
                 <div class="section-label">Residential Location</div>
                 <div class="row-2">
                     <div class="field">
-                        <label>Village / City</label>
+                        <label>Village / City <span style="color:var(--error);">*</span></label>
                         <input class="input" id="adminEditVillage" placeholder="e.g. Rajkot">
                     </div>
                     <div class="field">
@@ -1584,14 +1471,8 @@
                 </div>
 
                 <div class="field">
-                    <label>District</label>
+                    <label>District <span style="color:var(--error);">*</span></label>
                     <input class="input" id="adminEditDistrict" placeholder="e.g. Rajkot">
-                </div>
-
-                <div class="field">
-                    <label>Full Address</label>
-                    <textarea class="textarea" id="adminEditAddress"
-                        placeholder="House / street / landmark / pincode..." style="min-height:75px;"></textarea>
                 </div>
 
                 <div class="btn-row"

@@ -224,7 +224,6 @@ function getInterestReceivedEmailHtml(sender, receiver) {
               <tr>
                 <td style="padding:14px 18px;font-size:13px;color:#5F5B67;line-height:1.7;text-align:left;">
                   <div><b style="color:#202124;">Community:</b> ${safeEmailText(sender.caste || sender.community || 'Community Member')}</div>
-                  <div><b style="color:#202124;">Education &amp; Work:</b> ${safeEmailText(sender.education || 'Graduate')} · ${safeEmailText(sender.occ || sender.occupation || 'Professional')}</div>
                   <div><b style="color:#202124;">Location:</b> ${safeEmailText(sender.city || sender.village || 'Gujarat')}${sender.district ? ', ' + safeEmailText(sender.district) : ''}</div>
                 </td>
               </tr>
@@ -243,7 +242,7 @@ function getInterestReceivedEmailHtml(sender, receiver) {
 
       <!-- Family Guidance / Safety Tip -->
       <div style="background:#FAF8FC;border-left:3px solid #7B2CBF;border-radius:8px;padding:12px 16px;font-size:12.5px;color:#726E7A;line-height:1.55;">
-        💡 <b>Next Steps:</b> Log in to Mangal Setu to view their full family background and photo gallery. If you find the match suitable, simply accept to unlock safe text chat immediately.
+        💡 <b>Next Steps:</b> Log in to Mangal Setu to view their profile and photo gallery. If you find the match suitable, simply accept to unlock safe text chat immediately and discuss details respectfully.
       </div>
     `;
 
@@ -258,7 +257,7 @@ function getInterestReceivedEmailHtml(sender, receiver) {
  */
 function getInterestAcceptedEmailHtml(sender, receiver) {
   const title = `🎉 Good News! Your Interest was Accepted!`;
-  const preheader = `Congratulations! ${receiver.name} has accepted your interest request on Mangal Setu. Safe Chat & Family WhatsApp/Call are now unlocked!`;
+  const preheader = `Congratulations! ${receiver.name} has accepted your interest request on Mangal Setu. Safe In-App Chat is now unlocked!`;
   const appLink = EMAIL_CONFIG.appUrl + (EMAIL_CONFIG.appUrl.includes('?') ? '&' : '?') + 'tab=chat';
 
   const avatarHtml = renderEmailAvatar(receiver.photo || receiver.img, receiver.name, 88, '#2E9D62');
@@ -269,7 +268,7 @@ function getInterestAcceptedEmailHtml(sender, receiver) {
       </div>
       
       <p style="font-size:14.5px;line-height:1.6;color:#5F5B67;margin:0 0 22px 0;">
-        We are delighted to let you know that <b style="color:#7B2CBF;">${safeEmailText(receiver.name)}</b> has accepted your <b>"I'm Interested"</b> request! Direct family WhatsApp/Call contact and safe chat are now unlocked.
+        We are delighted to let you know that <b style="color:#7B2CBF;">${safeEmailText(receiver.name)}</b> has accepted your <b>"I'm Interested"</b> request! Safe 1-on-1 in-app text chat is now unlocked.
       </p>
 
       <!-- Matched Profile Card (Centered, Balanced & Mobile-Optimized) -->
@@ -289,7 +288,7 @@ function getInterestAcceptedEmailHtml(sender, receiver) {
             <!-- 2. Accepted Badge -->
             <div style="margin-bottom:10px;text-align:center;">
               <span style="display:inline-block;background:#E7F5EC;color:#2E9D62;font-size:11.5px;font-weight:700;padding:4px 12px;border-radius:20px;letter-spacing:0.3px;">
-                ✓ Match Accepted · Chat &amp; Family Contact Unlocked
+                ✓ Match Accepted · Safe Chat Unlocked
               </span>
             </div>
             
@@ -299,12 +298,11 @@ function getInterestAcceptedEmailHtml(sender, receiver) {
             </h3>
             
             <!-- 4. Member Details Box -->
-            ${(receiver.caste || receiver.city || receiver.occupation) ? `
+            ${(receiver.caste || receiver.city) ? `
             <table border="0" cellpadding="0" cellspacing="0" align="center" width="100%" style="max-width:400px;background:#ffffff;border:1px solid #ECE5F5;border-radius:12px;margin:0 auto 14px auto;">
               <tr>
                 <td style="padding:14px 18px;font-size:13px;color:#5F5B67;line-height:1.7;text-align:left;">
                   ${receiver.caste ? `<div><b style="color:#202124;">Community:</b> ${safeEmailText(receiver.caste)}</div>` : ''}
-                  ${receiver.education || receiver.occupation ? `<div><b style="color:#202124;">Education &amp; Work:</b> ${safeEmailText(receiver.education || 'Graduate')}${receiver.occupation ? ' · ' + safeEmailText(receiver.occupation) : ''}</div>` : ''}
                   ${receiver.city ? `<div><b style="color:#202124;">Location:</b> ${safeEmailText(receiver.city)}${receiver.district ? ', ' + safeEmailText(receiver.district) : ''}</div>` : ''}
                 </td>
               </tr>
@@ -442,7 +440,7 @@ function getConnectionDisconnectedEmailHtml(disconnector, peer) {
 
       <!-- Privacy Protection Note -->
       <div style="background:#F8F9FA;border-left:3px solid #28A745;border-radius:8px;padding:12px 16px;margin-bottom:24px;font-size:12.5px;color:#555;line-height:1.55;">
-        🔒 <b>Your Complete Privacy is Preserved:</b> For mutual confidentiality, direct contact details have been safely locked back and conversation history has been respectfully closed.
+        🔒 <b>Your Complete Privacy is Preserved:</b> For mutual confidentiality, conversation history has been respectfully closed and permanently erased.
       </div>
 
       <!-- CTA Button -->
@@ -1136,7 +1134,7 @@ async function sendPassApprovedEmail(userObj, planExpiry) {
           <div style="margin-bottom:5px;"><b style="color:#059669;">✓</b> <b>રોજના ૩ ઇન્ટરેસ્ટ:</b> યોગ્ય દીકરીઓને દરરોજ ૩ ઇન્ટરેસ્ટ રિક્વેસ્ટ મોકલો.</div>
           <div style="margin-bottom:5px;"><b style="color:#059669;">✓</b> <b>આવેલી રિક્વેસ્ટ સ્વીકારો:</b> દીકરીઓ તરફથી આવેલ ઇન્ટરેસ્ટ એક્સેપ્ટ કરો.</div>
           <div style="margin-bottom:5px;"><b style="color:#059669;">✓</b> <b>સુરક્ષિત ચેટિંગ:</b> રિક્વેસ્ટ સ્વીકારાયા બાદ દીકરી સાથે સુરક્ષિત ટેક્સ્ટ ચેટ કરો.</div>
-          <div><b style="color:#059669;">✓</b> <b>પરિવારનો સંપર્ક:</b> પરસ્પર સંમતિ બાદ પિતાનો નંબર અને પરિવારની વિગત અનલોક થશે.</div>
+          <div><b style="color:#059669;">✓</b> <b>સુરક્ષિત પરિચય:</b> ચેટમાં એકબીજાને શિક્ષણ, વ્યવસાય અને પરિવાર વિશે પૂછી શકશો.</div>
         </div>
       </div>
 

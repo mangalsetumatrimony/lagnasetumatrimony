@@ -18,7 +18,6 @@ CREATE TABLE IF NOT EXISTS public.users (
     name VARCHAR(150),
     gender VARCHAR(10) CHECK (gender IN ('Boy', 'Girl', 'boys', 'girls')),
     caste VARCHAR(100),
-    mobile VARCHAR(50),
     role VARCHAR(20) NOT NULL DEFAULT 'member',
     status VARCHAR(20) NOT NULL DEFAULT 'Active',
     suspension_reason TEXT,
@@ -48,43 +47,20 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     name VARCHAR(200) NOT NULL,
     age INT,
     dob TEXT,
-    height VARCHAR(50),
-    weight VARCHAR(50),
-    education VARCHAR(200),
-    occupation VARCHAR(200),
-    occ VARCHAR(200),
-    income VARCHAR(100),
     marital VARCHAR(50) DEFAULT 'Unmarried',
     physical VARCHAR(50) DEFAULT 'Normal',
     community VARCHAR(150) NOT NULL,
-    hobbies JSONB DEFAULT '[]'::jsonb,
     
-    -- Family Details
-    father VARCHAR(200),
-    father_name VARCHAR(200),
-    father_occ VARCHAR(200),
-    father_mobile VARCHAR(50),
-    father_whatsapp BOOLEAN DEFAULT TRUE,
-    mother VARCHAR(200),
-    mother_name VARCHAR(200),
-    mother_occ VARCHAR(200),
-    sister VARCHAR(100) DEFAULT 'None',
-    brother VARCHAR(100) DEFAULT 'None',
-    
-    -- Address
+    -- Location (Village / City, Optional Taluka, District)
     village VARCHAR(150),
     taluka VARCHAR(150),
     district VARCHAR(150),
-    address TEXT,
-    full_address TEXT,
     
-    -- Photos (Cloudinary CDN URLs)
+    -- Photos (Cloudinary CDN URLs) & Auth Email
     img TEXT,
     avatar_url TEXT,
     photos JSONB DEFAULT '[]'::jsonb,
     email VARCHAR(255),
-    mobile VARCHAR(50),
-    own_mobile VARCHAR(50),
     doc_type VARCHAR(100),
     doc_name VARCHAR(255),
     doc_img TEXT,
@@ -726,60 +702,11 @@ $$;
 GRANT EXECUTE ON FUNCTION delete_user_account_completely(TEXT, TEXT) TO anon, authenticated, service_role;
 
 -- ==============================================================================
--- 9B. SECURE RPC: GET AUTHORIZED CONTACT
--- Only reveals father_mobile & direct contact if interest is 'accepted', or self/admin
+-- 9B. LEGACY GET_AUTHORIZED_CONTACT REMOVED
+-- Phone numbers and full addresses are no longer collected or stored on profiles.
 -- ==============================================================================
-CREATE OR REPLACE FUNCTION public.get_authorized_contact(target_profile_id BIGINT, viewer_email TEXT)
-RETURNS JSONB
-LANGUAGE plpgsql
-SECURITY DEFINER
-AS $$
-DECLARE
-    target_row RECORD;
-    is_matched BOOLEAN := FALSE;
-    is_self BOOLEAN := FALSE;
-    norm_viewer TEXT := LOWER(TRIM(COALESCE(viewer_email, '')));
-BEGIN
-    SELECT * INTO target_row FROM public.profiles WHERE id = target_profile_id;
-    IF NOT FOUND THEN
-        RETURN jsonb_build_object('authorized', false, 'error', 'Profile not found');
-    END IF;
-
-    IF norm_viewer <> '' AND LOWER(TRIM(COALESCE(target_row.email, ''))) = norm_viewer THEN
-        is_self := TRUE;
-    END IF;
-
-    IF norm_viewer <> '' THEN
-        SELECT EXISTS(
-            SELECT 1 FROM public.interests
-            WHERE status = 'accepted'
-              AND (
-                (LOWER(TRIM(sender_email)) = norm_viewer AND receiver_id = target_profile_id)
-                OR
-                (LOWER(TRIM(receiver_email)) = norm_viewer AND sender_id = target_profile_id)
-              )
-        ) INTO is_matched;
-    END IF;
-
-    IF is_matched OR is_self THEN
-        RETURN jsonb_build_object(
-            'authorized', true,
-            'father_mobile', target_row.father_mobile,
-            'own_mobile', target_row.own_mobile,
-            'email', target_row.email,
-            'full_address', target_row.full_address
-        );
-    ELSE
-        RETURN jsonb_build_object(
-            'authorized', false,
-            'father_mobile', NULL,
-            'message', 'Direct family contact details unlock only after Interest is accepted by member.'
-        );
-    END IF;
-END;
-$$;
-
-GRANT EXECUTE ON FUNCTION public.get_authorized_contact(BIGINT, TEXT) TO anon, authenticated, service_role;
+DROP FUNCTION IF EXISTS public.get_authorized_contact(BIGINT, TEXT);
+DROP FUNCTION IF EXISTS public.get_authorized_contact;
 
 -- ==============================================================================
 -- 10. EXPLICIT DATA API PERMISSIONS (Supabase October 30+ Compatibility)

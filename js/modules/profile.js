@@ -1,33 +1,30 @@
 /* ============================================================ MEMBER PROFILE & ACTIONS ============================================================ */
-/* ============================================================ STEP 3: SUBMIT PROFILE & GENDER PAYWALL ============================================================ */
+/* ============================================================ STEP 2 COMPLETION: VALIDATE & SUBMIT PROFILE ============================================================ */
 async function submitProfileCompletion() {
+    if (typeof validateRegStep2Details === 'function') {
+        if (!validateRegStep2Details()) return;
+    }
+
     const cityInput = document.getElementById('regCity');
     const talukaInput = document.getElementById('regTaluka');
     const districtInput = document.getElementById('regDistrict');
-    const addressInput = document.getElementById('regAddress');
 
     const city = cityInput ? cityInput.value.trim() : '';
     const taluka = talukaInput ? talukaInput.value.trim() : '';
     const district = districtInput ? districtInput.value.trim() : '';
-    const address = addressInput ? addressInput.value.trim() : '';
 
     if (!city) {
-        highlightFieldError(cityInput, 'Please enter your City / Village');
+        highlightFieldError(cityInput, 'Please enter your Village / City (ગામ / શહેર લખો)');
         return;
     }
     if (!district) {
-        highlightFieldError(districtInput, 'Please enter your District');
-        return;
-    }
-    if (!address) {
-        highlightFieldError(addressInput, 'Please enter your Full Address');
+        highlightFieldError(districtInput, 'Please enter your District (જિલ્લો લખો)');
         return;
     }
 
     state.regData.city = city;
     state.regData.taluka = taluka;
     state.regData.district = district;
-    state.regData.address = address;
     state.profileComplete = true;
 
     // Accurately determine gender (Girl vs Boy) before creating profile
@@ -46,7 +43,6 @@ async function submitProfileCompletion() {
     }
     const isGirl = userGender === 'Girl';
 
-    // Synchronize ID and Email across users and profiles tables
     // Synchronize ID and Email across users and profiles tables (Guaranteed 64-bit BIGINT numeric ID)
     let cleanProfileId = null;
     const rawId = (state.currentUser && state.currentUser.id) ? state.currentUser.id : (state.regData.userId || Date.now());
@@ -78,16 +74,7 @@ async function submitProfileCompletion() {
         : (state.regData.photo ? [state.regData.photo] : (state.currentUser?.photos || (state.currentUser?.img ? [state.currentUser.img] : [])));
     const mainImg = photosList[0] || (isGirl ? 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=800&auto=format&fit=crop' : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=800&auto=format&fit=crop');
 
-    // Determine explicit family details enabled flag
-    const isFamilyToggledOn = (state.regData.familyDetailsEnabled === true) ||
-                              (state.regData.profileCreatedBy === 'Parents') ||
-                              Boolean(
-                                  (state.regData.fatherName && state.regData.fatherName.trim() && state.regData.fatherName !== '—') ||
-                                  (state.regData.motherName && state.regData.motherName.trim() && state.regData.motherName !== '—')
-                              );
-    const finalFamilyEnabled = (state.regData.familyDetailsEnabled !== false) && isFamilyToggledOn;
-
-    // Create newly registered profile in PROFILES with complete field set
+    // Create newly registered profile in PROFILES with ONLY the kept fields
     const newProfile = {
         id: cleanProfileId,
         user_id: String(rawId || cleanProfileId),
@@ -95,50 +82,16 @@ async function submitProfileCompletion() {
         name: state.regData.name || state.currentUser?.name || '',
         age: parseInt(state.regData.age) || parseInt(state.currentUser?.age) || 24,
         dob: state.regData.dob || state.currentUser?.dob || '',
-        height: state.regData.height ? (String(state.regData.height).includes('cm') ? state.regData.height : `${state.regData.height} cm`) : (state.currentUser?.height || "5'6\""),
-        weight: state.regData.weight ? (String(state.regData.weight).includes('kg') ? state.regData.weight : `${state.regData.weight} kg`) : (state.currentUser?.weight || '60 kg'),
-        education: state.regData.education || state.currentUser?.education || 'Graduate',
-        occ: state.regData.occupation || state.currentUser?.occupation || state.currentUser?.occ || 'Professional',
-        occupation: state.regData.occupation || state.currentUser?.occupation || state.currentUser?.occ || 'Professional',
-        income: state.regData.income || state.currentUser?.income || '₹40K – ₹75K',
         marital: state.regData.marital || state.currentUser?.marital || 'Unmarried',
         physical: state.regData.physical || state.currentUser?.physical || 'Normal',
         community: state.regData.caste || state.currentUser?.caste || '',
-        hobbies: (Array.isArray(state.regData.hobbies) && state.regData.hobbies.length > 0) ? state.regData.hobbies : (state.currentUser?.hobbies || []),
-        profileCreatedBy: state.regData.profileCreatedBy || state.currentUser?.profileCreatedBy || 'Self',
-        created_by: state.regData.profileCreatedBy || state.currentUser?.profileCreatedBy || 'Self',
-        familyDetailsEnabled: finalFamilyEnabled,
-        family_details_enabled: finalFamilyEnabled,
-        father: state.regData.fatherName || state.currentUser?.father || '',
-        father_name: state.regData.fatherName || state.currentUser?.father || '',
-        fatherOcc: state.regData.fatherOcc || state.currentUser?.fatherOcc || '',
-        father_occ: state.regData.fatherOcc || state.currentUser?.fatherOcc || '',
-        fatherMobile: state.regData.fatherMobile || state.currentUser?.fatherMobile || '',
-        father_mobile: state.regData.fatherMobile || state.currentUser?.fatherMobile || '',
-        fatherWhatsapp: (state.regData.fatherWhatsapp !== false),
-        ownMobile: state.regData.ownMobile || state.currentUser?.mobile || '',
-        own_mobile: state.regData.ownMobile || state.currentUser?.mobile || '',
-        mother: state.regData.motherName || state.currentUser?.mother || '',
-        mother_name: state.regData.motherName || state.currentUser?.mother || '',
-        motherOcc: state.regData.motherOcc || state.currentUser?.motherOcc || '',
-        mother_occ: state.regData.motherOcc || state.currentUser?.motherOcc || '',
-        sister: state.regData.sister || state.currentUser?.sister || '—',
-        brother: state.regData.brother || state.currentUser?.brother || '—',
         city: state.regData.city || state.currentUser?.city || '',
         village: state.regData.city || state.currentUser?.village || state.currentUser?.city || '',
-        taluka: state.regData.taluka || state.currentUser?.taluka || state.regData.city || '',
+        taluka: state.regData.taluka || state.currentUser?.taluka || '',
         district: state.regData.district || state.currentUser?.district || '',
-        address: state.regData.address || state.currentUser?.address || '',
-        fullAddress: state.regData.address || state.currentUser?.fullAddress || state.currentUser?.address || '',
-        full_address: state.regData.address || state.currentUser?.full_address || state.currentUser?.address || '',
         img: mainImg,
         photos: photosList.length > 0 ? photosList : [mainImg]
     };
-
-    if (state.currentUser) {
-        state.currentUser.familyDetailsEnabled = finalFamilyEnabled;
-        state.currentUser.family_details_enabled = finalFamilyEnabled;
-    }
 
     // All completed profiles are instantly active, approved and published live
     newProfile.accountStatus = 'active';
@@ -149,7 +102,6 @@ async function submitProfileCompletion() {
     newProfile.agreedTerms = true;
     newProfile.agreedTermsAt = (state.currentUser && state.currentUser.agreedTermsAt) || new Date().toISOString();
     newProfile.email = userEmail ? userEmail.toLowerCase().trim() : ((state.regData.name || 'member').toLowerCase().replace(/\s+/g, '.') + '@gmail.com');
-    newProfile.mobile = state.regData.ownMobile || state.regData.fatherMobile || '';
 
     // Persist newly registered member profile to Supabase PostgreSQL synchronously
     if (typeof supabaseUpsertProfile === 'function') {
@@ -180,7 +132,7 @@ async function submitProfileCompletion() {
     }
     saveCommunityProfiles();
 
-    // Sync current active user session with all 25+ fields
+    // Sync current active user session with kept fields only
     state.currentUser = state.currentUser || {};
     state.currentUser.id = newProfile.id;
     state.currentUser.userId = String(newProfile.id);
@@ -196,34 +148,12 @@ async function submitProfileCompletion() {
     state.currentUser.community = newProfile.community;
     state.currentUser.dob = newProfile.dob;
     state.currentUser.age = newProfile.age;
-    state.currentUser.height = newProfile.height;
-    state.currentUser.weight = newProfile.weight;
-    state.currentUser.education = newProfile.education;
-    state.currentUser.occupation = newProfile.occ;
-    state.currentUser.occ = newProfile.occ;
-    state.currentUser.income = newProfile.income;
     state.currentUser.marital = newProfile.marital;
     state.currentUser.physical = newProfile.physical;
-    state.currentUser.hobbies = newProfile.hobbies;
-    state.currentUser.father = newProfile.father;
-    state.currentUser.fatherName = newProfile.father;
-    state.currentUser.fatherOcc = newProfile.fatherOcc;
-    state.currentUser.fatherMobile = newProfile.fatherMobile;
-    state.currentUser.fatherWhatsapp = newProfile.fatherWhatsapp;
-    state.currentUser.mother = newProfile.mother;
-    state.currentUser.motherName = newProfile.mother;
-    state.currentUser.motherOcc = newProfile.motherOcc;
-    state.currentUser.sister = newProfile.sister;
-    state.currentUser.brother = newProfile.brother;
     state.currentUser.city = newProfile.city;
     state.currentUser.village = newProfile.village;
     state.currentUser.taluka = newProfile.taluka;
     state.currentUser.district = newProfile.district;
-    state.currentUser.address = newProfile.address;
-    state.currentUser.fullAddress = newProfile.fullAddress;
-    state.currentUser.full_address = newProfile.full_address;
-    state.currentUser.mobile = newProfile.ownMobile || newProfile.mobile;
-    state.currentUser.ownMobile = newProfile.ownMobile || newProfile.mobile;
     state.currentUser.img = newProfile.img;
     state.currentUser.photo = newProfile.img;
     state.currentUser.photos = newProfile.photos;
@@ -231,7 +161,7 @@ async function submitProfileCompletion() {
     state.currentUser.paymentStatus = isGirl ? 'Free' : (state.currentUser.paymentStatus || 'Unpaid');
     state.membershipPaid = isGirl || (state.currentUser.paymentStatus === 'Active' || state.currentUser.paymentStatus === 'paid');
     state.profileComplete = true;
-    state.filters.caste = 'All'; // Default view shows all communities
+    state.filters.caste = 'All';
 
     // Anti-Tamper: Seal cryptographic gender & payment signature immediately
     if (typeof computeSecureToken === 'function') {
@@ -250,7 +180,6 @@ async function submitProfileCompletion() {
                 name: newProfile.name,
                 gender: isGirl ? 'Girl' : 'Boy',
                 caste: newProfile.community,
-                mobile: newProfile.mobile,
                 profileComplete: true,
                 status: 'Active',
                 paymentStatus: isGirl ? 'Free' : (state.currentUser.paymentStatus || 'Unpaid')
@@ -260,7 +189,7 @@ async function submitProfileCompletion() {
         }
     }
 
-    // Persist completed profile status and all fields to stored accounts
+    // Persist completed profile status and kept fields to stored accounts
     try {
         if (typeof getStoredAccounts === 'function' && typeof saveStoredAccounts === 'function') {
             const accounts = getStoredAccounts();
@@ -273,32 +202,12 @@ async function submitProfileCompletion() {
                 accounts[uIdx].community = newProfile.community;
                 accounts[uIdx].dob = newProfile.dob;
                 accounts[uIdx].age = newProfile.age;
-                accounts[uIdx].height = newProfile.height;
-                accounts[uIdx].weight = newProfile.weight;
-                accounts[uIdx].education = newProfile.education;
-                accounts[uIdx].occupation = newProfile.occ;
-                accounts[uIdx].occ = newProfile.occ;
-                accounts[uIdx].income = newProfile.income;
                 accounts[uIdx].marital = newProfile.marital;
                 accounts[uIdx].physical = newProfile.physical;
-                accounts[uIdx].hobbies = newProfile.hobbies;
-                accounts[uIdx].father = newProfile.father;
-                accounts[uIdx].fatherName = newProfile.father;
-                accounts[uIdx].fatherOcc = newProfile.fatherOcc;
-                accounts[uIdx].fatherMobile = newProfile.fatherMobile;
-                accounts[uIdx].mother = newProfile.mother;
-                accounts[uIdx].motherName = newProfile.mother;
-                accounts[uIdx].motherOcc = newProfile.motherOcc;
-                accounts[uIdx].sister = newProfile.sister;
-                accounts[uIdx].brother = newProfile.brother;
-                accounts[uIdx].mobile = newProfile.ownMobile || newProfile.mobile;
-                accounts[uIdx].ownMobile = newProfile.ownMobile || newProfile.mobile;
                 accounts[uIdx].city = newProfile.city;
                 accounts[uIdx].village = newProfile.village;
                 accounts[uIdx].taluka = newProfile.taluka;
                 accounts[uIdx].district = newProfile.district;
-                accounts[uIdx].address = newProfile.address;
-                accounts[uIdx].fullAddress = newProfile.fullAddress;
                 accounts[uIdx].img = newProfile.img;
                 accounts[uIdx].photo = newProfile.img;
                 accounts[uIdx].photos = newProfile.photos;
@@ -465,10 +374,9 @@ window.downloadUpiQr = downloadUpiQr;
 function sendPaymentScreenshotWhatsApp() {
     const u = (typeof state !== 'undefined' && state.currentUser) || {};
     const name = u.name || (state.regData && state.regData.name) || 'Member';
-    const mobile = u.ownMobile || u.mobile || u.own_mobile || (state.regData && (state.regData.ownMobile || state.regData.mobile)) || '—';
     const email = u.email || (state.regData && state.regData.email) || '—';
     const userId = u.id || (state.regData && state.regData.id) || '—';
-    const msg = `નમસ્તે મંગલસેતુ એડમિન, મેં ₹૧૯૯ પાસ માટે UPI પેમેન્ટ કર્યું છે.\n\nમારી વિગત:\n• નામ: ${name}\n• આઈડી: ${userId}\n• મોબાઇલ: ${mobile}\n• ઇમેઇલ: ${email}\n\nકૃપા કરીને આ સ્ક્રીનશોટ ચકાસીને મારો ૩૦ દિવસનો પાસ એપ્રુવ કરો.`;
+    const msg = `નમસ્તે મંગલસેતુ એડમિન, મેં ₹૧૯૯ પાસ માટે UPI પેમેન્ટ કર્યું છે.\n\nમારી વિગત:\n• નામ: ${name}\n• આઈડી: ${userId}\n• ઇમેઇલ: ${email}\n\nકૃપા કરીને આ સ્ક્રીનશોટ ચકાસીને મારો ૩૦ દિવસનો પાસ એપ્રુવ કરો.`;
     const url = `https://wa.me/919726362863?text=${encodeURIComponent(msg)}`;
 
     // If user is currently unpaid / expired, mark status as pending_approval
@@ -606,7 +514,7 @@ function openPaymentModal(reason = 'general') {
         } else if (reason === 'decline') {
             sub.textContent = 'રિક્વેસ્ટ મેનેજ કરવા અને પ્રોફાઇલ્સ સાથે કનેક્ટ થવા માટે ₹૧૯૯ પાસ જરૂરી છે.';
         } else if (reason === 'contact') {
-            sub.textContent = 'દીકરી કે પરિવારનો સંપર્ક અને વિગતો જોવા માટે ₹૧૯૯ પાસ જરૂરી છે (Contact & Chat unlock upon active pass).';
+            sub.textContent = 'દીકરી સાથે સુરક્ષિત ચેટ કરવા અને સંબંધ આગળ વધારવા માટે ₹૧૯૯ પાસ જરૂરી છે (Safe Chat unlocks upon active pass).';
         } else if (reason === 'chat') {
             sub.textContent = 'દીકરીઓ સાથે સુરક્ષિત ચેટ કરવા માટે ₹૧૯૯ પાસ જરૂરી છે (Chat unlocks upon active pass).';
         } else if (reason === 'interest') {
@@ -996,10 +904,10 @@ function updateMembershipScreen() {
                         સંપૂર્ણ સુરક્ષા અને પ્રાઇવસી
                     </div>
                     <div style="font-size:12px;color:#374151;margin-top:4px;padding-left:22px;line-height:1.4;">
-                        Your photos and contact details are securely protected and visible only to approved matches.
+                        Your personal phone number, full home address, and family details are never collected. Chat safely inside the app only with accepted matches.
                     </div>
                     <div style="font-size:11.5px;color:#6B7280;margin-top:3px;padding-left:22px;line-height:1.4;">
-                        તમારો ફોટો અને સંપર્ક વિગતો ફક્ત મંજૂર થયેલા સભ્યોને જ સુરક્ષિત રીતે દેખાય છે.
+                        તમારો ફોન નંબર, પૂરું સરનામું કે પરિવારની વિગત લેવામાં આવતી નથી. માત્ર સ્વીકારેલા સભ્ય સાથે જ સુરક્ષિત ચેટ થાય છે.
                     </div>
                 </div>
             </div>
@@ -1110,30 +1018,16 @@ function updateMembershipScreen() {
                 </div>
                 <div style="background:#fff;border:1.2px solid #DCFCE7;border-left:4px solid #16A34A;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,0.03);">
                     <div style="font-weight:700;font-size:13.5px;color:#14532D;display:flex;align-items:center;gap:8px;">
-                        <i class="fa-solid fa-phone" style="color:#16A34A;"></i> Contact & WhatsApp Access
+                        <i class="fa-solid fa-shield-halved" style="color:#16A34A;"></i> Privacy-First Safe Matchmaking
                     </div>
                     <div style="font-size:12px;font-weight:600;color:#15803D;margin-top:1px;padding-left:22px;">
-                        સંપર્ક અને WhatsApp નંબર અનલોક
+                        સુરક્ષિત અને પ્રાઇવેટ પરિચય
                     </div>
                     <div style="font-size:12px;color:#374151;margin-top:4px;padding-left:22px;line-height:1.4;">
-                        View verified mobile and WhatsApp numbers of the girl and parents upon mutual interest acceptance.
+                        Politely ask about education, occupation, income, and family background directly in safe in-app text chat after match acceptance.
                     </div>
                     <div style="font-size:11.5px;color:#6B7280;margin-top:3px;padding-left:22px;line-height:1.4;">
-                        બંને પક્ષની પરસ્પર સંમતિથી દીકરી કે વાલીનો સંપર્ક નંબર ઉપલબ્ધ થાય છે.
-                    </div>
-                </div>
-                <div style="background:#fff;border:1.2px solid #DCFCE7;border-left:4px solid #16A34A;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,0.03);">
-                    <div style="font-weight:700;font-size:13.5px;color:#14532D;display:flex;align-items:center;gap:8px;">
-                        <i class="fa-solid fa-id-card" style="color:#16A34A;"></i> Complete Biodata & Family Details
-                    </div>
-                    <div style="font-size:12px;font-weight:600;color:#15803D;margin-top:1px;padding-left:22px;">
-                        સંપૂર્ણ બાયોડેટા અને મોસાળ વિગતો
-                    </div>
-                    <div style="font-size:12px;color:#374151;margin-top:4px;padding-left:22px;line-height:1.4;">
-                        Access full background, maternal (mosal) family details, occupation, and verified address.
-                    </div>
-                    <div style="font-size:11.5px;color:#6B7280;margin-top:3px;padding-left:22px;line-height:1.4;">
-                        મોસાળ, વ્યવસાય, શિક્ષણ અને કૌટુંબિક ચકાસાયેલ માહિતી ખુલ્લી છે.
+                        રિક્વેસ્ટ સ્વીકારાયા બાદ તમે સુરક્ષિત ચેટમાં શિક્ષણ, વ્યવસાય અને પરિવાર વિશે પૂછી શકો છો.
                     </div>
                 </div>
             </div>
@@ -1301,31 +1195,16 @@ function updateMembershipScreen() {
 
             <div style="background:#fff;border:1.2px solid #FEE2E2;border-left:4px solid #EF4444;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,0.03);">
                 <div style="font-weight:700;font-size:13.5px;color:#991B1B;display:flex;align-items:center;gap:8px;">
-                    <i class="fa-solid fa-circle-xmark" style="color:#EF4444;"></i> Contact & WhatsApp Numbers Locked
+                    <i class="fa-solid fa-circle-xmark" style="color:#EF4444;"></i> Cannot Accept Incoming Requests
                 </div>
                 <div style="font-size:12px;font-weight:600;color:#B91C1C;margin-top:1px;padding-left:22px;">
-                    ફોન અને WhatsApp નંબર લૉક
+                    આવેલી રિક્વેસ્ટ સ્વીકારી શકતા નથી
                 </div>
                 <div style="font-size:12px;color:#374151;margin-top:4px;padding-left:22px;line-height:1.4;">
-                    Direct phone and WhatsApp numbers of the girl and her family remain masked and hidden.
+                    Accepting incoming match requests and starting safe conversations require an active 30-day pass.
                 </div>
                 <div style="font-size:11.5px;color:#6B7280;margin-top:3px;padding-left:22px;line-height:1.4;">
-                    દીકરી કે તેમના પરિવારનો મોબાઈલ / WhatsApp નંબર જોઈ શકાતો નથી.
-                </div>
-            </div>
-
-            <div style="background:#fff;border:1.2px solid #FEE2E2;border-left:4px solid #EF4444;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,0.03);">
-                <div style="font-weight:700;font-size:13.5px;color:#991B1B;display:flex;align-items:center;gap:8px;">
-                    <i class="fa-solid fa-circle-xmark" style="color:#EF4444;"></i> Family & Mosal Details Hidden
-                </div>
-                <div style="font-size:12px;font-weight:600;color:#B91C1C;margin-top:1px;padding-left:22px;">
-                    પરિવાર અને મોસાળની વિગતો લૉક
-                </div>
-                <div style="font-size:12px;color:#374151;margin-top:4px;padding-left:22px;line-height:1.4;">
-                    Complete home address, maternal (mosal) background, and detailed family info remain locked.
-                </div>
-                <div style="font-size:11.5px;color:#6B7280;margin-top:3px;padding-left:22px;line-height:1.4;">
-                    સંપૂર્ણ સરનામું, મોસાળ અને કૌટુંબિક ઊંડાણપૂર્વકની માહિતી બંધ છે.
+                    દીકરીઓ તરફથી આવેલી રિક્વેસ્ટ સ્વીકારવા અને ચેટ શરૂ કરવા માટે પાસ જરૂરી છે.
                 </div>
             </div>
         </div>
@@ -1358,40 +1237,10 @@ function updateMembershipScreen() {
                     ડાયરેક્ટ ૧-ટુ-૧ સુરક્ષિત ચેટ
                 </div>
                 <div style="font-size:12px;color:#374151;margin-top:4px;padding-left:22px;line-height:1.4;">
-                    Chat securely in the app as soon as your interest request is accepted by the bride.
+                    Chat securely in the app as soon as your interest request is accepted, and ask about education, work, or family directly.
                 </div>
                 <div style="font-size:11.5px;color:#6B7280;margin-top:3px;padding-left:22px;line-height:1.4;">
-                    દીકરી દ્વારા રિક્વેસ્ટ સ્વીકારાય એટલે તરત જ સીધી વાતચીત શરૂ કરો.
-                </div>
-            </div>
-
-            <div style="background:#fff;border:1.2px solid #DCFCE7;border-left:4px solid #16A34A;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,0.03);">
-                <div style="font-weight:700;font-size:13.5px;color:#14532D;display:flex;align-items:center;gap:8px;">
-                    <i class="fa-solid fa-phone" style="color:#16A34A;"></i> Contact & WhatsApp Access
-                </div>
-                <div style="font-size:12px;font-weight:600;color:#15803D;margin-top:1px;padding-left:22px;">
-                    સંપર્ક અને WhatsApp નંબર અનલોક
-                </div>
-                <div style="font-size:12px;color:#374151;margin-top:4px;padding-left:22px;line-height:1.4;">
-                    View verified phone and WhatsApp numbers of the bride and her parents upon mutual consent.
-                </div>
-                <div style="font-size:11.5px;color:#6B7280;margin-top:3px;padding-left:22px;line-height:1.4;">
-                    બંને પક્ષની પરસ્પર સંમતિથી દીકરી કે વાલીનો સંપર્ક નંબર ઉપલબ્ધ થાય છે.
-                </div>
-            </div>
-
-            <div style="background:#fff;border:1.2px solid #DCFCE7;border-left:4px solid #16A34A;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,0.03);">
-                <div style="font-weight:700;font-size:13.5px;color:#14532D;display:flex;align-items:center;gap:8px;">
-                    <i class="fa-solid fa-id-card" style="color:#16A34A;"></i> Complete Biodata & Family Details
-                </div>
-                <div style="font-size:12px;font-weight:600;color:#15803D;margin-top:1px;padding-left:22px;">
-                    સંપૂર્ણ બાયોડેટા અને મોસાળ વિગતો
-                </div>
-                <div style="font-size:12px;color:#374151;margin-top:4px;padding-left:22px;line-height:1.4;">
-                    Access complete matrimonial biodata, maternal (mosal) details, occupation, and verified address.
-                </div>
-                <div style="font-size:11.5px;color:#6B7280;margin-top:3px;padding-left:22px;line-height:1.4;">
-                    મોસાળ, વ્યવસાય, શિક્ષણ અને કૌટુંબિક ચકાસાયેલ માહિતી ખુલ્લી છે.
+                    રિક્વેસ્ટ સ્વીકારાય એટલે તરત જ સીધી વાતચીત શરૂ કરો અને ચેટમાં જ બધી વિગતો પૂછી શકો.
                 </div>
             </div>
 
@@ -1616,7 +1465,7 @@ function setInterestBtnState(btn, pid) {
         if (secTitle) secTitle.textContent = 'Interested? (ઇન્ટરેસ્ટ મોકલો)';
         if (secDesc) secDesc.textContent = isExpired
             ? 'તમારો ૩૦ દિવસનો પાસ પૂર્ણ થઈ ગયો છે. દીકરીઓને ઇન્ટરેસ્ટ મોકલવા માટે ₹૧૯૯ પાસ રીન્યૂ કરો.'
-            : 'Send an interest request — if accepted, chat, family details & location unlock directly.';
+            : 'Send an interest request — if accepted, safe 1-on-1 text chat unlocks directly.';
         btn.innerHTML = isExpired ? '<i class="fa-solid fa-bolt"></i> Renew Pass (₹૧૯૯ પાસ)' : '<i class="fa-solid fa-lock"></i> I\'m interested (₹૧૯૯ પાસ)';
         btn.className = 'btn btn-gold btn-grow';
         btn.disabled = false;
@@ -1630,7 +1479,7 @@ function setInterestBtnState(btn, pid) {
 
     if (status === 'accepted') {
         if (secTitle) secTitle.innerHTML = '<i class="fa-solid fa-shield-heart" style="color:var(--primary);margin-right:6px;"></i> Connected Match (જોડાયેલ સંબંધ)';
-        if (secDesc) secDesc.textContent = 'Interest accepted! Direct safe text messaging and verified details are unlocked below.';
+        if (secDesc) secDesc.textContent = 'Interest accepted! Start safe text chat below to ask about education, work, and family.';
         btn.classList.add('btn-accepted');
         btn.innerHTML = '<i class="fa-solid fa-comment-dots"></i> Message (Text Only)';
         btn.className = 'btn btn-primary btn-grow';
@@ -1639,7 +1488,7 @@ function setInterestBtnState(btn, pid) {
     }
     if (status === 'pending') {
         if (secTitle) secTitle.textContent = 'Interested?';
-        if (secDesc) secDesc.textContent = 'Send an interest request — if accepted, chat, family details & location unlock directly.';
+        if (secDesc) secDesc.textContent = 'Send an interest request — if accepted, safe 1-on-1 text chat unlocks directly.';
         btn.classList.add('btn-sent');
         btn.innerHTML = '<i class="fa-solid fa-clock"></i> Request sent';
         btn.className = 'btn btn-outline btn-grow';
@@ -1649,7 +1498,7 @@ function setInterestBtnState(btn, pid) {
     }
     if (status === 'declined') {
         if (secTitle) secTitle.textContent = 'Interested?';
-        if (secDesc) secDesc.textContent = 'Send an interest request — if accepted, chat, family details & location unlock directly.';
+        if (secDesc) secDesc.textContent = 'Send an interest request — if accepted, safe 1-on-1 text chat unlocks directly.';
         btn.innerHTML = '<i class="fa-solid fa-ban"></i> Request declined';
         btn.className = 'btn btn-outline btn-grow';
         btn.onclick = () => showToast('This request was declined.');
@@ -1659,7 +1508,7 @@ function setInterestBtnState(btn, pid) {
     if (status === 'disconnected') {
         if (discWrap) discWrap.style.display = 'none';
         if (secTitle) secTitle.textContent = 'Interested?';
-        if (secDesc) secDesc.textContent = 'Send an interest request — if accepted, chat, family details & location unlock directly.';
+        if (secDesc) secDesc.textContent = 'Send an interest request — if accepted, safe 1-on-1 text chat unlocks directly.';
         btn.innerHTML = '<i class="fa-solid fa-rotate-left"></i> Re-connect (ફરી રિક્વેસ્ટ મોકલો)';
         btn.className = 'btn btn-gold btn-grow';
         btn.disabled = false;
@@ -1746,291 +1595,31 @@ function isProfileDetailsUnlocked(p) {
 }
 window.isProfileDetailsUnlocked = isProfileDetailsUnlocked;
 
-function renderFamilyDetailsSection(p) {
-    if (!p) return '';
-    const isSelf = (typeof isSelfProfile === 'function') ? isSelfProfile(p) : false;
-    const unlocked = isProfileDetailsUnlocked(p);
-    const status = (typeof interestStatusFor === 'function')
-        ? interestStatusFor(p.id)
-        : (typeof getEffectiveInterestStatus === 'function' ? getEffectiveInterestStatus(p.id) : null);
-
-    const createdByRaw = String(p.profileCreatedBy || p.created_by || p.raw_data?.profileCreatedBy || p.raw_data?.created_by || '').trim().toLowerCase();
-    const isParentCreated = createdByRaw === 'parents' || createdByRaw === 'parent' || createdByRaw.includes('parent') || createdByRaw.includes('વાલી');
-    const createdByTag = isParentCreated 
-        ? `<span class="profile-creator-tag parents" style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;background:rgba(16,185,129,0.12);color:#059669;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-people-roof"></i> Managed by Parents (વાલી દ્વારા)</span>`
-        : `<span class="profile-creator-tag self" style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;background:rgba(123,44,191,0.1);color:var(--primary);display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-user-check"></i> Candidate Self (પોતે)</span>`;
-
-    const isGirl = typeof isGirlGender === 'function' ? isGirlGender(p.gender) : (p.gender === 'girls' || p.gender === 'Girl');
-    const personTerm = isGirl ? 'દીકરીને' : 'ઉમેદવારને';
-    const personSubject = isGirl ? 'દીકરી' : 'ઉમેદવાર';
-
-    // Resolve all possible field aliases (ensures no field is missed across all data schemas)
-    const fatherName = (p.father || p.father_name || p.fatherName || p.raw_data?.father || p.raw_data?.father_name || p.raw_data?.fatherName || '').trim();
-    const cleanFatherName = (fatherName && fatherName !== '—' && fatherName !== 'Father') ? fatherName : '';
-
-    const fatherOcc = (p.fatherOcc || p.father_occ || p.raw_data?.fatherOcc || p.raw_data?.father_occ || '').trim();
-    const cleanFatherOcc = (fatherOcc && fatherOcc !== '—') ? fatherOcc : '';
-
-    const motherName = (p.mother || p.mother_name || p.motherName || p.raw_data?.mother || p.raw_data?.mother_name || p.raw_data?.motherName || '').trim();
-    const cleanMotherName = (motherName && motherName !== '—' && motherName !== 'Mother') ? motherName : '';
-
-    const motherOcc = (p.motherOcc || p.mother_occ || p.raw_data?.motherOcc || p.raw_data?.mother_occ || '').trim();
-    const cleanMotherOcc = (motherOcc && motherOcc !== '—') ? motherOcc : '';
-
-    const sisterVal = (p.sister || p.raw_data?.sister || '').trim();
-    const cleanSister = (sisterVal && sisterVal !== '—' && sisterVal !== 'None') ? sisterVal : '';
-
-    const brotherVal = (p.brother || p.raw_data?.brother || '').trim();
-    const cleanBrother = (brotherVal && brotherVal !== '—' && brotherVal !== 'None') ? brotherVal : '';
-
-    const isFamExplicitlyOff = (
-        p.familyDetailsEnabled === false ||
-        p.family_details_enabled === false ||
-        p.raw_data?.familyDetailsEnabled === false ||
-        p.raw_data?.family_details_enabled === false
-    );
-
-    const isFamExplicitlyOn = !isFamExplicitlyOff && (
-        p.familyDetailsEnabled === true ||
-        p.family_details_enabled === true ||
-        p.raw_data?.familyDetailsEnabled === true ||
-        p.raw_data?.family_details_enabled === true
-    );
-
-    const hasAnyEnteredDetails = Boolean(
-        cleanFatherName || cleanFatherOcc || cleanMotherName || cleanMotherOcc || cleanSister || cleanBrother
-    );
-
-    // Family details exist only if NOT turned off AND (explicitly ON or entered details)
-    const hasFamilyDetails = !isFamExplicitlyOff && (isFamExplicitlyOn || hasAnyEnteredDetails);
-
-    if (unlocked || !hasFamilyDetails) {
-        if (!hasFamilyDetails) {
-            // Unlocked or no details: Profile has turned toggle OFF or hasn't filled family details yet
-            const noticeContent = isSelf ? `
-                <div style="display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:#166534;margin-bottom:6px;">
-                    <i class="fa-solid fa-user-shield" style="color:#16A34A;"></i>
-                    <span>Your Profile - Family details are OFF (પરિવારની વિગતો બંધ છે)</span>
-                </div>
-                <div style="font-size:12.5px;color:#15803D;line-height:1.55;">
-                    <b>તમે પરિવારની વિગતો બંધ રાખી છે અથવા ઉમેરેલ નથી. જો તમે પરિવારની વિગતો બતાવવા માંગતા હોવ, તો 'Edit Profile' માં જઈને "Add Family details" Toggle ON કરીને વિગતો સેવ કરી શકો છો.</b>
-                </div>
-                <div style="font-size:11.5px;color:#166534;margin-top:4px;line-height:1.45;">
-                    Family details are currently hidden on your profile. You can enable them anytime from Edit Profile.
-                </div>
-            ` : isParentCreated ? `
-                <div style="display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:#166534;margin-bottom:6px;">
-                    <i class="fa-solid fa-people-roof" style="color:#16A34A;"></i>
-                    <span>Managed by Parents (વાલી દ્વારા સંચાલિત)</span>
-                </div>
-                <div style="font-size:12.5px;color:#15803D;line-height:1.55;">
-                    <b>વાલી દ્વારા પરિવારની વિગતો પ્રોફાઇલમાં ઉમેરવામાં આવી નથી. ચેટિંગમાં પરસ્પર વાતચીત દ્વારા તમે વાલી/પરિવાર સાથે વિગતો જાણી શકો છો.</b>
-                </div>
-                <div style="font-size:11.5px;color:#166534;margin-top:4px;line-height:1.45;">
-                    Family details were not added in this profile. You can inquire directly in chat after connecting with the family.
-                </div>
-            ` : `
-                <div style="display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:#166534;margin-bottom:6px;">
-                    <i class="fa-solid fa-shield-heart" style="color:#16A34A;"></i>
-                    <span>Candidate Self Profile (ઉમેદવાર પોતે બનાવેલ પ્રોફાઇલ)</span>
-                </div>
-                <div style="font-size:12.5px;color:#15803D;line-height:1.55;">
-                    <b>ચેટિંગમાં પરસ્પર અનુકૂળતા લાગ્યા બાદ તમે ${personTerm} પરિવાર વિશે પૂછી શકો છો અથવા ${personSubject} તમને જણાવી શકે છે.</b>
-                </div>
-                <div style="font-size:11.5px;color:#166534;margin-top:4px;line-height:1.45;">
-                    Family details were not added in this profile. In chat, after mutual comfort, you can ask the candidate about family or candidate can share details with you.
-                </div>
-            `;
-
-            return `
-            <div id="profileFamilyDetailsWrap">
-                <div class="section-label" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
-                    <span><i class="fa-solid fa-people-roof" style="color:var(--primary);margin-right:6px;"></i> Family details (પરિવાર વિગત)</span>
-                    ${createdByTag}
-                </div>
-                <div style="background:#F0FDF4;border:1.5px solid #86EFAC;border-radius:14px;padding:14px 16px;margin:8px 0 20px 0;">
-                    ${noticeContent}
-                </div>
-            </div>`;
-        }
-
-        // Resolve unmasked father mobile if already in cache or memory
-        let phone = '';
-        if (p.rawFatherMobile && !p.rawFatherMobile.includes('•')) {
-            phone = p.rawFatherMobile;
-        } else if (p.fatherMobile && !p.fatherMobile.includes('•')) {
-            phone = p.fatherMobile;
-        } else if (p.father_mobile && !p.father_mobile.includes('•')) {
-            phone = p.father_mobile;
-        } else if (typeof window !== 'undefined' && window.AUTHORIZED_CONTACT_CACHE && window.AUTHORIZED_CONTACT_CACHE.has(Number(p.id))) {
-            const cached = window.AUTHORIZED_CONTACT_CACHE.get(Number(p.id));
-            const cPhone = (cached && cached.fatherMobile && !cached.fatherMobile.includes('•')) ? cached.fatherMobile : (cached?.ownMobile && !cached.ownMobile.includes('•') ? cached.ownMobile : '');
-            if (cPhone) phone = cPhone;
-        }
-
-        const cleanDigits = String(phone || '').replace(/\D/g, '');
-        const hasValidPhone = cleanDigits.length >= 10;
-        const hasAnyFatherMobile = Boolean((p.fatherMobile && p.fatherMobile.trim()) || (p.father_mobile && p.father_mobile.trim()) || p.rawFatherMobile || hasValidPhone);
-
-        let contactButtonsHtml = '';
-        if (!isSelf && (hasValidPhone || hasAnyFatherMobile)) {
-            contactButtonsHtml = `
-            <div class="contact-btn-row" style="display:flex;gap:10px;margin-top:14px;margin-bottom:18px;padding-top:12px;border-top:1px dashed #E5E7EB;">
-                <button class="contact-btn wa" style="flex:1;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:12px;cursor:pointer;" onclick="quickWhatsApp('${escapeHtml(phone)}','${escapeHtml(p.name)}',${p.id})">
-                    <i class="fa-brands fa-whatsapp" style="font-size:18px;"></i> <span>WhatsApp Father</span>
-                </button>
-                <button class="contact-btn call" style="flex:1;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:12px;cursor:pointer;" onclick="quickCall('${escapeHtml(phone)}',${p.id})">
-                    <i class="fa-solid fa-phone" style="font-size:16px;"></i> <span>Call Father</span>
-                </button>
-            </div>`;
-        }
-
-        return `
-        <div id="profileFamilyDetailsWrap">
-            <div class="section-label" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
-                <span><i class="fa-solid fa-people-roof" style="color:var(--primary);margin-right:6px;"></i> Family details (પરિવાર વિગત)</span>
-                <div style="display:flex;align-items:center;gap:6px;">
-                    ${createdByTag}
-                    ${isSelf 
-                        ? `<span class="privacy-unlocked-badge" style="background:#EEF2FF;color:#4F46E5;border-color:#C7D2FE;"><i class="fa-solid fa-user-check"></i> Your Profile</span>` 
-                        : `<span class="privacy-unlocked-badge"><i class="fa-solid fa-circle-check"></i> Unlocked</span>`
-                    }
-                </div>
-            </div>
-            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-user-tie"></i> Father (પિતા)</div><div class="dval">${escapeHtml(cleanFatherName || '—')}</div></div>
-            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-briefcase"></i> Occupation (વ્યવસાય)</div><div class="dval">${escapeHtml(cleanFatherOcc || '—')}</div></div>
-            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-person-dress"></i> Mother (માતા)</div><div class="dval">${escapeHtml(cleanMotherName || '—')}</div></div>
-            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-briefcase"></i> Occupation (વ્યવસાય)</div><div class="dval">${escapeHtml(cleanMotherOcc || '—')}</div></div>
-            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-person"></i> Sister (બહેન)</div><div class="dval">${escapeHtml(cleanSister || '—')}</div></div>
-            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-person"></i> Brother (ભાઈ)</div><div class="dval">${escapeHtml(cleanBrother || '—')}</div></div>
-            ${contactButtonsHtml}
-        </div>`;
-    }
-
-    // LOCKED STATE
-    let actionBtnHtml = '';
-    const isViewerBoy = state.currentUser && (typeof isBoyGender === 'function' ? isBoyGender(state.currentUser.gender) : (state.currentUser.gender === 'Boy' || state.currentUser.gender === 'boy'));
-    const passStatus = (typeof checkBoyPassStatus === 'function' && state.currentUser) ? checkBoyPassStatus(state.currentUser) : { active: false };
-    const isViewerUnpaidBoy = isViewerBoy && (!passStatus.active);
-    const isExpired = passStatus.reason === 'expired' || (state.currentUser && state.currentUser.paymentStatus === 'Expired');
-
-    if (status === 'accepted' && isViewerUnpaidBoy) {
-        actionBtnHtml = `<button class="btn btn-gold btn-sm" style="padding:7px 16px;font-size:12px;border-radius:20px;box-shadow:0 3px 10px rgba(245,158,11,0.25);" onclick="openPaymentCheckout('contact')"><i class="fa-solid fa-lock"></i> ${isExpired ? 'Renew Pass to Unlock (₹૧૯૯)' : 'Unlock Details (₹૧૯૯ પાસ)'}</button>`;
-    } else if (status === 'pending') {
-        actionBtnHtml = `<div style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:#F3F4F6;border:1px solid #D1D5DB;border-radius:20px;font-size:11.5px;font-weight:700;color:#4B5563;"><i class="fa-solid fa-clock" style="color:#D97706;"></i> Request Sent (Waiting for acceptance)</div>`;
-    } else if (status === 'declined') {
-        actionBtnHtml = `<div style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:#FEF2F2;border:1px solid #FECACA;border-radius:20px;font-size:11.5px;font-weight:700;color:#DC2626;"><i class="fa-solid fa-ban"></i> Request Declined</div>`;
-    } else {
-        actionBtnHtml = `<button class="btn btn-gold btn-sm" style="padding:7px 16px;font-size:12px;border-radius:20px;box-shadow:0 3px 10px rgba(245,158,11,0.25);" onclick="sendInterest(${p.id})"><i class="fa-solid fa-heart-circle-check"></i> Send Interest to Unlock</button>`;
-    }
-
-    return `
-    <div id="profileFamilyDetailsWrap">
-        <div class="section-label" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
-            <div style="display:flex;align-items:center;gap:6px;">
-                <i class="fa-solid fa-lock" style="color:var(--accent-deep);font-size:13px;"></i>
-                <span>Family details (Protected / ગુપ્ત)</span>
-            </div>
-            ${createdByTag}
-        </div>
-        <div class="privacy-protected-card">
-            <div class="privacy-blur-content" aria-hidden="true">
-                <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-user-tie"></i> Father</div><div class="dval">••••••••••••</div></div>
-                <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-briefcase"></i> Occupation</div><div class="dval">••••••••</div></div>
-                <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-person-dress"></i> Mother</div><div class="dval">••••••••••••</div></div>
-                <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-briefcase"></i> Occupation</div><div class="dval">••••••••</div></div>
-                <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-person"></i> Sister</div><div class="dval">••</div></div>
-                <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-person"></i> Brother</div><div class="dval">••</div></div>
-            </div>
-            <div class="privacy-lock-overlay">
-                <div class="privacy-lock-icon gold"><i class="fa-solid fa-shield-halved"></i></div>
-                <div class="privacy-lock-title">Family Details Protected</div>
-                <div style="font-size:12px;font-weight:700;color:#B45309;margin-bottom:4px;line-height:1.4;">
-                    સુરક્ષા ખાતર પરિવારની વિગતો ગુપ્ત છે
-                </div>
-                <div class="privacy-lock-desc" style="line-height:1.45;">
-                    રિકવેસ્ટ સ્વીકારાયા બાદ વિગતો અનલોક થશે અને ચેટિંગમાં પરસ્પર અનુકૂળતા લાગ્યા બાદ તમે દીકરીને પરિવાર વિશે પૂછી શકો છો અથવા દીકરી તમને જણાવી શકે છે.<br>
-                    <span style="font-size:11px;opacity:0.85;">Details unlock once <b>${escapeHtml(p.name || 'member')}</b> accepts your Interest Request.</span>
-                </div>
-                ${actionBtnHtml}
-            </div>
-        </div>
-    </div>`;
-}
-window.renderFamilyDetailsSection = renderFamilyDetailsSection;
-
 function renderLocationSection(p) {
     if (!p) return '';
     const isSelf = (typeof isSelfProfile === 'function') ? isSelfProfile(p) : false;
-    const unlocked = isProfileDetailsUnlocked(p);
-    const status = (typeof interestStatusFor === 'function')
-        ? interestStatusFor(p.id)
-        : (typeof getEffectiveInterestStatus === 'function' ? getEffectiveInterestStatus(p.id) : null);
-
-    if (unlocked) {
-        return `
-        <div id="profileLocationWrap">
-            <div class="section-label" style="display:flex;align-items:center;justify-content:space-between;">
-                <span><i class="fa-solid fa-map-location-dot" style="color:var(--primary);margin-right:6px;"></i> Location</span>
-                ${isSelf ? `<span class="privacy-unlocked-badge" style="background:#EEF2FF;color:#4F46E5;border-color:#C7D2FE;"><i class="fa-solid fa-user-check"></i> Your Profile</span>` : ''}
-            </div>
-            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-location-dot"></i> Village / City</div><div class="dval">${escapeHtml(p.village || p.city || '—')}</div></div>
-            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-map"></i> Taluka</div><div class="dval">${escapeHtml(p.taluka || '—')}</div></div>
-            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-map-location-dot"></i> District</div><div class="dval">${escapeHtml(p.district || '—')}</div></div>
-            <div class="detail-row" style="align-items:flex-start;"><div class="dlabel"><i class="fa-solid fa-house"></i> Full address</div><div class="dval" style="text-align:right;max-width:60%;">${escapeHtml(p.fullAddress || p.address || `${p.village || p.city || ''}, Taluka ${p.taluka || ''}, Dist. ${p.district || ''}`)}</div></div>
-        </div>`;
-    }
-
-    // LOCKED STATE
-    let actionBtnHtml = '';
-    const isViewerBoy = state.currentUser && (typeof isBoyGender === 'function' ? isBoyGender(state.currentUser.gender) : (state.currentUser.gender === 'Boy' || state.currentUser.gender === 'boy'));
-    const passStatus = (typeof checkBoyPassStatus === 'function' && state.currentUser) ? checkBoyPassStatus(state.currentUser) : { active: false };
-    const isViewerUnpaidBoy = isViewerBoy && (!passStatus.active);
-    const isExpired = passStatus.reason === 'expired' || (state.currentUser && state.currentUser.paymentStatus === 'Expired');
-
-    if (status === 'accepted' && isViewerUnpaidBoy) {
-        actionBtnHtml = `<button class="btn btn-gold btn-sm" style="padding:7px 16px;font-size:12px;border-radius:20px;box-shadow:0 3px 10px rgba(245,158,11,0.25);" onclick="openPaymentCheckout('contact')"><i class="fa-solid fa-lock"></i> ${isExpired ? 'Renew Pass to Unlock (₹૧૯૯)' : 'Unlock Details (₹૧૯૯ પાસ)'}</button>`;
-    } else if (status === 'pending') {
-        actionBtnHtml = `<div style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:#F3F4F6;border:1px solid #D1D5DB;border-radius:20px;font-size:11.5px;font-weight:700;color:#4B5563;"><i class="fa-solid fa-clock" style="color:#D97706;"></i> Request Sent (Waiting for acceptance)</div>`;
-    } else if (status === 'declined') {
-        actionBtnHtml = `<div style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:#FEF2F2;border:1px solid #FECACA;border-radius:20px;font-size:11.5px;font-weight:700;color:#DC2626;"><i class="fa-solid fa-ban"></i> Request Declined</div>`;
-    } else {
-        actionBtnHtml = `<button class="btn btn-gold btn-sm" style="padding:7px 16px;font-size:12px;border-radius:20px;box-shadow:0 3px 10px rgba(245,158,11,0.25);" onclick="sendInterest(${p.id})"><i class="fa-solid fa-heart-circle-check"></i> Send Interest to Unlock</button>`;
-    }
-
-    const broadRegion = p.district ? `${escapeHtml(p.district)}, Gujarat` : 'Gujarat';
 
     return `
     <div id="profileLocationWrap">
-        <div class="section-label" style="display:flex;align-items:center;gap:6px;">
-            <i class="fa-solid fa-lock" style="color:var(--accent-deep);font-size:13px;"></i>
-            <span>Location (Protected)</span>
+        <div class="section-label" style="display:flex;align-items:center;justify-content:space-between;">
+            <span><i class="fa-solid fa-map-location-dot" style="color:var(--primary);margin-right:6px;"></i> Address (સરનામું)</span>
+            ${isSelf ? `<span class="privacy-unlocked-badge" style="background:#EEF2FF;color:#4F46E5;border-color:#C7D2FE;"><i class="fa-solid fa-user-check"></i> Your Profile</span>` : ''}
         </div>
-        <div class="privacy-protected-card">
-            <div class="privacy-blur-content" aria-hidden="true">
-                <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-location-dot"></i> Village / City</div><div class="dval">••••••••</div></div>
-                <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-map"></i> Taluka</div><div class="dval">••••••••</div></div>
-                <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-map-location-dot"></i> District</div><div class="dval">${broadRegion}</div></div>
-                <div class="detail-row" style="align-items:flex-start;"><div class="dlabel"><i class="fa-solid fa-house"></i> Full address</div><div class="dval">••••••••••••••••••••••••</div></div>
+        <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-location-dot"></i> Village / City (ગામ / શહેર)</div><div class="dval">${escapeHtml(p.village || p.city || '—')}</div></div>
+        ${p.taluka ? `<div class="detail-row"><div class="dlabel"><i class="fa-solid fa-map"></i> Taluka (તાલુકો)</div><div class="dval">${escapeHtml(p.taluka)}</div></div>` : ''}
+        <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-map-location-dot"></i> District (જિલ્લો)</div><div class="dval">${escapeHtml(p.district || '—')}</div></div>
+        <div style="background:#F0FDF4;border:1.5px solid #86EFAC;border-radius:14px;padding:12px 14px;margin:14px 0 8px 0;">
+            <div style="font-size:12.5px;font-weight:800;color:#166534;display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+                <i class="fa-solid fa-shield-heart" style="color:#16A34A;"></i> 100% Privacy Protection (સંપૂર્ણ સુરક્ષા)
             </div>
-            <div class="privacy-lock-overlay">
-                <div class="privacy-lock-icon indigo"><i class="fa-solid fa-location-crosshairs"></i></div>
-                <div class="privacy-lock-title">Exact Location Protected</div>
-                <div style="font-size:11.5px;font-weight:700;color:#4F46E5;margin-bottom:3px;">સુરક્ષા ખાતર સરનામું ગુપ્ત રાખેલ છે</div>
-                <div class="privacy-lock-desc">Area: <b>${broadRegion}</b>. Exact village, taluka and address unlock automatically upon accepted Interest Request.</div>
-                ${actionBtnHtml}
+            <div style="font-size:12px;color:#15803D;line-height:1.5;">
+                સભ્યોની સુરક્ષા ખાતર મોબાઇલ નંબર, ઘરનું પૂરું સરનામું, શિક્ષણ, વ્યવસાય, આવક અને પરિવારની વિગતો અહીં રાખવામાં આવી નથી. રિક્વેસ્ટ સ્વીકારાયા બાદ તમે સુરક્ષિત ચેટમાં એકબીજાને પૂછી શકો છો.<br>
+                <span style="font-size:11px;opacity:0.9;">For member safety, phone numbers, full address, education, job &amp; family details are kept private — ask politely in safe chat once your interest is accepted.</span>
             </div>
         </div>
     </div>`;
 }
 window.renderLocationSection = renderLocationSection;
-
-function renderFatherContactSection(p) {
-    // Action buttons are integrated directly inside Family details (renderFamilyDetailsSection)
-    // Hidden container preserved to avoid breaking legacy DOM references
-    return `<div id="profileFatherContactWrap" style="display:none;"></div>`;
-}
-window.renderFatherContactSection = renderFatherContactSection;
 
 function openProfile(id) {
     if (!state.currentUser || !state.currentUser.email) {
@@ -2053,9 +1642,6 @@ function openProfile(id) {
         return;
     }
 
-    // Strict Gender Isolation Rule:
-    // A boy can NEVER open/view another boy's profile!
-    // A girl can NEVER open/view another girl's profile!
     const isProfileGirl = typeof isGirlGender === 'function' ? isGirlGender(p.gender) : (p.gender === 'girls' || p.gender === 'Girl');
     const isProfileBoy = typeof isBoyGender === 'function' ? isBoyGender(p.gender) : (p.gender === 'boys' || p.gender === 'Boy');
 
@@ -2084,46 +1670,10 @@ function openProfile(id) {
     const mainImg = photos[0] || p.img || p.photo || fallbackImg;
     const hasMultiple = photos.length > 1;
 
-    // Fast-path: Apply cached authorized contact immediately before building HTML
-    if (typeof window !== 'undefined' && window.AUTHORIZED_CONTACT_CACHE && window.AUTHORIZED_CONTACT_CACHE.has(Number(p.id))) {
-        const contact = window.AUTHORIZED_CONTACT_CACHE.get(Number(p.id));
-        if (contact && contact.authorized) {
-            if (typeof contact.familyDetailsEnabled !== 'undefined') {
-                p.familyDetailsEnabled = contact.familyDetailsEnabled;
-                p.family_details_enabled = contact.familyDetailsEnabled;
-            }
-            if (contact.father !== undefined) p.father = contact.father;
-            if (contact.father_name !== undefined) p.father_name = contact.father_name;
-            if (contact.fatherOcc !== undefined) p.fatherOcc = contact.fatherOcc;
-            if (contact.father_occ !== undefined) p.father_occ = contact.father_occ;
-            if (contact.mother !== undefined) p.mother = contact.mother;
-            if (contact.mother_name !== undefined) p.mother_name = contact.mother_name;
-            if (contact.motherOcc !== undefined) p.motherOcc = contact.motherOcc;
-            if (contact.mother_occ !== undefined) p.mother_occ = contact.mother_occ;
-            if (contact.sister !== undefined) p.sister = contact.sister;
-            if (contact.brother !== undefined) p.brother = contact.brother;
-            const realPhone = (contact.fatherMobile && !contact.fatherMobile.includes('•'))
-                ? contact.fatherMobile
-                : (contact.ownMobile && !contact.ownMobile.includes('•') ? contact.ownMobile : '');
-            if (realPhone) {
-                p.fatherMobile = realPhone;
-                p.father_mobile = realPhone;
-                p.rawFatherMobile = realPhone;
-            }
-            if (contact.ownMobile && !contact.ownMobile.includes('•')) p.ownMobile = contact.ownMobile;
-            if (contact.email && !contact.email.includes('•')) p.email = contact.email;
-            if (contact.fullAddress) p.fullAddress = contact.fullAddress;
-        }
-    }
-
     const el = document.getElementById('profileContent');
     if (!el) return;
 
-    const unlocked = isProfileDetailsUnlocked(p);
-    const heroLocHtml = unlocked
-        ? `<i class="fa-solid fa-location-dot"></i> ${escapeHtml(p.village || p.city || '')}${p.district ? ', ' + escapeHtml(p.district) : ''}`
-        : `<i class="fa-solid fa-location-dot"></i> ${escapeHtml(p.district ? p.district + ', Gujarat' : 'Gujarat')} <span style="font-size:10.5px;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,0.25);margin-left:4px;letter-spacing:0.02em;"><i class="fa-solid fa-shield-halved"></i> Protected</span>`;
-
+    const heroLocHtml = `<i class="fa-solid fa-location-dot"></i> ${escapeHtml(p.village || p.city || '')}${p.district ? ', ' + escapeHtml(p.district) : ''}`;
     const heroImg = (typeof getHeroImageUrl === 'function') ? getHeroImageUrl(mainImg) : mainImg;
 
     el.innerHTML = `
@@ -2144,53 +1694,14 @@ function openProfile(id) {
             </div>
         </div>
         <div class="screen-pad no-tab">
-            <div class="section-label" style="margin-top:6px;">Personal details</div>
-            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-cake-candles"></i> Age</div><div class="dval">${p.age} Years</div></div>
-            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-ruler-vertical"></i> Height</div><div class="dval">${escapeHtml(p.height || '—')}</div></div>
-            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-weight-scale"></i> Weight</div><div class="dval">${escapeHtml(p.weight || '—')}</div></div>
-            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-ring"></i> Marital status</div><div class="dval">${escapeHtml(p.marital || 'Unmarried')}</div></div>
-            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-person"></i> Physical status</div><div class="dval">${escapeHtml(p.physical || 'Normal')}</div></div>
-            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-briefcase"></i> Occupation</div><div class="dval">${escapeHtml(p.occ || p.occupation || 'Professional')}</div></div>
-            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-graduation-cap"></i> Education</div><div class="dval">${escapeHtml(p.education || 'Graduate')}</div></div>
-            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-sack-dollar"></i> Monthly income</div><div class="dval">${escapeHtml(p.income || 'Confidential')}</div></div>
-            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-users"></i> Community</div><div class="dval">${escapeHtml(p.community || p.caste || '')}</div></div>
-            ${(function() {
-                let list = [];
-                if (Array.isArray(p.hobbies)) {
-                    list = p.hobbies.map(h => String(h || '').trim()).filter(h => h.length > 0 && h.toLowerCase() !== 'none' && h !== '—');
-                } else if (typeof p.hobbies === 'string' && p.hobbies.trim()) {
-                    const trimmed = p.hobbies.trim();
-                    if (trimmed.toLowerCase() !== 'none' && trimmed !== '—') {
-                        list = trimmed.split(',').map(s => s.trim()).filter(Boolean);
-                    }
-                }
-                if (!list || list.length === 0) {
-                    return `
-                    <div class="detail-row" style="flex-direction:column;align-items:flex-start;gap:6px;padding:10px 0;">
-                        <div class="dlabel"><i class="fa-solid fa-icons" style="color:var(--primary);"></i> Hobbies</div>
-                        <div style="font-size:13px;color:var(--text-muted);font-style:italic;margin-top:2px;">No hobbies listed</div>
-                    </div>`;
-                }
-                const chipsHtml = typeof renderHobbiesHtml === 'function' ? renderHobbiesHtml(list) : list.map(h => `<span class="chip">${escapeHtml(h)}</span>`).join('');
-                if (!chipsHtml) {
-                    return `
-                    <div class="detail-row" style="flex-direction:column;align-items:flex-start;gap:6px;padding:10px 0;">
-                        <div class="dlabel"><i class="fa-solid fa-icons" style="color:var(--primary);"></i> Hobbies</div>
-                        <div style="font-size:13px;color:var(--text-muted);font-style:italic;margin-top:2px;">No hobbies listed</div>
-                    </div>`;
-                }
-                return `
-                <div class="detail-row" style="flex-direction:column;align-items:flex-start;gap:8px;padding:12px 0;">
-                    <div class="dlabel"><i class="fa-solid fa-icons" style="color:var(--primary);"></i> Hobbies</div>
-                    <div class="chip-row" style="margin-top:2px;">${chipsHtml}</div>
-                </div>`;
-            })()}
-
-            ${renderFamilyDetailsSection(p)}
+            <div class="section-label" style="margin-top:6px;">Personal details (વ્યક્તિગત વિગતો)</div>
+            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-users"></i> Community (જ્ઞાતિ)</div><div class="dval">${escapeHtml(p.community || p.caste || '—')}</div></div>
+            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-cake-candles"></i> Age (ઉંમર)</div><div class="dval">${p.age} Years</div></div>
+            ${p.dob ? `<div class="detail-row"><div class="dlabel"><i class="fa-solid fa-calendar-days"></i> Date of Birth (જન્મ તારીખ)</div><div class="dval">${escapeHtml(p.dob)}</div></div>` : ''}
+            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-person"></i> Physical status (શારીરિક સ્થિતિ)</div><div class="dval">${escapeHtml(p.physical || 'Normal')}</div></div>
+            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-ring"></i> Marital status (વૈવાહિક સ્થિતિ)</div><div class="dval">${escapeHtml(p.marital || 'Unmarried')}</div></div>
 
             ${renderLocationSection(p)}
-
-            ${renderFatherContactSection(p)}
 
             ${isSelf ? `
                 <div class="section-label">Your Profile</div>
@@ -2198,7 +1709,7 @@ function openProfile(id) {
                 <button class="btn btn-primary" onclick="go('scr-editprofile')"><i class="fa-solid fa-user-pen"></i> Edit My Profile</button>
             ` : `
                 <div class="section-label" id="profileActionsSectionTitle">Interested?</div>
-                <p class="p-muted" id="profileActionsSectionDesc" style="margin-top:-8px;margin-bottom:12px;">Send an interest request — if accepted, chat, family details &amp; location unlock directly.</p>
+                <p class="p-muted" id="profileActionsSectionDesc" style="margin-top:-8px;margin-bottom:12px;">Send an interest request — if accepted, safe 1-on-1 text chat unlocks directly.</p>
                 <button class="btn btn-gold" id="fullInterestBtn" data-pid="${p.id}"><i class="fa-solid fa-heart-circle-check"></i> I'm interested</button>
                 <div id="profileDisconnectActionWrap" style="display:${((typeof interestStatusFor === 'function' ? interestStatusFor(p.id) : null) === 'accepted') ? 'block' : 'none'};">
                     <button class="btn btn-outline" type="button" style="width:100%;margin-top:10px;border-color:rgba(239,68,68,0.3);color:var(--error,#ef4444);font-size:13px;font-weight:700;" onclick="promptDisconnectConnection(${p.id})">
@@ -2214,60 +1725,6 @@ function openProfile(id) {
     if (!isSelf) {
         const interestBtn = document.getElementById('fullInterestBtn');
         setInterestBtnState(interestBtn, p.id);
-    }
-
-    // Authorized On-Demand Contact Reveal:
-    // Only fetch real unmasked contact if Interest is ACCEPTED, or viewer is self/admin!
-    if (unlocked && typeof supabaseFetchAuthorizedContact === 'function') {
-        supabaseFetchAuthorizedContact(p.id).then(contact => {
-            if (contact) {
-                if (typeof window !== 'undefined' && window.AUTHORIZED_CONTACT_CACHE) {
-                    window.AUTHORIZED_CONTACT_CACHE.set(Number(p.id), contact);
-                }
-                if (typeof contact.familyDetailsEnabled !== 'undefined') {
-                    p.familyDetailsEnabled = contact.familyDetailsEnabled;
-                    p.family_details_enabled = contact.familyDetailsEnabled;
-                }
-                if (contact.father !== undefined) p.father = contact.father;
-                if (contact.father_name !== undefined) p.father_name = contact.father_name;
-                if (contact.fatherOcc !== undefined) p.fatherOcc = contact.fatherOcc;
-                if (contact.father_occ !== undefined) p.father_occ = contact.father_occ;
-                if (contact.mother !== undefined) p.mother = contact.mother;
-                if (contact.mother_name !== undefined) p.mother_name = contact.mother_name;
-                if (contact.motherOcc !== undefined) p.motherOcc = contact.motherOcc;
-                if (contact.mother_occ !== undefined) p.mother_occ = contact.mother_occ;
-                if (contact.sister !== undefined) p.sister = contact.sister;
-                if (contact.brother !== undefined) p.brother = contact.brother;
-
-                const realPhone = (contact.fatherMobile && !contact.fatherMobile.includes('•'))
-                    ? contact.fatherMobile
-                    : (contact.ownMobile && !contact.ownMobile.includes('•') ? contact.ownMobile : '');
-                if (realPhone) {
-                    p.fatherMobile = realPhone;
-                    p.father_mobile = realPhone;
-                    p.rawFatherMobile = realPhone;
-                } else if (contact.familyDetailsEnabled === false) {
-                    p.fatherMobile = '';
-                    p.father_mobile = '';
-                    p.rawFatherMobile = '';
-                }
-                if (contact.ownMobile && !contact.ownMobile.includes('•')) p.ownMobile = contact.ownMobile;
-                if (contact.email && !contact.email.includes('•')) p.email = contact.email;
-                if (contact.fullAddress) {
-                    p.fullAddress = contact.fullAddress;
-                    const addrEl = document.querySelector('#profileLocationWrap .detail-row [style*="max-width:60%"]');
-                    if (addrEl) addrEl.textContent = contact.fullAddress;
-                }
-                const famWrap = document.getElementById('profileFamilyDetailsWrap');
-                if (famWrap && typeof renderFamilyDetailsSection === 'function') {
-                    famWrap.outerHTML = renderFamilyDetailsSection(p);
-                }
-                const wrap = document.getElementById('profileFatherContactWrap');
-                if (wrap && typeof renderFatherContactSection === 'function') {
-                    wrap.outerHTML = renderFatherContactSection(p);
-                }
-            }
-        }).catch(err => console.warn('[Security Guard] Authorized contact note:', err));
     }
 }
 
@@ -2570,7 +2027,6 @@ if (typeof setInterestBtnState !== 'undefined') window.setInterestBtnState = set
 if (typeof sendInterest !== 'undefined') window.sendInterest = sendInterest;
 
 if (typeof isProfileDetailsUnlocked !== 'undefined') window.isProfileDetailsUnlocked = isProfileDetailsUnlocked;
-if (typeof renderFamilyDetailsSection !== 'undefined') window.renderFamilyDetailsSection = renderFamilyDetailsSection;
 if (typeof renderLocationSection !== 'undefined') window.renderLocationSection = renderLocationSection;
 
 function refreshProfileContactState(profileId) {
@@ -2578,91 +2034,22 @@ function refreshProfileContactState(profileId) {
     if (state.activeProfileId && Number(state.activeProfileId) === pid) {
         const p = (typeof findProfile === 'function') ? findProfile(pid) : null;
         if (p) {
-            const unlocked = (typeof isProfileDetailsUnlocked === 'function') ? isProfileDetailsUnlocked(p) : false;
-
-            // 1. Refresh Family details
-            const famWrap = document.getElementById('profileFamilyDetailsWrap');
-            if (famWrap && typeof renderFamilyDetailsSection === 'function') {
-                famWrap.outerHTML = renderFamilyDetailsSection(p);
-            }
-            // 2. Refresh Location
             const locWrap = document.getElementById('profileLocationWrap');
             if (locWrap && typeof renderLocationSection === 'function') {
                 locWrap.outerHTML = renderLocationSection(p);
             }
-            // 3. Refresh Hero Location text
             const heroLoc = document.getElementById('profileHeroLoc');
             if (heroLoc) {
-                if (unlocked) {
-                    heroLoc.innerHTML = `<i class="fa-solid fa-location-dot"></i> ${escapeHtml(p.village || p.city || '')}${p.district ? ', ' + escapeHtml(p.district) : ''}`;
-                } else {
-                    heroLoc.innerHTML = `<i class="fa-solid fa-location-dot"></i> ${escapeHtml(p.district ? p.district + ', Gujarat' : 'Gujarat')} <span style="font-size:10.5px;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,0.25);margin-left:4px;letter-spacing:0.02em;"><i class="fa-solid fa-shield-halved"></i> Protected</span>`;
-                }
+                heroLoc.innerHTML = `<i class="fa-solid fa-location-dot"></i> ${escapeHtml(p.village || p.city || '')}${p.district ? ', ' + escapeHtml(p.district) : ''}`;
             }
-            // 4. Refresh Father contact
-            const wrap = document.getElementById('profileFatherContactWrap');
-            if (wrap && typeof renderFatherContactSection === 'function') {
-                wrap.outerHTML = renderFatherContactSection(p);
-            }
-            // 5. Refresh Disconnect button visibility (ONLY visible if mutual connection is currently accepted)
             const isConnAccepted = (typeof interestStatusFor === 'function') ? (interestStatusFor(p.id) === 'accepted') : false;
             const discWrap = document.getElementById('profileDisconnectActionWrap');
             if (discWrap) {
                 discWrap.style.display = isConnAccepted ? 'block' : 'none';
             }
-            // 6. Refresh Main Full Interest Button
             const fullBtn = document.getElementById('fullInterestBtn');
             if (fullBtn && typeof setInterestBtnState === 'function') {
                 setInterestBtnState(fullBtn, p.id);
-            }
-            if (unlocked && typeof supabaseFetchAuthorizedContact === 'function') {
-                supabaseFetchAuthorizedContact(p.id).then(contact => {
-                    if (contact) {
-                        if (typeof window !== 'undefined' && window.AUTHORIZED_CONTACT_CACHE) {
-                            window.AUTHORIZED_CONTACT_CACHE.set(Number(p.id), contact);
-                        }
-                        if (typeof contact.familyDetailsEnabled !== 'undefined') {
-                            p.familyDetailsEnabled = contact.familyDetailsEnabled;
-                            p.family_details_enabled = contact.familyDetailsEnabled;
-                        }
-                        if (contact.father !== undefined) p.father = contact.father;
-                        if (contact.father_name !== undefined) p.father_name = contact.father_name;
-                        if (contact.fatherOcc !== undefined) p.fatherOcc = contact.fatherOcc;
-                        if (contact.father_occ !== undefined) p.father_occ = contact.father_occ;
-                        if (contact.mother !== undefined) p.mother = contact.mother;
-                        if (contact.mother_name !== undefined) p.mother_name = contact.mother_name;
-                        if (contact.motherOcc !== undefined) p.motherOcc = contact.motherOcc;
-                        if (contact.mother_occ !== undefined) p.mother_occ = contact.mother_occ;
-                        if (contact.sister !== undefined) p.sister = contact.sister;
-                        if (contact.brother !== undefined) p.brother = contact.brother;
-
-                        const realPhone = (contact.fatherMobile && !contact.fatherMobile.includes('•'))
-                            ? contact.fatherMobile
-                            : (contact.ownMobile && !contact.ownMobile.includes('•') ? contact.ownMobile : '');
-                        if (realPhone) {
-                            p.fatherMobile = realPhone;
-                            p.father_mobile = realPhone;
-                            p.rawFatherMobile = realPhone;
-                        } else if (contact.familyDetailsEnabled === false) {
-                            p.fatherMobile = '';
-                            p.father_mobile = '';
-                            p.rawFatherMobile = '';
-                        }
-                        if (contact.fullAddress) {
-                            p.fullAddress = contact.fullAddress;
-                            const addrEl = document.querySelector('#profileLocationWrap .detail-row [style*="max-width:60%"]');
-                            if (addrEl) addrEl.textContent = contact.fullAddress;
-                        }
-                        const updatedFamWrap = document.getElementById('profileFamilyDetailsWrap');
-                        if (updatedFamWrap && typeof renderFamilyDetailsSection === 'function') {
-                            updatedFamWrap.outerHTML = renderFamilyDetailsSection(p);
-                        }
-                        const updatedWrap = document.getElementById('profileFatherContactWrap');
-                        if (updatedWrap && typeof renderFatherContactSection === 'function') {
-                            updatedWrap.outerHTML = renderFatherContactSection(p);
-                        }
-                    }
-                }).catch(() => {});
             }
         }
     }

@@ -116,7 +116,6 @@ function initApp() {
     }
     try { renderHowItWorks(); } catch (e) { console.warn('[Init] renderHowItWorks note:', e); }
     try { renderFaqs(); } catch (e) { console.warn('[Init] renderFaqs note:', e); }
-    try { initHobbies(); } catch (e) { console.warn('[Init] initHobbies note:', e); }
     try { updateInboxBadge(); } catch (e) { console.warn('[Init] updateInboxBadge note:', e); }
     try { updateHeaderUserDisplay(); } catch (e) { console.warn('[Init] updateHeaderUserDisplay note:', e); }
     if (typeof syncUserNotificationsFromData === 'function') {

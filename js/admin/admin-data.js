@@ -9,24 +9,22 @@
 
         // Help data - editable
         let FAQS = [
-            ['How do I register?', 'Members create an account, verify their phone/email by OTP, select community, and complete personal, family, and address details.'],
+            ['How do I register?', 'Sign in with Google in 1 click, select your community (Step 1), upload up to 3 photos, fill basic details & Village/District (Step 2) — your profile goes live!'],
             ['Is membership free for girls?', 'Yes! 100% Lifetime Free access is guaranteed for all community girls.'],
-            ['How much is the membership pass for boys?', 'Boys get 30 Days Full Access for just ₹199, giving direct contact to verified community brides\' families.'],
-            ['How do members contact each other?', 'A member can direct Call or WhatsApp the girl\'s father using the verified contact buttons, or send an in-app interest request to unlock chat.'],
-            ['Is a member\'s phone number public?', 'No. A member\'s own mobile number is kept strictly private for Admin review only. Only the father\'s contact number is shown on the public profile.'],
+            ['How much is the membership pass for boys?', 'Boys get 30 Days Full Access for just ₹199 to send interests and chat safely inside the app with accepted matches.'],
+            ['How do members contact each other?', 'Once a mutual interest request is accepted, both members unlock safe in-app text chat where they can respectfully exchange additional details as desired.'],
+            ['Are phone numbers or personal details collected?', 'No. For member safety and privacy, mobile numbers, full addresses, education, income, and family details are not collected on profiles.'],
             ['How do multi-photo profiles work?', 'Members can upload up to 3 high-resolution photos. Admin and verified members can view all photos in the photo gallery carousel.'],
         ];
 
         const DEFAULT_GUIDE_STEPS = [
             { title: '1-Click Google Sign In', desc: 'Fast, secure & 100% password-free login with your official Google account.' },
-            { title: 'Select community', desc: 'Choose your specific caste & community from 250+ verified Hindu Gujarati Samaj.' },
-            { title: 'Personal & family biodata', desc: 'Add education, occupation, income, hobbies, and respectful family background.' },
-            { title: 'Upload verified photos', desc: 'Upload up to 3 high-resolution photos (1 main verified photo + 2 gallery slots).' },
-            { title: 'Native location & address', desc: 'Specify your native village, taluka, and district for localized matchmaking.' },
-            { title: 'Membership & Instant UPI Pass', desc: 'Community girls: 100% Lifetime Free · Boys: ₹199 for 30 Days Pass via Instant UPI QR Scan / UPI Apps (GPay, PhonePe, Paytm).' },
+            { title: 'Select community (Step 1)', desc: 'Choose your specific caste & community from verified All-India Hindu Samaj listings.' },
+            { title: 'Photos & basic details (Step 2)', desc: 'Upload up to 3 photos, enter Gender, Full Name, DOB, Physical Status, Marital Status & Village/District.' },
+            { title: 'Membership & ₹199 Boys Pass', desc: 'Community girls: 100% Lifetime Free · Boys: ₹199 for 30 Days Pass via UPI QR / WhatsApp Verification.' },
             { title: 'Explore verified profiles', desc: 'Browse genuine eligible brides and grooms from your community.' },
             { title: 'Send interest (3 daily limit)', desc: 'Send up to 3 interest requests per day to maintain genuine, spam-free connections.' },
-            { title: 'Direct family connect', desc: 'Once interest is accepted, unlock direct Father\'s Phone Call, WhatsApp, and in-app chat.' }
+            { title: 'Safe in-app chat', desc: 'Once interest is accepted, talk safely inside in-app chat and ask other personal or family details respectfully.' }
         ];
 
         let GUIDE_STEPS = JSON.parse(JSON.stringify(DEFAULT_GUIDE_STEPS));
@@ -2459,11 +2457,11 @@ function loadAdminData() {
 
         // In-memory defaults as initial fallback before Supabase fetch completes
         FAQS = [
-            ['How do I register?', 'Members create an account, verify their phone/email by OTP, select community, and complete personal, family, and address details.'],
+            ['How do I register?', 'Sign in with Google in 1 click, select your community (Step 1), upload up to 3 photos, fill basic details & Village/District (Step 2) — your profile goes live!'],
             ['Is membership free for girls?', 'Yes! 100% Lifetime Free access is guaranteed for all community girls.'],
-            ['How much is the membership pass for boys?', 'Boys get 30 Days Full Access for just ₹199, giving direct contact to verified community brides\' families.'],
-            ['How do members contact each other?', 'A member can direct Call or WhatsApp the girl\'s father using the verified contact buttons, or send an in-app interest request to unlock chat.'],
-            ['Is a member\'s phone number public?', 'No. A member\'s own mobile number is kept strictly private for Admin review only. Only the father\'s contact number is shown on the public profile.'],
+            ['How much is the membership pass for boys?', 'Boys get 30 Days Full Access for just ₹199 to send interests and chat safely inside the app with accepted matches.'],
+            ['How do members contact each other?', 'Once a mutual interest request is accepted, both members unlock safe in-app text chat where they can respectfully exchange additional details as desired.'],
+            ['Are phone numbers or personal details collected?', 'No. For member safety and privacy, mobile numbers, full addresses, education, income, and family details are not collected on profiles.'],
             ['How do multi-photo profiles work?', 'Members can upload up to 3 high-resolution photos. Admin and verified members can view all photos in the photo gallery carousel.']
         ];
         GUIDE_STEPS = JSON.parse(JSON.stringify(DEFAULT_GUIDE_STEPS));
