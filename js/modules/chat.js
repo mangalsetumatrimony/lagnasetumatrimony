@@ -3353,7 +3353,10 @@ function handleIncomingRealtimeMessage(dbMsg) {
                         if (peerEmail && !peerEmail.includes('•')) {
                             pQuery = pQuery.ilike('email', peerEmail);
                         } else if (canonicalPeerId) {
-                            pQuery = pQuery.or(`id.eq.${canonicalPeerId},user_id.eq.${canonicalPeerId}`);
+                            const cidStr = String(canonicalPeerId).trim();
+                            pQuery = /^\d+$/.test(cidStr)
+                                ? pQuery.or(`id.eq.${cidStr},user_id.eq.${cidStr}`)
+                                : pQuery.eq('user_id', cidStr);
                         }
                         const { data: dbProfs } = await pQuery.limit(1);
                         if (Array.isArray(dbProfs) && dbProfs.length > 0) {

@@ -1057,7 +1057,8 @@
         function renderUserInterestsMini(userId) {
             const wrap = document.getElementById('userInterestsWrap');
             if (!wrap) return;
-            const related = INTERESTS.filter(i => i.fromUserId === userId || i.toUserId === userId);
+            const uidStr = String(userId);
+            const related = INTERESTS.filter(i => String(i.fromUserId) === uidStr || String(i.toUserId) === uidStr);
             if (related.length === 0) {
                 wrap.innerHTML = `<p class="p-muted" style="font-size:12.5px;">No interest requests sent or received yet.</p>`;
                 return;

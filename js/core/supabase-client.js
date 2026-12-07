@@ -2774,12 +2774,11 @@ async function supabaseFetchAllUserMessages(userId, userEmail) {
 
         let query = client.from('messages').select('*');
         const orParts = [];
-        if (!isNaN(numId) && numId > 0) {
+        const isPureDigits = /^\d+$/.test(strId);
+        if (isPureDigits && !isNaN(numId) && numId > 0) {
             orParts.push(`sender_id.eq.${numId}`, `receiver_id.eq.${numId}`);
-        } else if (strId) {
-            orParts.push(`sender_id.eq.${strId}`, `receiver_id.eq.${strId}`);
         }
-        if (myProfId && myProfId !== numId) {
+        if (myProfId && !isNaN(myProfId) && myProfId > 0 && myProfId !== numId) {
             orParts.push(`sender_id.eq.${myProfId}`, `receiver_id.eq.${myProfId}`);
         }
         if (normEmail) {
@@ -3486,23 +3485,21 @@ function supabaseSubscribeToUserChat(userId, userEmail, handlers = {}) {
     try {
         const curUser = (typeof state !== 'undefined') ? state.currentUser : null;
         const allMyIds = new Set();
-        if (userId) {
-            const c0 = Number(String(userId).replace(/\D/g, ''));
-            if (c0) allMyIds.add(c0);
-        }
+        const addMyIdVariants = (val) => {
+            if (!val) return;
+            const rawStr = String(val).trim();
+            if (rawStr) allMyIds.add(rawStr);
+            const digitsOnly = rawStr.replace(/\D/g, '');
+            if (digitsOnly) {
+                const n = Number(digitsOnly);
+                if (!isNaN(n) && n > 0) allMyIds.add(n);
+            }
+        };
+        addMyIdVariants(userId);
         if (curUser) {
-            if (curUser.id) {
-                const c1 = Number(String(curUser.id).replace(/\D/g, ''));
-                if (c1) allMyIds.add(c1);
-            }
-            if (curUser.userId) {
-                const c2 = Number(String(curUser.userId).replace(/\D/g, ''));
-                if (c2) allMyIds.add(c2);
-            }
-            if (curUser.profileId) {
-                const c3 = Number(String(curUser.profileId).replace(/\D/g, ''));
-                if (c3) allMyIds.add(c3);
-            }
+            addMyIdVariants(curUser.id);
+            addMyIdVariants(curUser.userId);
+            addMyIdVariants(curUser.profileId);
         }
         const allMyEmails = new Set();
         if (userEmail) allMyEmails.add(String(userEmail).trim().toLowerCase());

@@ -379,15 +379,30 @@ function sendPaymentScreenshotWhatsApp() {
     const msg = `નમસ્તે મંગલસેતુ એડમિન, મેં ₹૧૯૯ પાસ માટે UPI પેમેન્ટ કર્યું છે.\n\nમારી વિગત:\n• નામ: ${name}\n• આઈડી: ${userId}\n• ઇમેઇલ: ${email}\n\nકૃપા કરીને આ સ્ક્રીનશોટ ચકાસીને મારો ૩૦ દિવસનો પાસ એપ્રુવ કરો.`;
     const url = `https://wa.me/919726362863?text=${encodeURIComponent(msg)}`;
 
-    // If user is currently unpaid / expired, mark status as pending_approval
+    // If user is currently unpaid / expired, mark status as pending_approval & sync live to Supabase
     if (state.currentUser && state.currentUser.paymentStatus !== 'Active' && state.currentUser.paymentStatus !== 'paid') {
         state.currentUser.paymentStatus = 'pending_approval';
         state.currentUser.payment_status = 'pending_approval';
+        if (typeof window !== 'undefined' && Array.isArray(window.PROFILES)) {
+            const pIdx = window.PROFILES.findIndex(p => p && (
+                (state.currentUser.id && String(p.id) === String(state.currentUser.id)) ||
+                (state.currentUser.email && p.email && p.email.toLowerCase() === state.currentUser.email.toLowerCase())
+            ));
+            if (pIdx !== -1) {
+                window.PROFILES[pIdx].paymentStatus = 'pending_approval';
+                window.PROFILES[pIdx].payment_status = 'pending_approval';
+                if (typeof saveCommunityProfiles === 'function') saveCommunityProfiles();
+            }
+        }
         if (typeof saveSessionState === 'function') saveSessionState();
         if (typeof updateMembershipScreen === 'function') updateMembershipScreen();
         if (typeof updateHomeStats === 'function') updateHomeStats();
-        if (typeof supabaseUpdateProfile === 'function' && state.currentUser.id) {
-            supabaseUpdateProfile(state.currentUser.id, { payment_status: 'pending_approval' }).catch(() => {});
+        if (typeof updateHeaderUserDisplay === 'function') updateHeaderUserDisplay();
+        if (typeof supabaseUpdateProfileStatus === 'function' && (state.currentUser.profileId || state.currentUser.id)) {
+            supabaseUpdateProfileStatus(state.currentUser.profileId || state.currentUser.id, {
+                paymentStatus: 'pending_approval',
+                email: state.currentUser.email
+            }).catch(() => {});
         }
     }
 
@@ -707,7 +722,6 @@ function processSuccessfulPayment(txnId, upiMethod) {
                 name: state.currentUser.name || (myExistingProf && myExistingProf.name) || '',
                 gender: state.currentUser.gender || (myExistingProf && myExistingProf.gender) || 'boys',
                 community: state.currentUser.caste || (myExistingProf && myExistingProf.community) || '',
-                mobile: state.currentUser.mobile || (myExistingProf && myExistingProf.mobile) || '',
                 img: state.currentUser.img || state.currentUser.photo || (myExistingProf && (myExistingProf.img || myExistingProf.photo)) || '',
                 paymentStatus: 'paid',
                 payment_status: 'paid',
@@ -1756,7 +1770,9 @@ function toggleFullFav(id) {
         syncFavoritesToDatabase();
     }
 }
-function openContact() { openModal('modalContact'); }
+function openContact() {
+    if (typeof go === 'function') go('scr-help');
+}
 
 /* ============================================================ REPORT ============================================================ */
 function pickReport(el) {
@@ -1939,12 +1955,14 @@ async function confirmDeleteAccount() {
 }
 window.confirmDeleteAccount = confirmDeleteAccount;
 
-function openPaymentHistoryModal() {
+async function openPaymentHistoryModal() {
     const listEl = document.getElementById('paymentHistoryList');
     if (!listEl) return;
     listEl.innerHTML = '';
 
-    const isGirl = state.currentUser && (state.currentUser.gender === 'Girl' || state.currentUser.gender === 'girl');
+    const isGirl = state.currentUser && (typeof isGirlGender === 'function'
+        ? isGirlGender(state.currentUser.gender)
+        : (state.currentUser.gender === 'Girl' || state.currentUser.gender === 'girl' || state.currentUser.gender === 'girls'));
 
     if (isGirl) {
         listEl.innerHTML = `
@@ -1956,59 +1974,105 @@ function openPaymentHistoryModal() {
                 </p>
             </div>
         `;
-    } else {
-        const userEmail = state.currentUser?.email?.toLowerCase().trim();
-        const userId = state.currentUser?.id;
-        let payments = [];
+        if (typeof openModal === 'function') openModal('modalPaymentHistory');
+        return;
+    }
+
+    listEl.innerHTML = `
+        <div style="padding:20px;text-align:center;color:var(--text-muted);font-size:13px;">
+            <i class="fa-solid fa-circle-notch fa-spin" style="color:var(--primary);margin-right:6px;"></i> Loading transactions from server...
+        </div>
+    `;
+    if (typeof openModal === 'function') openModal('modalPaymentHistory');
+
+    const userEmail = (state.currentUser?.email || '').toLowerCase().trim();
+    const candidateIds = new Set(
+        [state.currentUser?.id, state.currentUser?.userId, state.currentUser?.profileId]
+            .filter(Boolean)
+            .map(v => String(v).trim())
+    );
+    const userName = (state.currentUser?.name || '').trim().toLowerCase();
+
+    let payments = [];
+    const client = (typeof getSupabaseClient === 'function') ? getSupabaseClient() : null;
+    if (client) {
         try {
-            const allPayments = JSON.parse(localStorage.getItem('LS_ADMIN_PAYMENTS') || '[]');
-            payments = allPayments.filter(p => 
-                (userId && p.userId === userId) ||
-                (userEmail && p.userEmail && p.userEmail.toLowerCase().trim() === userEmail) ||
-                (state.currentUser?.name && p.userName && p.userName.toLowerCase() === state.currentUser.name.toLowerCase())
-            );
-        } catch(e) {}
+            const orParts = [];
+            candidateIds.forEach(id => orParts.push(`user_id.eq.${id}`));
+            if (userEmail) orParts.push(`user_id.eq.${userEmail}`);
+            if (userName && userName !== 'member') orParts.push(`user_name.ilike.${state.currentUser.name.trim()}`);
 
-        if (payments.length === 0) {
-            const passCheck = (typeof checkBoyPassStatus === 'function' && state.currentUser) 
-                ? checkBoyPassStatus(state.currentUser) 
-                : { active: false };
-
-            listEl.innerHTML = `
-                <div style="background:var(--surface-sunken,#f9fafb);border:1px dashed var(--border,#e5e7eb);border-radius:12px;padding:20px 16px;text-align:center;">
-                    <i class="fa-solid fa-receipt" style="font-size:28px;color:var(--text-faint,#9ca3af);margin-bottom:8px;"></i>
-                    <div style="font-weight:700;font-size:14px;color:var(--text,#333);margin-bottom:4px;">No Transactions Yet</div>
-                    <p style="font-size:12px;color:var(--text-muted,#666);margin:0;line-height:1.5;">
-                        ${passCheck.active ? 'Your pass is currently active.' : 'Pay ₹199 via UPI to activate your 30-Day Full Access Pass.'}
-                    </p>
-                </div>
-            `;
-        } else {
-            payments.forEach(p => {
-                const item = document.createElement('div');
-                item.style.cssText = 'background:var(--surface,#fff);border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:12px 14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 1px 3px rgba(0,0,0,0.04);';
-                item.innerHTML = `
-                    <div style="display:flex;align-items:center;gap:12px;">
-                        <div style="width:36px;height:36px;border-radius:10px;background:rgba(16,185,129,0.12);color:var(--success,#059669);display:flex;align-items:center;justify-content:center;font-size:16px;">
-                            <i class="fa-solid fa-bolt"></i>
-                        </div>
-                        <div>
-                            <div style="font-weight:700;font-size:13.5px;color:var(--text,#111);">${escapeHtml(p.plan || 'Boys 30 Days Pass')}</div>
-                            <div style="font-size:11px;color:var(--text-muted,#777);margin-top:2px;">${escapeHtml(p.date || '')} ${escapeHtml(p.time || '')} · <span style="color:var(--primary);">${escapeHtml(p.method || 'UPI')}</span></div>
-                            <div style="font-size:10.5px;color:var(--text-faint,#999);margin-top:1px;">ID: ${escapeHtml(p.id || '')}</div>
-                        </div>
-                    </div>
-                    <div style="text-align:right;">
-                        <div style="font-weight:800;font-size:15px;color:var(--text,#111);">₹${p.amount || 199}</div>
-                        <span style="font-size:10.5px;font-weight:700;color:#059669;background:#ECFDF5;padding:2px 7px;border-radius:6px;display:inline-block;margin-top:2px;">PAID</span>
-                    </div>
-                `;
-                listEl.appendChild(item);
-            });
+            let query = client.from('payments').select('*').order('created_at', { ascending: false }).limit(20);
+            if (orParts.length > 0) {
+                query = query.or(orParts.join(','));
+            }
+            const { data, error } = await query;
+            if (!error && Array.isArray(data)) {
+                payments = data.filter(p => {
+                    const pUid = String(p.user_id || '').trim();
+                    const pName = String(p.user_name || '').trim().toLowerCase();
+                    return (pUid && (candidateIds.has(pUid) || (userEmail && pUid.toLowerCase() === userEmail))) ||
+                           (userName && userName !== 'member' && pName === userName);
+                }).map(p => ({
+                    id: p.id,
+                    plan: p.plan || 'Boys 30 Days Pass (₹199)',
+                    amount: Number(p.amount) || 199,
+                    method: p.method || 'UPI',
+                    status: p.status || 'success',
+                    date: p.date || (p.created_at ? new Date(p.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : ''),
+                    time: p.time || ''
+                }));
+            }
+        } catch (err) {
+            console.warn('[PaymentHistory] Supabase fetch error:', err);
         }
     }
 
-    if (typeof openModal === 'function') openModal('modalPaymentHistory');
+    listEl.innerHTML = '';
+    if (payments.length === 0) {
+        const passCheck = (typeof checkBoyPassStatus === 'function' && state.currentUser)
+            ? checkBoyPassStatus(state.currentUser)
+            : { active: false };
+        const isPending = state.currentUser?.paymentStatus === 'pending_approval' || state.currentUser?.payment_status === 'pending_approval';
+
+        listEl.innerHTML = `
+            <div style="background:var(--surface-sunken,#f9fafb);border:1px dashed var(--border,#e5e7eb);border-radius:12px;padding:20px 16px;text-align:center;">
+                <i class="fa-solid fa-receipt" style="font-size:28px;color:var(--text-faint,#9ca3af);margin-bottom:8px;"></i>
+                <div style="font-weight:700;font-size:14px;color:var(--text,#333);margin-bottom:4px;">No Transactions Yet</div>
+                <p style="font-size:12px;color:var(--text-muted,#666);margin:0;line-height:1.5;">
+                    ${passCheck.active ? 'Your 30-Day Pass is currently active.' : (isPending ? 'Your payment screenshot is pending admin approval.' : 'Pay ₹199 via UPI to activate your 30-Day Full Access Pass.')}
+                </p>
+            </div>
+        `;
+    } else {
+        payments.forEach(p => {
+            const st = String(p.status || 'success').toLowerCase();
+            const isRej = st === 'rejected';
+            const badgeBg = isRej ? '#FEE2E2' : '#ECFDF5';
+            const badgeClr = isRej ? '#DC2626' : '#059669';
+            const badgeTxt = isRej ? 'REJECTED' : 'PAID';
+
+            const item = document.createElement('div');
+            item.style.cssText = 'background:var(--surface,#fff);border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:12px 14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 1px 3px rgba(0,0,0,0.04);';
+            item.innerHTML = `
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <div style="width:36px;height:36px;border-radius:10px;background:${badgeBg};color:${badgeClr};display:flex;align-items:center;justify-content:center;font-size:16px;">
+                        <i class="fa-solid ${isRej ? 'fa-circle-xmark' : 'fa-bolt'}"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight:700;font-size:13.5px;color:var(--text,#111);">${escapeHtml(p.plan)}</div>
+                        <div style="font-size:11px;color:var(--text-muted,#777);margin-top:2px;">${escapeHtml(p.date)} ${escapeHtml(p.time)} · <span style="color:var(--primary);">${escapeHtml(p.method)}</span></div>
+                        <div style="font-size:10.5px;color:var(--text-faint,#999);margin-top:1px;">ID: ${escapeHtml(String(p.id || ''))}</div>
+                    </div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-weight:800;font-size:15px;color:var(--text,#111);">₹${p.amount}</div>
+                    <span style="font-size:10.5px;font-weight:700;color:${badgeClr};background:${badgeBg};padding:2px 7px;border-radius:6px;display:inline-block;margin-top:2px;">${badgeTxt}</span>
+                </div>
+            `;
+            listEl.appendChild(item);
+        });
+    }
 }
 
 // Global Window Exports

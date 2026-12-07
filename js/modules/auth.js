@@ -545,17 +545,13 @@ function checkBoyPassStatus(user) {
         ? window.PROFILES.find(p => p && ((curId && (String(p.id) === curId || String(p.userId) === curId)) || (p.email && p.email.toLowerCase() === userEmail)))
         : null;
 
-    // Check if user is active/paid in currentUser, in authProf, or in LS_ADMIN_PAYMENTS
+    // Check if user is active/paid in currentUser or live authProf
     const isUserActive = (user.paymentStatus === 'Active' || user.paymentStatus === 'paid' || user.payment_status === 'paid');
     const isServerPaid = authProf && (authProf.paymentStatus === 'paid' || authProf.payment_status === 'paid' || authProf.paymentStatus === 'Active');
-
-    let isLocalAdminPaid = false;
-    try {
-        const lsPays = JSON.parse(localStorage.getItem('LS_ADMIN_PAYMENTS') || '[]');
-        if (Array.isArray(lsPays) && lsPays.some(p => p && p.status === 'success' && ((userEmail && p.userEmail && p.userEmail.toLowerCase() === userEmail) || (curId && p.userId == curId)))) {
-            isLocalAdminPaid = true;
-        }
-    } catch (_) {}
+    const isPendingApproval = (
+        user.paymentStatus === 'pending_approval' || user.payment_status === 'pending_approval' ||
+        (authProf && (authProf.paymentStatus === 'pending_approval' || authProf.payment_status === 'pending_approval'))
+    );
 
     // Compute or retrieve expiry date
     let expDate = user.planExpiry || (authProf && (authProf.planExpiry || authProf.plan_expiry));
@@ -571,8 +567,6 @@ function checkBoyPassStatus(user) {
 
     // Anti-DevTools Hacker Protection:
     // If client claims paymentStatus === 'Active', but server profile is unpaid AND paymentToken signature is invalid, reject tampering!
-    // NOTE: isLocalAdminPaid alone is NOT sufficient proof — LS_ADMIN_PAYMENTS is writable by users.
-    // A claim is only valid if: server confirms (isServerPaid) OR crypto token is valid (isCryptoValid).
     if (isUserActive && !isServerPaid && !isCryptoValid) {
         console.warn('[Security Guard] Tampering detected: unverified client payment claim without server signature or valid crypto token.');
         user.paymentStatus = 'unpaid';
@@ -580,9 +574,14 @@ function checkBoyPassStatus(user) {
         return { active: false, reason: 'tampered', daysLeft: 0 };
     }
 
-    // isPaid: must have server or crypto proof (LS_ADMIN_PAYMENTS only used as supplemental, not sole proof)
-    const isPaid = isServerPaid || isCryptoValid || (isLocalAdminPaid && isCryptoValid);
+    // isPaid: must have server or crypto proof
+    const isPaid = isServerPaid || isCryptoValid;
     if (!isPaid) {
+        if (isPendingApproval) {
+            user.paymentStatus = 'pending_approval';
+            user.payment_status = 'pending_approval';
+            return { active: false, reason: 'pending_approval' };
+        }
         user.paymentStatus = 'unpaid';
         return { active: false, reason: 'unpaid' };
     }

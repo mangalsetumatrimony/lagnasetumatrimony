@@ -2595,7 +2595,7 @@ async function syncAdminDataFromSupabase() {
                 if (Array.isArray(remoteFaqs) && remoteFaqs.length > 0) {
                     FAQS = remoteFaqs;
                     window.FAQS = FAQS;
-                    if (typeof renderHelp === 'function' && document.getElementById('faqAdminList')) renderHelp();
+                    if (typeof renderHelp === 'function' && document.getElementById('helpContent')) renderHelp();
                 }
                 if (Array.isArray(remoteGuide) && remoteGuide.length > 0) {
                     GUIDE_STEPS = remoteGuide.map(s => {
@@ -2607,7 +2607,7 @@ async function syncAdminDataFromSupabase() {
                         return step;
                     });
                     window.GUIDE_STEPS = GUIDE_STEPS;
-                    if (typeof renderHelp === 'function' && document.getElementById('guideAdminList')) renderHelp();
+                    if (typeof renderHelp === 'function' && document.getElementById('helpContent')) renderHelp();
                 }
                 if (Array.isArray(remoteCastes) && remoteCastes.length > 0) {
                     const seenC = new Set();
@@ -2621,14 +2621,13 @@ async function syncAdminDataFromSupabase() {
                     };
                     const otherEntry = DEFAULT_COMMUNITIES.find(c => c.isOther || String(c.name).toLowerCase().startsWith('other ('));
                     if (otherEntry) pushC(otherEntry);
-                    remoteCastes.filter(c => c && c.custom).forEach(pushC);
-                    DEFAULT_COMMUNITIES.forEach(pushC);
                     remoteCastes.forEach(pushC);
                     CASTES_DATA = mergedC;
                     window.CASTES_DATA = CASTES_DATA;
                     if (typeof renderCastes === 'function' && document.getElementById('casteAdminList')) renderCastes();
                 }
                 if (remoteContact && typeof remoteContact === 'object') {
+                    window.REMOTE_CONTACT = remoteContact;
                     try { localStorage.setItem(LS_CONTACT_KEY, JSON.stringify(remoteContact)); } catch(e) {}
                 }
             } catch (cfgErr) {
@@ -2909,7 +2908,8 @@ function setupAdminRealtime() {
                             txt: `New Profile Report: ${parsedReason}`,
                             sub: 'Review this report in Reported profiles',
                             time: 'Just now',
-                            unread: true
+                            unread: true,
+                            type: 'report'
                         });
                         if (typeof renderNotifs === 'function') renderNotifs();
                         if (typeof showToast === 'function') showToast(`New member report received: ${parsedReason}`);
@@ -2931,17 +2931,19 @@ function setupAdminRealtime() {
                 if (key === 'faqs' && Array.isArray(value)) {
                     FAQS = value;
                     window.FAQS = FAQS;
-                    if (typeof renderHelp === 'function' && document.getElementById('faqAdminList')) renderHelp();
+                    if (typeof renderHelp === 'function' && document.getElementById('helpContent')) renderHelp();
                 } else if (key === 'guide_steps' && Array.isArray(value)) {
                     GUIDE_STEPS = value.map(s => typeof s === 'string' ? { title: s, desc: '' } : s);
                     window.GUIDE_STEPS = GUIDE_STEPS;
-                    if (typeof renderHelp === 'function' && document.getElementById('guideAdminList')) renderHelp();
+                    if (typeof renderHelp === 'function' && document.getElementById('helpContent')) renderHelp();
                 } else if (key === 'castes' && Array.isArray(value)) {
                     CASTES_DATA = value;
                     window.CASTES_DATA = CASTES_DATA;
                     if (typeof renderCastes === 'function' && document.getElementById('casteAdminList')) renderCastes();
                 } else if (key === 'contact_details' && value) {
+                    window.REMOTE_CONTACT = value;
                     try { localStorage.setItem(LS_CONTACT_KEY, JSON.stringify(value)); } catch(e) {}
+                    if (typeof renderHelp === 'function' && document.getElementById('helpContent')) renderHelp();
                 }
             });
         }

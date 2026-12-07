@@ -302,7 +302,9 @@ BEGIN
     IF to_regclass('public.reports') IS NOT NULL THEN
         DELETE FROM public.reports 
         WHERE (norm_email <> '' AND (LOWER(TRIM(reporter_email)) = norm_email OR LOWER(TRIM(target_user_email)) = norm_email))
-           OR (norm_id <> '' AND (reporter_id = norm_id OR target_user_id = norm_id));
+           OR (norm_id <> '' AND (reporter_id = norm_id OR target_user_id = norm_id))
+           OR (num_id IS NOT NULL AND (reporter_id = num_id::text OR target_user_id = num_id::text))
+           OR (found_auth_uid IS NOT NULL AND (reporter_id = found_auth_uid::text OR target_user_id = found_auth_uid::text));
         GET DIAGNOSTICS del_reports_count = ROW_COUNT;
     END IF;
 
@@ -317,7 +319,7 @@ BEGIN
     -- Delete users
     DELETE FROM public.users 
     WHERE (norm_email <> '' AND LOWER(TRIM(email)) = norm_email)
-       OR (num_id IS NOT NULL AND id = num_id)
+       OR (num_id IS NOT NULL AND id::text = num_id::text)
        OR (norm_id <> '' AND id::text = norm_id)
        OR (found_auth_uid IS NOT NULL AND id::text = found_auth_uid::text);
     GET DIAGNOSTICS del_users_count = ROW_COUNT;

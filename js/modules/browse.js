@@ -272,7 +272,10 @@ async function populateEditProfile() {
         try {
             const myEmail = state.currentUser.email.trim().toLowerCase();
             const myId = state.currentUser.id || state.currentUser.profileId;
-            const uidFilter = myId ? `,id.eq.${myId},user_id.eq.${myId}` : '';
+            const myIdStr = myId ? String(myId).trim() : '';
+            const uidFilter = myIdStr
+                ? (/^\d+$/.test(myIdStr) ? `,id.eq.${myIdStr},user_id.eq.${myIdStr}` : `,user_id.eq.${myIdStr}`)
+                : '';
             const { data: dbRows, error: dbErr } = await client
                 .from('profiles')
                 .select('*')

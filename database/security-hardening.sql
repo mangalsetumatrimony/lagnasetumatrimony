@@ -44,8 +44,10 @@ DROP POLICY IF EXISTS "Messages can be deleted by everyone" ON public.messages;
 DROP POLICY IF EXISTS "Reports can be deleted by everyone" ON public.reports;
 DROP POLICY IF EXISTS "App settings can be updated by everyone" ON public.app_settings;
 
--- 5. Ensure community_profiles view exists with masked contacts
-CREATE OR REPLACE VIEW public.community_profiles AS
+-- 5. Ensure community_profiles view exists with kept privacy-first fields & masked email
+DROP VIEW IF EXISTS public.community_profiles CASCADE;
+
+CREATE OR REPLACE VIEW public.community_profiles WITH (security_invoker = true) AS
 SELECT 
     id,
     user_id,
@@ -53,27 +55,12 @@ SELECT
     name,
     age,
     dob,
-    height,
-    weight,
-    education,
-    occupation,
-    occ,
-    income,
     marital,
     physical,
     community,
-    hobbies,
-    father,
-    father_occ,
-    father_whatsapp,
-    mother,
-    mother_occ,
-    sister,
-    brother,
     village,
     taluka,
     district,
-    full_address,
     img,
     avatar_url,
     photos,
@@ -84,17 +71,7 @@ SELECT
     featured,
     created_at,
     updated_at,
-    -- Database-level contact masking: Prevents scraping of raw phone numbers & emails
-    CASE 
-        WHEN father_mobile IS NOT NULL AND length(trim(father_mobile)) >= 7 
-        THEN substring(trim(father_mobile), 1, 3) || '•••••' || substring(trim(father_mobile), length(trim(father_mobile)) - 1)
-        ELSE '••••••'
-    END AS father_mobile,
-    CASE 
-        WHEN own_mobile IS NOT NULL AND length(trim(own_mobile)) >= 7 
-        THEN substring(trim(own_mobile), 1, 3) || '•••••' || substring(trim(own_mobile), length(trim(own_mobile)) - 1)
-        ELSE '••••••'
-    END AS own_mobile,
+    -- Database-level email masking: Prevents scraping of raw emails
     CASE 
         WHEN email IS NOT NULL AND position('@' in email) > 2
         THEN substring(email, 1, 2) || '•••••' || substring(email from position('@' in email))
@@ -109,8 +86,9 @@ WHERE visible = true
 -- 6. Grant SELECT on community_profiles to public
 GRANT SELECT ON public.community_profiles TO anon, authenticated, service_role;
 
--- 7. Ensure get_authorized_contact RPC is available for unlocking contacts when interest accepted
-GRANT EXECUTE ON FUNCTION public.get_authorized_contact(BIGINT, TEXT) TO anon, authenticated, service_role;
+-- 7. Remove legacy get_authorized_contact RPC (phone & full address are no longer collected)
+DROP FUNCTION IF EXISTS public.get_authorized_contact(BIGINT, TEXT);
+DROP FUNCTION IF EXISTS public.get_authorized_contact;
 
 -- 8. Enable controlled account deletion RPC (Protected by client gatekeeper)
 GRANT EXECUTE ON FUNCTION public.delete_user_account_completely(TEXT, TEXT) TO anon, authenticated, service_role;

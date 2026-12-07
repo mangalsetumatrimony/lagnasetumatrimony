@@ -67,59 +67,6 @@ window.escapeHtml = escapeHtmlAdmin;
             }
         }
 
-        function getAdminUnmaskedPhone(u, type = 'own') {
-            if (!u) return '—';
-            const isValidPhone = (str) => {
-                if (!str || typeof str !== 'string') return false;
-                if (str.includes('•') || str.includes('*') || str.includes('—')) return false;
-                const digits = str.replace(/\D/g, '');
-                return digits.length >= 10;
-            };
-            if (type === 'own') {
-                const candidates = [
-                    u.rawOwnMobile, u.own_mobile, u.ownMobile,
-                    u.raw_data?.own_mobile, u.raw_data?.ownMobile, u.raw_data?.rawOwnMobile,
-                    u.mobile, u.raw_data?.mobile
-                ];
-                for (const c of candidates) {
-                    if (isValidPhone(c)) return String(c);
-                }
-            } else {
-                const candidates = [
-                    u.rawFatherMobile, u.father_mobile, u.fatherMobile,
-                    u.raw_data?.father_mobile, u.raw_data?.fatherMobile, u.raw_data?.rawFatherMobile,
-                    u.mobile, u.raw_data?.mobile
-                ];
-                for (const c of candidates) {
-                    if (isValidPhone(c)) return String(c);
-                }
-            }
-            // Fallback: check all candidates for any valid 10-digit phone
-            const allCandidates = [
-                u.rawOwnMobile, u.own_mobile, u.ownMobile,
-                u.rawFatherMobile, u.father_mobile, u.fatherMobile,
-                u.mobile, u.raw_data?.mobile
-            ];
-            for (const c of allCandidates) {
-                if (isValidPhone(c)) return String(c);
-            }
-
-            // Secondary fallback: lookup by ID or unmasked email in PROFILES / USERS
-            const uid = String(u.id || '');
-            const uEmail = (u.rawEmail || u.email || '').trim().toLowerCase();
-            const pool = (Array.isArray(window.PROFILES) ? window.PROFILES : []).concat(Array.isArray(window.USERS) ? window.USERS : []);
-            for (const other of pool) {
-                if (!other || other === u) continue;
-                if ((uid && String(other.id) === uid) || (uEmail && !uEmail.includes('•') && (other.rawEmail || other.email || '').trim().toLowerCase() === uEmail)) {
-                    const c = type === 'own' ? (other.rawOwnMobile || other.ownMobile || other.mobile) : (other.rawFatherMobile || other.fatherMobile);
-                    if (isValidPhone(c)) return String(c);
-                    if (isValidPhone(other.mobile)) return String(other.mobile);
-                }
-            }
-            return '—';
-        }
-        window.getAdminUnmaskedPhone = getAdminUnmaskedPhone;
-
         function isUserPaidInAdmin(u) {
             if (!u) return false;
             const checkGirl = typeof isGirlGender === 'function' ? isGirlGender : g => (g === 'girls' || g === 'Girl' || g === 'girl');
@@ -769,12 +716,6 @@ window.escapeHtml = escapeHtmlAdmin;
             }
         }
 
-        function escapeHtmlAdmin(str) {
-            const div = document.createElement('div');
-            div.textContent = str;
-            return div.innerHTML;
-        }
-
         /* ============================================================ PAYMENTS ============================================================ */
         function setPayTab(t) {
             state.payTab = t;
@@ -784,7 +725,7 @@ window.escapeHtml = escapeHtmlAdmin;
 
         function renderPayments() {
             buildTabbar('tabbarPay', 'pay');
-            const revenue = PAYMENTS.filter(p => p.status === 'success').reduce((s, p) => s + p.amount, 0);
+            const revenue = PAYMENTS.filter(p => p.status === 'success' || p.status === 'paid').reduce((s, p) => s + (Number(p.amount) || 0), 0);
             document.getElementById('payTotalRevenue').textContent = '₹' + revenue;
             document.getElementById('payTotalTxns').textContent = PAYMENTS.length;
             document.getElementById('payFailedCount').textContent = PAYMENTS.filter(p => p.status === 'failed').length;
@@ -1175,7 +1116,7 @@ window.escapeHtml = escapeHtmlAdmin;
             const expiryEl = document.getElementById('approvePassExpiryDate');
             const idEl = document.getElementById('approvePassUserId');
 
-            const emailStr = u.rawEmail || u.email || u.community || u.caste || '—';
+            const emailStr = u.rawEmail || u.email || '—';
             const photo = u.img || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop';
 
             const today = new Date();
@@ -1692,9 +1633,10 @@ window.escapeHtml = escapeHtmlAdmin;
             } else {
                 let contact = { whatsapp: '+91 97263 62863', phone: '+91 97263 62863', email: 'mangalsetu.in@gmail.com' };
                 try {
+                    const liveContact = (window.REMOTE_CONTACT && typeof window.REMOTE_CONTACT === 'object') ? window.REMOTE_CONTACT : null;
                     const stored = localStorage.getItem(LS_CONTACT_KEY);
-                    if (stored) {
-                        const parsed = JSON.parse(stored);
+                    const parsed = liveContact || (stored ? JSON.parse(stored) : null);
+                    if (parsed) {
                         if (parsed.whatsapp && !parsed.whatsapp.includes('98765')) contact.whatsapp = parsed.whatsapp;
                         if (parsed.phone && !parsed.phone.includes('4000')) contact.phone = parsed.phone;
                         if (parsed.email) contact.email = parsed.email;
@@ -1713,6 +1655,8 @@ window.escapeHtml = escapeHtmlAdmin;
             const phone = document.getElementById('supportPhone')?.value.trim() || '+91 97263 62863';
             const email = document.getElementById('supportEmail')?.value.trim() || 'mangalsetu.in@gmail.com';
             const contact = { whatsapp: wa, phone: phone, email: email };
+            window.REMOTE_CONTACT = contact;
+            try { localStorage.setItem(LS_CONTACT_KEY, JSON.stringify(contact)); } catch(e) {}
             if (typeof supabaseSetAppSetting === 'function') {
                 await supabaseSetAppSetting('contact_details', contact);
             }
@@ -1760,17 +1704,18 @@ window.escapeHtml = escapeHtmlAdmin;
                     saveAdminData();
                     showToast('FAQ deleted successfully');
                 }
+                renderHelp();
             } else if (target.type === 'guide') {
                 if (target.index >= 0 && target.index < GUIDE_STEPS.length) {
                     GUIDE_STEPS.splice(target.index, 1);
                     saveAdminData();
                     showToast('Step deleted successfully');
                 }
+                renderHelp();
             }
 
             closeModal('modalDeleteConfirm');
             state.deleteTarget = null;
-            renderHelp();
         }
 
         /* ========== FAQ CRUD ========== */

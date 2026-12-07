@@ -14,8 +14,9 @@ function escapeHtml(str) {
 var toastTimer;
 function showToast(msg, duration = 3000) {
     const t = document.getElementById('toast');
-    if (!t) return;
-    document.getElementById('toastMsg').textContent = msg;
+    const msgEl = document.getElementById('toastMsg');
+    if (!t || !msgEl) return;
+    msgEl.textContent = msg;
     t.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove('show'), duration || 3000);
@@ -427,10 +428,12 @@ function openQuickReport(id) {
     openModal('modalQuickReport');
 }
 function pickReportReason(reason, li) {
-    document.getElementById('reportReasonText').textContent = reason;
+    const txtEl = document.getElementById('reportReasonText');
+    if (txtEl) txtEl.textContent = reason;
     document.querySelectorAll('#ddReportReason li').forEach(x => x.classList.remove('active'));
-    li.classList.add('active');
-    document.getElementById('ddReportReason').classList.remove('open');
+    if (li) li.classList.add('active');
+    const ddEl = document.getElementById('ddReportReason');
+    if (ddEl) ddEl.classList.remove('open');
 }
 async function submitQuickReport() {
     const reasonEl = document.getElementById('reportReasonText');

@@ -642,16 +642,6 @@ async function checkCurrentUserStatus() {
     }
 }
 
-const FAQS = [
-    ['How do I register?', 'Sign in with Google in 1 click and complete just 2 simple steps: select your community, and upload photos with your basic details & village/district.'],
-    ['Is Mangal Setu free for girls?', 'Yes! 100% Lifetime Free access is guaranteed for all community girls.'],
-    ['How much is the membership pass for boys?', 'Boys get 30 Days Full Access for just ₹199 to send interests and enjoy safe 1-on-1 in-app chat with accepted matches.'],
-    ['How do I contact a profile?', 'Send an in-app Interest Request. Once accepted, safe text chat unlocks immediately where both members can politely discuss further details.'],
-    ['Is my phone number or full address collected?', 'No! For complete safety and privacy, personal mobile numbers and full street addresses are never collected during registration.'],
-    ['How do multi-photo profiles work?', 'Profiles with 2 or 3 photos display a photo counter badge. Tap on the photo to open the high-resolution photo carousel.'],
-    ['How does the DOB age calculator work?', 'Tap on Date of Birth to open the custom scrollable calendar modal. Your exact age in years is calculated and verified automatically.'],
-];
-
 window.DEFAULT_PROFILES = DEFAULT_PROFILES;
 window.PROFILES = PROFILES;
 window.loadCommunityProfiles = loadCommunityProfiles;
@@ -659,4 +649,3 @@ window.saveCommunityProfiles = saveCommunityProfiles;
 window.syncProfilesFromSupabase = syncProfilesFromSupabase;
 window.setupProfilesRealtime = setupProfilesRealtime;
 window.checkCurrentUserStatus = checkCurrentUserStatus;
-window.FAQS = FAQS;

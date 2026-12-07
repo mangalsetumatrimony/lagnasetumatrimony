@@ -548,6 +548,24 @@ function updateHeaderUserDisplay() {
     const menuName = document.getElementById('menuUserName');
     if (menuName) menuName.textContent = displayName;
 
+    const menuBadge = document.getElementById('menuUserBadge');
+    if (menuBadge) {
+        if (isGirl) {
+            menuBadge.innerHTML = '<i class="fa-solid fa-circle-check" style="color:var(--success);"></i> 100% Free Member';
+        } else {
+            const pStatus = (state.currentUser && (state.currentUser.paymentStatus || state.currentUser.payment_status)) || (myProfile && (myProfile.paymentStatus || myProfile.payment_status)) || 'unpaid';
+            const isPaidBoy = pStatus === 'Active' || pStatus === 'paid' || state.membershipPaid === true;
+            const isPendingBoy = pStatus === 'pending_approval';
+            if (isPaidBoy) {
+                menuBadge.innerHTML = '<i class="fa-solid fa-crown" style="color:#D97706;"></i> Verified • 30-Day Gold Pass';
+            } else if (isPendingBoy) {
+                menuBadge.innerHTML = '<i class="fa-solid fa-clock" style="color:#D97706;"></i> Pass Pending Approval';
+            } else {
+                menuBadge.innerHTML = '<i class="fa-solid fa-circle-check" style="color:var(--primary);"></i> Community Member';
+            }
+        }
+    }
+
     // Automatically synchronize matrimony gender UI whenever user display changes
     if (typeof syncGenderUI === 'function') {
         syncGenderUI();

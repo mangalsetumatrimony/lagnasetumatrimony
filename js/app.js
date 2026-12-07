@@ -171,7 +171,7 @@ function initApp() {
             const isSupabaseRecovery = (window.location.hash && window.location.hash.includes('type=recovery')) ||
                                        (window.location.search && window.location.search.includes('type=recovery'));
             if (isSupabaseRecovery) {
-                targetScreen = 'scr-newpass';
+                targetScreen = 'scr-welcome';
             } else if (hasExplicitHash) {
                 const requestedScreen = 'scr-' + rawHash;
                 // Only explicitly public guest screens are allowed directly

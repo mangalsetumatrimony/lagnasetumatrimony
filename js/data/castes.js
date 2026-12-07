@@ -2407,7 +2407,20 @@ function getActiveCastes() {
         ? REMOTE_CASTES
         : ((Array.isArray(window.REMOTE_CASTES) && window.REMOTE_CASTES.length > 0) ? window.REMOTE_CASTES : null);
     if (remote) {
-        return mergeCastesLists(ALL_CASTES, remote);
+        const otherEntry = ALL_CASTES.find(c => c.isOther || String(c.name).toLowerCase().startsWith('other ('));
+        const seen = new Set();
+        const result = [];
+        const pushUnique = (c) => {
+            if (!c || !c.name) return;
+            const k = String(c.name).trim().toLowerCase();
+            if (seen.has(k)) return;
+            seen.add(k);
+            result.push(c);
+        };
+        if (otherEntry) pushUnique(otherEntry);
+        remote.filter(c => c && c.custom).forEach(pushUnique);
+        remote.forEach(pushUnique);
+        return result;
     }
     return ALL_CASTES;
 }
