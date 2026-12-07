@@ -551,9 +551,11 @@ function renderMembersAnalyticsView(container) {
                         <i class="fa-solid fa-location-dot" style="color:var(--primary);"></i>
                     </div>
                     <div class="hotspots-chips">
-                        ${data.topCities.map(c => `
-                            <span class="hotspot-chip"><b>${c[0]}</b> <small>${c[1]}</small></span>
-                        `).join('')}
+                        ${data.topCities.map(c => {
+                            const safeCity = (typeof escapeHtmlAdmin === 'function') ? escapeHtmlAdmin(c[0]) : String(c[0] || '').replace(/[&<>"']/g, '');
+                            const safeCount = Number(c[1]) || 0;
+                            return `<span class="hotspot-chip"><b>${safeCity}</b> <small>${safeCount}</small></span>`;
+                        }).join('')}
                     </div>
                 </div>` : ''}
             </div>

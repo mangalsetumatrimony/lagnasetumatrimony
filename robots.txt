@@ -10,8 +10,10 @@ Allow: /css/
 Allow: /js/
 
 # Disallow sensitive internal admin and config paths
+Disallow: /mangalsetu1180.html
 Disallow: /database/
 Disallow: /email-templates/
+Disallow: /scratch/
 Disallow: /.git/
 
 # Crawl-delay for crawler politeness

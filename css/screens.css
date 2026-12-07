@@ -206,8 +206,8 @@
             #browseList,
             #favContent {
                 display: grid;
-                grid-template-columns: repeat(auto-fill, minmax(272px, 1fr));
-                gap: 20px;
+                grid-template-columns: repeat(auto-fill, minmax(370px, 1fr));
+                gap: 18px;
                 align-items: start;
             }
 

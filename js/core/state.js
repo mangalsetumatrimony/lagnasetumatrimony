@@ -509,7 +509,8 @@ function updateHeaderUserDisplay() {
 
     const greetingEl = document.getElementById('homeUserGreeting');
     if (greetingEl) {
-        greetingEl.innerHTML = `Hello, ${firstName} <i class="fa-solid fa-hand" style="color:var(--accent);"></i>`;
+        const safeFirstName = (typeof escapeHtml === 'function') ? escapeHtml(firstName) : String(firstName);
+        greetingEl.innerHTML = `Hello, ${safeFirstName} <i class="fa-solid fa-hand" style="color:var(--accent);"></i>`;
     }
 
     // 3. Resolve User's Real Profile Photo

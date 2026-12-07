@@ -1,12 +1,42 @@
 /* ============================================================ UTILITY HELPERS ============================================================ */
 function escapeHtml(str) {
-    if (!str) return '';
+    if (str === null || str === undefined) return '';
     return String(str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
+}
+
+function sanitizeSafeImageUrl(url, fallback = '') {
+    const cleanFallback = (typeof fallback === 'string' && fallback) ? fallback : '';
+    if (!url || typeof url !== 'string') return cleanFallback;
+    const trimmed = url.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+    if (!trimmed) return cleanFallback;
+    // Reject attribute-breaking quotes, angle brackets, backslashes, or backticks
+    if (/["'<>\\`]/.test(trimmed)) return cleanFallback;
+
+    const lower = trimmed.toLowerCase();
+    if (lower.startsWith('https://') || lower.startsWith('http://')) {
+        return trimmed;
+    }
+    if (
+        (lower.startsWith('images/') || lower.startsWith('./images/') || lower.startsWith('assets/') || lower.startsWith('./assets/')) &&
+        !lower.includes('..')
+    ) {
+        return trimmed;
+    }
+    // Allow raster base64 data URLs only (strictly block data:image/svg+xml & data:text/html)
+    if (/^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(trimmed)) {
+        return trimmed.replace(/\s+/g, '');
+    }
+    return cleanFallback;
+}
+
+if (typeof window !== 'undefined') {
+    window.escapeHtml = escapeHtml;
+    window.sanitizeSafeImageUrl = sanitizeSafeImageUrl;
 }
 
 

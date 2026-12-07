@@ -1688,29 +1688,32 @@ function openProfile(id) {
     if (!el) return;
 
     const heroLocHtml = `<i class="fa-solid fa-location-dot"></i> ${escapeHtml(p.village || p.city || '')}${p.district ? ', ' + escapeHtml(p.district) : ''}`;
-    const heroImg = (typeof getHeroImageUrl === 'function') ? getHeroImageUrl(mainImg) : mainImg;
+    const rawHeroImg = (typeof getHeroImageUrl === 'function') ? getHeroImageUrl(mainImg) : mainImg;
+    const heroImg = (typeof sanitizeSafeImageUrl === 'function') ? sanitizeSafeImageUrl(rawHeroImg, fallbackImg) : fallbackImg;
+    const safePidAttr = escapeHtml(String(p.id));
+    const safeAge = escapeHtml(String(p.age || ''));
 
     el.innerHTML = `
-        <div class="full-hero" style="cursor:pointer;" onclick="openPhotoCarousel(${p.id}, event)">
+        <div class="full-hero" style="cursor:pointer;" data-pid="${safePidAttr}" onclick="openPhotoCarousel((v=>/^\d+$/.test(v)?Number(v):v)(this.dataset.pid), event)">
             <img src="${heroImg}" alt="${escapeHtml(p.name || 'Profile')}" fetchpriority="high" decoding="async" onerror="this.onerror=null;this.src='${fallbackImg}';">
             <div class="grad"></div>
             <div class="fh-top">
                 <button class="icon-btn" onclick="event.stopPropagation();goBack()"><i class="fa-solid fa-arrow-left"></i></button>
-                <button class="icon-btn" id="fullFavBtn" onclick="event.stopPropagation();toggleFullFav(${p.id})" style="color:${isFav ? '#D64545' : 'var(--primary)'};"><i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i></button>
+                <button class="icon-btn" id="fullFavBtn" data-pid="${safePidAttr}" onclick="event.stopPropagation();toggleFullFav((v=>/^\d+$/.test(v)?Number(v):v)(this.dataset.pid))" style="color:${isFav ? '#D64545' : 'var(--primary)'};"><i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i></button>
             </div>
             <div class="fh-bottom">
-                <div class="fname">${escapeHtml(p.name || '')}, ${p.age}</div>
+                <div class="fname">${escapeHtml(p.name || '')}, ${safeAge}</div>
                 <div class="floc" id="profileHeroLoc">${heroLocHtml}</div>
                 <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
                     <div class="verified-tag"><i class="fa-solid fa-shield-check"></i> Verified profile</div>
-                    ${hasMultiple ? `<span class="pcount-chip" style="position:static;cursor:pointer;" onclick="event.stopPropagation();openPhotoCarousel(${p.id}, event)"><i class="fa-solid fa-camera"></i> ${photos.length} Photos</span>` : ''}
+                    ${hasMultiple ? `<span class="pcount-chip" style="position:static;cursor:pointer;" data-pid="${safePidAttr}" onclick="event.stopPropagation();openPhotoCarousel((v=>/^\d+$/.test(v)?Number(v):v)(this.dataset.pid), event)"><i class="fa-solid fa-camera"></i> ${photos.length} Photos</span>` : ''}
                 </div>
             </div>
         </div>
         <div class="screen-pad no-tab">
             <div class="section-label" style="margin-top:6px;">Personal details (વ્યક્તિગત વિગતો)</div>
             <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-users"></i> Community (જ્ઞાતિ)</div><div class="dval">${escapeHtml(p.community || p.caste || '—')}</div></div>
-            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-cake-candles"></i> Age (ઉંમર)</div><div class="dval">${p.age} Years</div></div>
+            <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-cake-candles"></i> Age (ઉંમર)</div><div class="dval">${safeAge} Years</div></div>
             ${p.dob ? `<div class="detail-row"><div class="dlabel"><i class="fa-solid fa-calendar-days"></i> Date of Birth (જન્મ તારીખ)</div><div class="dval">${escapeHtml(p.dob)}</div></div>` : ''}
             <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-person"></i> Physical status (શારીરિક સ્થિતિ)</div><div class="dval">${escapeHtml(p.physical || 'Normal')}</div></div>
             <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-ring"></i> Marital status (વૈવાહિક સ્થિતિ)</div><div class="dval">${escapeHtml(p.marital || 'Unmarried')}</div></div>
@@ -1724,15 +1727,15 @@ function openProfile(id) {
             ` : `
                 <div class="section-label" id="profileActionsSectionTitle">Interested?</div>
                 <p class="p-muted" id="profileActionsSectionDesc" style="margin-top:-8px;margin-bottom:12px;">Send an interest request — if accepted, safe 1-on-1 text chat unlocks directly.</p>
-                <button class="btn btn-gold" id="fullInterestBtn" data-pid="${p.id}"><i class="fa-solid fa-heart-circle-check"></i> I'm interested</button>
+                <button class="btn btn-gold" id="fullInterestBtn" data-pid="${safePidAttr}"><i class="fa-solid fa-heart-circle-check"></i> I'm interested</button>
                 <div id="profileDisconnectActionWrap" style="display:${((typeof interestStatusFor === 'function' ? interestStatusFor(p.id) : null) === 'accepted') ? 'block' : 'none'};">
-                    <button class="btn btn-outline" type="button" style="width:100%;margin-top:10px;border-color:rgba(239,68,68,0.3);color:var(--error,#ef4444);font-size:13px;font-weight:700;" onclick="promptDisconnectConnection(${p.id})">
+                    <button class="btn btn-outline" type="button" style="width:100%;margin-top:10px;border-color:rgba(239,68,68,0.3);color:var(--error,#ef4444);font-size:13px;font-weight:700;" data-pid="${safePidAttr}" onclick="promptDisconnectConnection((v=>/^\d+$/.test(v)?Number(v):v)(this.dataset.pid))">
                         <i class="fa-solid fa-user-slash"></i> Disconnect Match (સંબંધ સમાપ્ત કરો)
                     </button>
                 </div>
             `}
 
-            ${!isSelf ? `<button class="btn btn-ghost" style="margin-top:22px;color:var(--error);" onclick="openQuickReport(${p.id})"><i class="fa-solid fa-flag"></i> Report this profile</button>` : ''}
+            ${!isSelf ? `<button class="btn btn-ghost" style="margin-top:22px;color:var(--error);" data-pid="${safePidAttr}" onclick="openQuickReport((v=>/^\d+$/.test(v)?Number(v):v)(this.dataset.pid))"><i class="fa-solid fa-flag"></i> Report this profile</button>` : ''}
         </div>`;
 
     go('scr-profile');

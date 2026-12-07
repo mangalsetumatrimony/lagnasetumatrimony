@@ -184,12 +184,13 @@ async function renderAnalyticsPage(isManualRefresh) {
                 var sb=(st==='suspended'||st==='Suspended')?'<span class="ap-badge ap-badge-suspended"><i class="fa-solid fa-ban"></i> Suspended</span>':'<span class="ap-badge ap-badge-active"><i class="fa-solid fa-check"></i> Active</span>';
                 var nm=u.name||u.fullName||'', uid=u.id||u.userId||'';
                 rr+='<tr><td class="ap-td-num">'+(i+1)+'</td>';
-                rr+='<td class="ap-td-name"><div class="ap-member-cell"><div class="ap-avatar">'+(nm?nm.charAt(0).toUpperCase():'?')+'</div><div><div class="ap-member-name">'+apEsc(nm||'Unknown')+'</div><div class="ap-member-sub">'+apEsc(u.email||'')+'</div></div></div></td>';
+                var safeUidAttr=apEsc(String(uid));
+                rr+='<td class="ap-td-name"><div class="ap-member-cell"><div class="ap-avatar">'+apEsc(nm?nm.charAt(0).toUpperCase():'?')+'</div><div><div class="ap-member-name">'+apEsc(nm||'Unknown')+'</div><div class="ap-member-sub">'+apEsc(u.email||'')+'</div></div></div></td>';
                 rr+='<td>'+gb+'</td>';
                 rr+='<td class="ap-td-city">'+apEsc(u.village||u.city||'')+'</td>';
                 rr+='<td class="ap-td-community">'+apEsc(u.community||u.caste||'')+'</td>';
                 rr+='<td><span class="ap-date-cell">'+(d?apFmtDate(d):'&mdash;')+'</span></td>';
-                rr+='<td class="ap-td-badges">'+pb+' '+sb+(uid?' <button class="ap-eye-btn" onclick="apViewUser(\''+uid+'\')" title="View Profile"><i class="fa-solid fa-eye"></i></button>':'')+'</td></tr>';
+                rr+='<td class="ap-td-badges">'+pb+' '+sb+(uid?' <button class="ap-eye-btn" data-uid="'+safeUidAttr+'" onclick="apViewUser(this.dataset.uid)" title="View Profile"><i class="fa-solid fa-eye"></i></button>':'')+'</td></tr>';
             });
         }
 
@@ -202,14 +203,15 @@ async function renderAnalyticsPage(isManualRefresh) {
                 var d=apParseDate(p.createdAt||p.created_at||p.date||'');
                 var unm=p.user_name||p.userName||'', uid=p.user_id||p.userId||'';
                 var txn=p.id||p.razorpay_payment_id||'';
-                var stx=String(txn).slice(0,18)+(String(txn).length>18?'&hellip;':'');
+                var stx=apEsc(String(txn).slice(0,18))+(String(txn).length>18?'&hellip;':'');
+                var safePayUidAttr=apEsc(String(uid));
                 rv+='<tr><td class="ap-td-num">'+(i+1)+'</td>';
-                rv+='<td class="ap-td-name"><div class="ap-member-cell"><div class="ap-avatar ap-avatar-green">'+(unm?unm.charAt(0).toUpperCase():'?')+'</div><div><div class="ap-member-name">'+apEsc(unm||'Member')+'</div><div class="ap-member-sub">'+apEsc(String(uid).slice(0,20))+'</div></div></div></td>';
+                rv+='<td class="ap-td-name"><div class="ap-member-cell"><div class="ap-avatar ap-avatar-green">'+apEsc(unm?unm.charAt(0).toUpperCase():'?')+'</div><div><div class="ap-member-name">'+apEsc(unm||'Member')+'</div><div class="ap-member-sub">'+apEsc(String(uid).slice(0,20))+'</div></div></div></td>';
                 rv+='<td><span class="ap-amount-cell">&#8377;'+(Number(p.amount)||199)+'</span></td>';
                 rv+='<td class="ap-td-plan">'+apEsc(p.plan||'Boys 30 Days Pass')+'</td>';
                 rv+='<td><span class="ap-badge ap-badge-method"><i class="fa-solid fa-bolt"></i> '+apEsc(p.method||'UPI')+'</span></td>';
-                rv+='<td><span class="ap-date-cell">'+(d?apFmtDate(d):(p.date||'&mdash;'))+'</span></td>';
-                rv+='<td><div class="ap-txn-id">'+stx+'</div>'+(uid?'<button class="ap-eye-btn" onclick="apViewUser(\''+uid+'\')" title="View Profile"><i class="fa-solid fa-eye"></i></button>':'')+'</td></tr>';
+                rv+='<td><span class="ap-date-cell">'+(d?apFmtDate(d):(p.date?apEsc(p.date):'&mdash;'))+'</span></td>';
+                rv+='<td><div class="ap-txn-id">'+stx+'</div>'+(uid?'<button class="ap-eye-btn" data-uid="'+safePayUidAttr+'" onclick="apViewUser(this.dataset.uid)" title="View Profile"><i class="fa-solid fa-eye"></i></button>':'')+'</td></tr>';
             });
         }
 
@@ -287,7 +289,7 @@ async function renderAnalyticsPage(isManualRefresh) {
     } catch(err) {
         var w2 = document.getElementById('analyticsPageContent');
         if (w2) {
-            w2.innerHTML = '<div class="ap-error-state"><div class="ap-error-icon"><i class="fa-solid fa-triangle-exclamation"></i></div><div class="ap-error-title">Database Connection Error</div><div class="ap-error-msg">'+String(err&&err.message?err.message:err)+'</div><button class="btn btn-primary" style="margin-top:16px;" onclick="renderAnalyticsPage()"><i class="fa-solid fa-rotate-right"></i> Retry</button></div>';
+            w2.innerHTML = '<div class="ap-error-state"><div class="ap-error-icon"><i class="fa-solid fa-triangle-exclamation"></i></div><div class="ap-error-title">Database Connection Error</div><div class="ap-error-msg">'+apEsc(String(err&&err.message?err.message:err))+'</div><button class="btn btn-primary" style="margin-top:16px;" onclick="renderAnalyticsPage()"><i class="fa-solid fa-rotate-right"></i> Retry</button></div>';
         }
         console.error('[Analytics] Render error:', err);
     }

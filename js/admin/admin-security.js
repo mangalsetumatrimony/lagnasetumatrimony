@@ -19,6 +19,29 @@ function escapeHtmlAdmin(str) {
 window.escapeHtmlAdmin = escapeHtmlAdmin;
 window.escapeHtml = escapeHtmlAdmin;
 
+function sanitizeSafeImageUrlAdmin(url, fallback) {
+    if (typeof window.sanitizeSafeImageUrl === 'function' && window.sanitizeSafeImageUrl !== sanitizeSafeImageUrlAdmin) {
+        return window.sanitizeSafeImageUrl(url, fallback);
+    }
+    var cleanFallback = (typeof fallback === 'string' && fallback) ? fallback : '';
+    if (!url || typeof url !== 'string') return cleanFallback;
+    var trimmed = url.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+    if (!trimmed || /["'<>\\`]/.test(trimmed)) return cleanFallback;
+    var lower = trimmed.toLowerCase();
+    if (lower.startsWith('https://') || lower.startsWith('http://')) return trimmed;
+    if ((lower.startsWith('images/') || lower.startsWith('./images/') || lower.startsWith('assets/') || lower.startsWith('./assets/')) && !lower.includes('..')) {
+        return trimmed;
+    }
+    if (/^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(trimmed)) {
+        return trimmed.replace(/\s+/g, '');
+    }
+    return cleanFallback;
+}
+window.sanitizeSafeImageUrlAdmin = sanitizeSafeImageUrlAdmin;
+if (typeof window.sanitizeSafeImageUrl !== 'function') {
+    window.sanitizeSafeImageUrl = sanitizeSafeImageUrlAdmin;
+}
+
 /**
  * SHA-256 password hashing via Web Crypto API
  */
@@ -83,46 +106,21 @@ async function syncAdminCredsFromSupabase() {
 window.syncAdminCredsFromSupabase = syncAdminCredsFromSupabase;
 
 /**
- * Safe client-side obfuscation for Remember Me stored password
- */
-function encodeStoredAdminPass(p) {
-    if (!p) return '';
-    try {
-        return btoa(unescape(encodeURIComponent(p)));
-    } catch (_) {
-        return btoa(p);
-    }
-}
-
-function decodeStoredAdminPass(p) {
-    if (!p) return '';
-    try {
-        return decodeURIComponent(escape(atob(p)));
-    } catch (_) {
-        return atob(p);
-    }
-}
-
-/**
- * Restore Remembered Admin login (Email + Password)
+ * Restore Remembered Admin login Email only (never store password in localStorage)
  */
 function restoreAdminRememberMe() {
     try {
+        // Security cleanup: purge any legacy saved password from localStorage
+        localStorage.removeItem('mangalSetu_admin_rememberPass');
+
         const isRem = localStorage.getItem('mangalSetu_admin_rememberMe') === 'true';
         const remEmail = localStorage.getItem('mangalSetu_admin_rememberEmail') || '';
-        const remPass = decodeStoredAdminPass(localStorage.getItem('mangalSetu_admin_rememberPass') || '');
         const chk = document.getElementById('adminRememberMe');
         const emailInput = document.getElementById('loginEmail');
-        const passInput = document.getElementById('loginPass');
 
         if (chk) chk.checked = isRem;
-        if (isRem) {
-            if (remEmail && emailInput && !emailInput.value) {
-                emailInput.value = remEmail;
-            }
-            if (remPass && passInput && !passInput.value) {
-                passInput.value = remPass;
-            }
+        if (isRem && remEmail && emailInput && !emailInput.value) {
+            emailInput.value = remEmail;
         }
     } catch (_) {}
 }
@@ -225,18 +223,15 @@ async function doLogin() {
     if (isMatch) {
         clearLoginSecurityState();
 
-        // Handle Remember Me (Remember email & password if checked)
+        // Handle Remember Me (Remember email ONLY; never persist password in localStorage)
+        localStorage.removeItem('mangalSetu_admin_rememberPass');
         const chk = document.getElementById('adminRememberMe');
         if (chk && chk.checked) {
             localStorage.setItem('mangalSetu_admin_rememberMe', 'true');
             localStorage.setItem('mangalSetu_admin_rememberEmail', email);
-            if (pass) {
-                localStorage.setItem('mangalSetu_admin_rememberPass', encodeStoredAdminPass(pass));
-            }
         } else {
             localStorage.removeItem('mangalSetu_admin_rememberMe');
             localStorage.removeItem('mangalSetu_admin_rememberEmail');
-            localStorage.removeItem('mangalSetu_admin_rememberPass');
         }
 
         var sessionToken = await generateAdminSessionToken(creds.email, creds.passHash);

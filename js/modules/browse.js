@@ -12,8 +12,9 @@ function filterRegCaste(query) {
     const nonOtherList = activeList.filter(c => !(c.isOther || String(c.name).toLowerCase().startsWith('other (')));
 
     // Always pin "Other (Type Your Caste)" at the very TOP so any user across India can add their caste effortlessly
+    const safeRawQAttr = escapeHtml(rawQ);
     const otherTopHtml = `
-        <div class="caste-option" onclick="openOtherRegCaste('${rawQ.replace(/'/g, "\\'")}')" style="background:rgba(123,44,191,0.06);border-bottom:1.5px solid rgba(123,44,191,0.18);">
+        <div class="caste-option" data-rawq="${safeRawQAttr}" onclick="openOtherRegCaste(this.dataset.rawq)" style="background:rgba(123,44,191,0.06);border-bottom:1.5px solid rgba(123,44,191,0.18);">
             <div style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;">
                 <span class="caste-opt-badge" style="background:var(--primary);color:#fff;"><i class="fa-solid fa-pen-to-square" style="font-size:9.5px;"></i> Custom / Not Listed</span>
                 <div style="font-weight:800;font-size:13.5px;color:var(--primary);">
@@ -33,7 +34,7 @@ function filterRegCaste(query) {
         );
 
     if (matches.length === 0) {
-        const safeTyped = rawQ.replace(/'/g, "\\'").replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const safeTyped = escapeHtml(rawQ);
         dd.innerHTML = otherTopHtml + `
             <div class="caste-empty-helpline" style="padding:18px 14px;">
                 <i class="fa-solid fa-sparkles" style="font-size:24px;color:var(--primary);margin-bottom:8px;"></i>
@@ -41,7 +42,7 @@ function filterRegCaste(query) {
                 <div style="font-size:12px;color:var(--muted);line-height:1.45;margin-bottom:12px;">
                     We welcome all Hindu communities across India. Click below to use your caste right away:
                 </div>
-                <button type="button" class="btn btn-primary" style="width:100%;padding:10px 14px;font-size:13px;" onclick="selectRegCaste('${safeTyped}', 'Custom Community')">
+                <button type="button" class="btn btn-primary" style="width:100%;padding:10px 14px;font-size:13px;" data-caste="${safeTyped}" onclick="selectRegCaste(this.dataset.caste, 'Custom Community')">
                     <i class="fa-solid fa-check-circle"></i> Use "${safeTyped}" as My Caste
                 </button>
             </div>`;
@@ -51,14 +52,15 @@ function filterRegCaste(query) {
             : `<div class="caste-dropdown-header"><span>Matching Communities</span><span>${matches.length} Found</span></div>`;
 
         dd.innerHTML = headerText + otherTopHtml + matches.map(c => {
-            const safeName = c.name.replace(/'/g, "\\'");
-            const safeGuj = (c.guj || '').replace(/'/g, "\\'");
+            const safeName = escapeHtml(c.name || '');
+            const safeGuj = escapeHtml(c.guj || '');
+            const safeGroup = escapeHtml(c.group || '');
             return `
-                <div class="caste-option" onclick="selectRegCaste('${safeName}', '${safeGuj}')">
+                <div class="caste-option" data-caste="${safeName}" data-guj="${safeGuj}" onclick="selectRegCaste(this.dataset.caste, this.dataset.guj)">
                     <div style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;">
-                        <span class="caste-opt-badge"><i class="fa-solid fa-layer-group" style="font-size:9.5px;"></i> ${c.group}</span>
+                        <span class="caste-opt-badge"><i class="fa-solid fa-layer-group" style="font-size:9.5px;"></i> ${safeGroup}</span>
                         <div style="font-weight:700;font-size:13.5px;color:var(--text);">
-                            ${c.name} ${c.guj ? `<span style="font-size:12.5px;color:var(--muted);font-weight:500;">(${c.guj})</span>` : ''}
+                            ${safeName} ${safeGuj ? `<span style="font-size:12.5px;color:var(--muted);font-weight:500;">(${safeGuj})</span>` : ''}
                         </div>
                     </div>
                     <i class="fa-solid fa-circle-check" style="color:var(--primary);font-size:13.5px;opacity:0.35;"></i>
@@ -129,8 +131,10 @@ function selectRegCaste(casteName, gujName) {
         clearFieldError(input);
     }
     if (chip && chipTxt) {
-        const displayGuj = gujName ? ` <span style="font-size:12.5px;opacity:0.85;font-weight:500;">(${gujName})</span>` : '';
-        chipTxt.innerHTML = `<i class="fa-solid fa-users" style="margin-right:8px;color:var(--primary);"></i><b>${casteName}</b>${displayGuj}`;
+        const safeCaste = escapeHtml(casteName || '');
+        const safeGuj = escapeHtml(gujName || '');
+        const displayGuj = safeGuj ? ` <span style="font-size:12.5px;opacity:0.85;font-weight:500;">(${safeGuj})</span>` : '';
+        chipTxt.innerHTML = `<i class="fa-solid fa-users" style="margin-right:8px;color:var(--primary);"></i><b>${safeCaste}</b>${displayGuj}`;
         chip.style.display = 'flex';
         chip.classList.add('active');
     }
@@ -1081,12 +1085,14 @@ function renderFilterCasteOptions(searchQuery = '') {
     } else {
         listContainer.innerHTML = matches.map(c => {
             const isSelected = currentCaste === c.name;
-            const safeName = c.name.replace(/'/g, "\\'");
+            const safeName = escapeHtml(c.name || '');
+            const safeGuj = escapeHtml(c.guj || '');
+            const safeGroup = escapeHtml(c.group || '');
             return `
-                <div class="flt-caste-sub-item ${isSelected ? 'active' : ''}" onclick="pickFilterCaste('${safeName}')">
+                <div class="flt-caste-sub-item ${isSelected ? 'active' : ''}" data-caste="${safeName}" onclick="pickFilterCaste(this.dataset.caste)">
                     <div style="display:flex;flex-direction:column;gap:2px;">
-                        <div style="font-size:12px;font-weight:600;color:var(--text);">${c.name} ${c.guj ? `<span style="font-size:11px;color:var(--muted);font-weight:500;">(${c.guj})</span>` : ''}</div>
-                        <div style="font-size:10px;color:var(--muted);"><i class="fa-solid fa-layer-group" style="font-size:8.5px;"></i> ${c.group}</div>
+                        <div style="font-size:12px;font-weight:600;color:var(--text);">${safeName} ${safeGuj ? `<span style="font-size:11px;color:var(--muted);font-weight:500;">(${safeGuj})</span>` : ''}</div>
+                        <div style="font-size:10px;color:var(--muted);"><i class="fa-solid fa-layer-group" style="font-size:8.5px;"></i> ${safeGroup}</div>
                     </div>
                     ${isSelected ? '<i class="fa-solid fa-circle-check" style="color:var(--primary);font-size:13px;"></i>' : '<i class="fa-solid fa-chevron-right" style="color:var(--border);font-size:10px;"></i>'}
                 </div>`;
@@ -1275,29 +1281,29 @@ function renderFilterCityOptions(searchQuery = '') {
         : allCities.filter(c => c.toLowerCase().includes(q));
 
     if (matches.length === 0 && q !== '') {
-        const safeQ = searchQuery.replace(/'/g, "\\'");
+        const safeQ = escapeHtml(searchQuery || '');
         listContainer.innerHTML = `
-            <div class="flt-city-sub-item" onclick="pickFilterCity('${safeQ}')">
+            <div class="flt-city-sub-item" data-city="${safeQ}" onclick="pickFilterCity(this.dataset.city)">
                 <div style="display:flex;align-items:center;gap:8px;">
                     <i class="fa-solid fa-location-dot" style="color:var(--primary);font-size:12px;"></i>
-                    <div style="font-size:12.5px;font-weight:700;color:var(--text);">Filter by "${searchQuery}"</div>
+                    <div style="font-size:12.5px;font-weight:700;color:var(--text);">Filter by "${safeQ}"</div>
                 </div>
                 <i class="fa-solid fa-arrow-right" style="color:var(--primary);font-size:11px;"></i>
             </div>`;
     } else {
         listContainer.innerHTML = matches.map(c => {
             const isSelected = currentCity.toLowerCase() === c.toLowerCase();
-            const safeName = c.replace(/'/g, "\\'");
+            const safeName = escapeHtml(c || '');
             const count = getProfileCountForCity(c);
             const countBadge = count > 0
                 ? `<span style="font-size:10px;font-weight:700;background:rgba(123,44,191,0.1);color:var(--primary);padding:2px 7px;border-radius:10px;">${count} ${count === 1 ? 'profile' : 'profiles'}</span>`
                 : '';
 
             return `
-                <div class="flt-city-sub-item ${isSelected ? 'active' : ''}" onclick="pickFilterCity('${safeName}')">
+                <div class="flt-city-sub-item ${isSelected ? 'active' : ''}" data-city="${safeName}" onclick="pickFilterCity(this.dataset.city)">
                     <div style="display:flex;align-items:center;gap:8px;">
                         <i class="fa-solid fa-location-dot" style="color:${isSelected ? 'var(--primary)' : 'var(--muted)'};font-size:12px;"></i>
-                        <span style="font-size:12.5px;font-weight:${isSelected ? '700' : '500'};color:var(--text);">${c}</span>
+                        <span style="font-size:12.5px;font-weight:${isSelected ? '700' : '500'};color:var(--text);">${safeName}</span>
                     </div>
                     <div style="display:flex;align-items:center;gap:6px;">
                         ${countBadge}
@@ -1537,29 +1543,40 @@ function profileCard(p) {
     const mainImg = photos[0] || p.img || p.photo || fallbackImg;
     const hasMultiple = photos.length > 1;
 
-    // Optimized Cloudinary CDN URL with auto-WebP, compression and face centering
-    const optimizedImg = (typeof getOptimizedImageUrl === 'function')
-        ? getOptimizedImageUrl(mainImg, { width: 420, height: 520, crop: 'fill', gravity: 'face', quality: 'auto', format: 'auto' })
+    // Optimized Cloudinary CDN URL matching 1:1 squircle card frame (no extra zoom/crop)
+    const rawOptimized = (typeof getOptimizedImageUrl === 'function')
+        ? getOptimizedImageUrl(mainImg, { width: 360, height: 360, crop: 'fill', gravity: 'auto', quality: 'auto', format: 'auto' })
         : mainImg;
+    const optimizedImg = (typeof sanitizeSafeImageUrl === 'function') ? sanitizeSafeImageUrl(rawOptimized, fallbackImg) : fallbackImg;
+    const safePidAttr = escapeHtml(String(p.id));
+    const safeAge = escapeHtml(String(p.age || ''));
 
     card.innerHTML = `
-            <div class="pimg-wrap" style="cursor:pointer;" onclick="openProfile(${p.id})">
+            <div class="pimg-wrap">
               <img src="${optimizedImg}" loading="lazy" decoding="async" alt="${escapeHtml(p.name || '')}" onerror="this.onerror=null;this.src='${fallbackImg}';">
               <div class="verified-chip"><i class="fa-solid fa-shield-check"></i> Verified</div>
-              ${hasMultiple ? `<span class="pcount-chip" title="Click to view all photos" style="cursor:pointer;" onclick="event.stopPropagation();openPhotoCarousel(${p.id}, event)"><i class="fa-solid fa-camera"></i> ${photos.length} Photos</span>` : ''}
-              <button class="fav-btn ${isFav ? 'active' : ''}" onclick="event.stopPropagation();toggleFav(${p.id},this)"><i class="fa-regular fa-heart"></i></button>
+              ${hasMultiple ? `<span class="pcount-chip" title="Click to view all photos" style="cursor:pointer;" data-pid="${safePidAttr}" onclick="event.stopPropagation();openPhotoCarousel((v=>/^\d+$/.test(v)?Number(v):v)(this.dataset.pid), event)"><i class="fa-solid fa-camera"></i> ${photos.length}</span>` : ''}
             </div>
             <div class="pbody">
-              <div class="pname">${escapeHtml(p.name || '')}, ${p.age}</div>
-              <div class="ploc"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(p.city || p.village || '')}${p.district ? ', ' + escapeHtml(p.district) : ''}</div>
-              <div class="pmeta-grid">
-                <div class="m"><i class="fa-solid fa-users"></i> ${escapeHtml(p.community || p.caste || 'Hindu')}</div>
-                <div class="m"><i class="fa-solid fa-ring"></i> ${escapeHtml(p.marital || 'Unmarried')}</div>
-                <div class="m"><i class="fa-solid fa-person"></i> ${escapeHtml(p.physical || 'Normal')}</div>
-                <div class="m"><i class="fa-solid fa-map-location-dot"></i> ${escapeHtml(p.district || p.city || 'India')}</div>
+              <div class="pbody-head">
+                <div class="pbody-title-wrap">
+                  <div class="pname">${escapeHtml(p.name || '')}, ${safeAge}</div>
+                  <div class="ploc"><i class="fa-solid fa-location-dot"></i> <span>${escapeHtml(p.city || p.village || '')}${p.district ? ', ' + escapeHtml(p.district) : ''}</span></div>
+                </div>
+                <button class="fav-btn ${isFav ? 'active' : ''}" data-pid="${safePidAttr}" onclick="event.stopPropagation();toggleFav((v=>/^\d+$/.test(v)?Number(v):v)(this.dataset.pid),this)" aria-label="Save to favorites"><i class="fa-regular fa-heart"></i></button>
               </div>
-              <button class="vbtn" onclick="openProfile(${p.id})">View full profile <i class="fa-solid fa-arrow-right"></i></button>
+              <div class="pmeta-grid">
+                <div class="m"><i class="fa-solid fa-users"></i> <span>${escapeHtml(p.community || p.caste || 'Hindu')}</span></div>
+                <div class="m"><i class="fa-solid fa-ring"></i> <span>${escapeHtml(p.marital || 'Unmarried')}</span></div>
+                <div class="m"><i class="fa-solid fa-person"></i> <span>${escapeHtml(p.physical || 'Normal')}</span></div>
+                <div class="m"><i class="fa-solid fa-map-location-dot"></i> <span>${escapeHtml(p.district || p.city || 'India')}</span></div>
+              </div>
+              <button class="vbtn" type="button">View full profile <i class="fa-solid fa-arrow-right"></i></button>
             </div>`;
+    card.addEventListener('click', (e) => {
+        if (e.target.closest('.fav-btn, .pcount-chip')) return;
+        openProfile(p.id);
+    });
     return card;
 }
 

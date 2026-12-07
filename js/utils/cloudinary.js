@@ -6,13 +6,13 @@
 const CLOUDINARY_CONFIG = {
     cloudName: window.CLOUDINARY_CLOUD_NAME || 'yohel4bd',
     uploadPreset: window.CLOUDINARY_UPLOAD_PRESET || 'mangal_setu_profiles',
-    apiKey: window.CLOUDINARY_API_KEY || '291872119936329',
-    apiSecret: window.CLOUDINARY_API_SECRET || 'Iv-UiwGFrG3h2nUk4rdbf6av_gQ',
+    apiKey: window.CLOUDINARY_API_KEY || '756338361798223',
     apiBase: 'https://api.cloudinary.com/v1_1'
 };
 
 window.CLOUDINARY_API_KEY = window.CLOUDINARY_API_KEY || CLOUDINARY_CONFIG.apiKey;
-window.CLOUDINARY_API_SECRET = window.CLOUDINARY_API_SECRET || CLOUDINARY_CONFIG.apiSecret;
+// Security: never expose or retain Cloudinary API Secret on the client
+try { delete window.CLOUDINARY_API_SECRET; } catch (_) {}
 
 /**
  * Upload a cropped image (Blob or Base64 data URL) directly to Cloudinary CDN
@@ -255,73 +255,54 @@ function extractCloudinaryPublicId(url) {
 }
 
 /**
- * Generate SHA-1 hex hash for Cloudinary signed API requests
- */
-async function generateSha1Hex(message) {
-    try {
-        const encoder = new TextEncoder();
-        const data = encoder.encode(message);
-        const hashBuffer = await crypto.subtle.digest('SHA-1', data);
-        const hashArray = Array.from(new Uint8Array(hashBuffer));
-        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-    } catch (e) {
-        console.warn('[Cloudinary] Crypto SHA-1 error:', e);
-        return null;
-    }
-}
-
-/**
- * Dynamically resolve Cloudinary API credentials from memory, cache, or Supabase app_settings
+ * Dynamically resolve public Cloudinary CDN configuration (Cloud Name & API Key only)
+ * API Secret is kept strictly server-side inside Supabase Edge Functions
  */
 async function resolveCloudinaryCredentials() {
-    if (window.CLOUDINARY_API_KEY && window.CLOUDINARY_API_SECRET) {
-        return { apiKey: window.CLOUDINARY_API_KEY, apiSecret: window.CLOUDINARY_API_SECRET };
-    }
-    // 1. Check LocalStorage
+    // 1. Clean any legacy apiSecret cached in browser storage
     try {
         const localCfg = JSON.parse(localStorage.getItem('mangalSetu_cloudinary_config') || '{}');
-        if (localCfg.apiKey && localCfg.apiSecret) {
+        if (localCfg && localCfg.apiSecret) {
+            delete localCfg.apiSecret;
+            localStorage.setItem('mangalSetu_cloudinary_config', JSON.stringify(localCfg));
+        }
+        if (localCfg && localCfg.apiKey) {
             window.CLOUDINARY_API_KEY = localCfg.apiKey;
-            window.CLOUDINARY_API_SECRET = localCfg.apiSecret;
-            return { apiKey: localCfg.apiKey, apiSecret: localCfg.apiSecret };
+            return {
+                cloudName: localCfg.cloudName || CLOUDINARY_CONFIG.cloudName,
+                apiKey: localCfg.apiKey
+            };
         }
     } catch(e) {}
-    // 2. Check Supabase app_settings (Single Source of Truth)
+
+    // 2. Check Supabase app_settings for public Cloud Name / API Key
     try {
         if (typeof supabaseGetAppSetting === 'function') {
             const remoteCfg = await supabaseGetAppSetting('cloudinary_credentials');
-            if (remoteCfg && remoteCfg.apiKey && remoteCfg.apiSecret) {
+            if (remoteCfg && remoteCfg.apiKey) {
                 window.CLOUDINARY_API_KEY = remoteCfg.apiKey;
-                window.CLOUDINARY_API_SECRET = remoteCfg.apiSecret;
-                return { apiKey: remoteCfg.apiKey, apiSecret: remoteCfg.apiSecret };
+                return {
+                    cloudName: remoteCfg.cloudName || CLOUDINARY_CONFIG.cloudName,
+                    apiKey: remoteCfg.apiKey
+                };
             }
         }
     } catch(e) {}
-    // 3. Fallback to production credentials
-    const defaultKey = CLOUDINARY_CONFIG.apiKey || '291872119936329';
-    const defaultSecret = CLOUDINARY_CONFIG.apiSecret || 'Iv-UiwGFrG3h2nUk4rdbf6av_gQ';
+
+    const defaultKey = CLOUDINARY_CONFIG.apiKey || '756338361798223';
     window.CLOUDINARY_API_KEY = defaultKey;
-    window.CLOUDINARY_API_SECRET = defaultSecret;
-    return { apiKey: defaultKey, apiSecret: defaultSecret };
+    return { cloudName: CLOUDINARY_CONFIG.cloudName || 'yohel4bd', apiKey: defaultKey };
 }
 
 /**
  * Delete a single image from Cloudinary
- * Supports delete_token and signed destroy
+ * Uses temporary delete_token when available, or delegates strictly to the Supabase Edge Function
  */
 async function deleteFromCloudinary(publicIdOrUrl, options = {}) {
     if (!publicIdOrUrl) return { success: false, reason: 'Empty identifier' };
     const publicId = publicIdOrUrl.includes('http') ? extractCloudinaryPublicId(publicIdOrUrl) : publicIdOrUrl;
     const deleteToken = options.deleteToken || null;
     const cloudName = options.cloudName || CLOUDINARY_CONFIG.cloudName || 'yohel4bd';
-    let apiKey = options.apiKey || window.CLOUDINARY_API_KEY || '';
-    let apiSecret = options.apiSecret || window.CLOUDINARY_API_SECRET || '';
-
-    if (!apiKey || !apiSecret) {
-        const creds = await resolveCloudinaryCredentials();
-        apiKey = apiKey || creds.apiKey;
-        apiSecret = apiSecret || creds.apiSecret;
-    }
 
     // Method 1: Delete by token (temporary token returned during unsigned upload)
     if (deleteToken) {
@@ -343,50 +324,25 @@ async function deleteFromCloudinary(publicIdOrUrl, options = {}) {
 
     if (!publicId) return { success: false, reason: 'Could not extract valid public_id' };
 
-    // Method 2: Signed image destroy if API credentials are provided
-    if (apiKey && apiSecret && typeof crypto !== 'undefined' && crypto.subtle) {
-        try {
-            const timestamp = Math.floor(Date.now() / 1000);
-            const toSign = `public_id=${publicId}&timestamp=${timestamp}${apiSecret}`;
-            const signature = await generateSha1Hex(toSign);
-
-            if (signature) {
-                const formData = new FormData();
-                formData.append('public_id', publicId);
-                formData.append('api_key', apiKey);
-                formData.append('timestamp', timestamp);
-                formData.append('signature', signature);
-
-                const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/destroy`, {
-                    method: 'POST',
-                    body: formData
-                });
-                const data = await res.json();
-                console.info('[Cloudinary] Destroy API result for', publicId, data);
-                return { success: data.result === 'ok' || data.result === 'not found', result: data };
-            }
-        } catch (err) {
-            console.warn('[Cloudinary] Signed destroy notice:', err);
-        }
+    // Method 2: Delegate signed destroy strictly to backend Supabase Edge Function (never sign on client)
+    const results = await deleteMultipleCloudinaryImages([publicIdOrUrl]);
+    if (Array.isArray(results) && results.length > 0) {
+        return results[0];
     }
-
-    console.info(`[Cloudinary] Photo public_id logged for purge: "${publicId}"`);
-    return { success: true, publicId, note: 'Purge recorded' };
+    return { success: false, publicId, reason: 'Backend Edge Function purge failed or unavailable' };
 }
 
 /**
- * Delete multiple Cloudinary images (photos array or list of URLs)
+ * Delete multiple Cloudinary images strictly via Supabase Edge Function (server-side API Secret)
  */
 async function deleteMultipleCloudinaryImages(items = []) {
     if (!Array.isArray(items) || items.length === 0) return [];
-    console.info(`[Cloudinary] Purging ${items.length} photo asset(s)...`);
+    const cleanItems = items.filter(i => typeof i === 'string' && i.trim().length > 0);
+    if (cleanItems.length === 0) return [];
+    console.info(`[Cloudinary] Purging ${cleanItems.length} photo asset(s) via backend Edge Function...`);
 
-    // Ensure Cloudinary API credentials are ready
-    const creds = await resolveCloudinaryCredentials();
-
-    // Method A: Call Supabase Edge Function to securely destroy via backend API Secret
     try {
-        const edgeUrl = 'https://zlxxegebqyatlpiyvggh.supabase.co/functions/v1/delete-cloudinary-image';
+        const edgeUrl = 'https://zlxxegebqyatlpiyvggh.supabase.co/functions/v1/smart-worker';
         const anonKey = (typeof SUPABASE_CONFIG !== 'undefined' && SUPABASE_CONFIG.anonKey) || window.SUPABASE_ANON_KEY || 'sb_publishable_iRLyJJVLkpOUhjMxSD-uAA_HhpEemI0';
         const res = await fetch(edgeUrl, {
             method: 'POST',
@@ -396,8 +352,8 @@ async function deleteMultipleCloudinaryImages(items = []) {
                 'Authorization': `Bearer ${anonKey}`
             },
             body: JSON.stringify({
-                imageUrls: items.filter(i => typeof i === 'string' && i.includes('http')),
-                publicIds: items.filter(i => typeof i === 'string' && !i.includes('http'))
+                imageUrls: cleanItems.filter(i => i.includes('http')),
+                publicIds: cleanItems.filter(i => !i.includes('http'))
             })
         });
         if (res.ok) {
@@ -406,19 +362,14 @@ async function deleteMultipleCloudinaryImages(items = []) {
                 console.info('[Cloudinary] Successfully purged via Edge Function:', data);
                 return data.results || [];
             }
+        } else {
+            console.warn('[Cloudinary] Edge Function purge returned status:', res.status);
         }
-    } catch(edgeErr) {
-        // Edge function unavailable, proceeding to signed destroy fallback
+    } catch (edgeErr) {
+        console.warn('[Cloudinary] Edge Function purge unavailable:', edgeErr);
     }
 
-    // Method B: Client-side direct signed destroy fallback
-    const results = [];
-    for (const item of items) {
-        if (!item) continue;
-        const res = await deleteFromCloudinary(item, creds);
-        results.push(res);
-    }
-    return results;
+    return [];
 }
 
 // Global exports

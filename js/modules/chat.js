@@ -1720,14 +1720,17 @@ function requestCard(r, kind) {
         ? p.img
         : ((kind === 'received' ? r.senderPhoto : r.receiverPhoto) || fallbackAvatar);
 
-    const cardThumb = (typeof getAvatarThumbUrl === 'function') ? getAvatarThumbUrl(cardImg, 120) : cardImg;
+    const rawCardThumb = (typeof getAvatarThumbUrl === 'function') ? getAvatarThumbUrl(cardImg, 120) : cardImg;
+    const cardThumb = (typeof sanitizeSafeImageUrl === 'function') ? sanitizeSafeImageUrl(rawCardThumb, fallbackAvatar) : fallbackAvatar;
+    const safeAge = escapeHtml(String(p.age || ''));
+    const safeDate = escapeHtml(String(r.date || 'Recently'));
 
     card.innerHTML = `
             <img src="${cardThumb}" onerror="this.onerror=null;this.src='${fallbackAvatar}';" style="width:52px;height:52px;border-radius:14px;object-fit:cover;flex-shrink:0;" loading="lazy" decoding="async" alt="${escapeHtml(cardName)}">
             <div style="flex:1;min-width:0;">
-              <div style="font-weight:800;font-size:14px;">${escapeHtml(cardName)}${p.age ? ', ' + p.age : ''}</div>
+              <div style="font-weight:800;font-size:14px;">${escapeHtml(cardName)}${safeAge ? ', ' + safeAge : ''}</div>
               <div class="p-muted" style="font-size:11.5px;"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(p.village || p.city || 'Gujarat')} · ${escapeHtml(p.community || '')}</div>
-              <div class="p-muted" style="font-size:10.5px;margin-top:2px;">${r.date || 'Recently'}</div>
+              <div class="p-muted" style="font-size:10.5px;margin-top:2px;">${safeDate}</div>
             </div>
             ${actionContent}
             `;
@@ -1820,7 +1823,9 @@ function chatThreadCard(t) {
         unreadBadgeHtml = `<span class="chat-thread-unread-pill">${unreadCount > 99 ? '99+' : unreadCount}</span>`;
     }
 
-    const resolvedThumb = (typeof getAvatarThumbUrl === 'function') ? getAvatarThumbUrl(resolvedImg, 120) : resolvedImg;
+    const rawThumb = (typeof getAvatarThumbUrl === 'function') ? getAvatarThumbUrl(resolvedImg, 120) : resolvedImg;
+    const resolvedThumb = (typeof sanitizeSafeImageUrl === 'function') ? sanitizeSafeImageUrl(rawThumb, fallbackAvatar) : fallbackAvatar;
+    const safeLastTime = (last && last.time) ? escapeHtml(String(last.time)) : '';
 
     card.innerHTML = `
             <div style="position:relative;flex-shrink:0;">
@@ -1830,7 +1835,7 @@ function chatThreadCard(t) {
             <div style="flex:1;min-width:0;">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2px;">
                 <span style="font-weight:800;font-size:14px;color:var(--text);">${escapeHtml(resolvedName)}</span>
-                <span class="p-muted" style="font-size:11px;font-weight:600;">${last && last.time ? last.time : ''}</span>
+                <span class="p-muted" style="font-size:11px;font-weight:600;">${safeLastTime}</span>
               </div>
               <div class="p-muted" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${unreadCount > 0 ? 'font-weight:700;color:var(--primary);' : ''}">
                 ${metaSnippet}
@@ -2285,39 +2290,42 @@ function renderChatMessages() {
         if (!m.id) {
             m.id = 'msg_' + Math.random().toString(36).substring(2, 9);
         }
+        const safeDomMsgId = String(m.id).replace(/[^a-zA-Z0-9_-]/g, '_');
+        const safeMsgIdAttr = escapeHtml(String(m.id));
+        const safeMsgTime = escapeHtml(String(m.time || ''));
         const isMe = m.from === 'me';
         const isDeleted = !!(m.isDeleted || m.is_deleted);
         const isEditingThis = editingMessageId === m.id;
         const row = document.createElement('div');
         row.className = `chat-msg-row ${isMe ? 'msg-me' : 'msg-them'}`;
-        row.id = `msgRow-${m.id}`;
+        row.id = `msgRow-${safeDomMsgId}`;
 
         if (isDeleted) {
             // WhatsApp-style Deleted Message Bubble
             const deletedText = isMe ? '<i class="fa-solid fa-ban" style="font-size:12px;opacity:0.75;"></i> You deleted this message' : '<i class="fa-solid fa-ban" style="font-size:12px;opacity:0.75;"></i> This message was deleted';
             if (isMe) {
                 row.innerHTML = `
-                    <div class="chat-msg-actions-popup" id="actions-${m.id}">
-                        <button type="button" class="chat-bubble-action-btn btn-delete" onclick="promptDeleteChatMessage('${m.id}', event)" title="Delete for me">
+                    <div class="chat-msg-actions-popup" id="actions-${safeDomMsgId}">
+                        <button type="button" class="chat-bubble-action-btn btn-delete" data-msgid="${safeMsgIdAttr}" onclick="promptDeleteChatMessage(this.dataset.msgid, event)" title="Delete for me">
                             <i class="fa-solid fa-trash-can"></i>
                         </button>
                     </div>
-                    <div class="chat-bubble bubble-me is-deleted" onclick="toggleChatMessageActions('${m.id}', event)" title="Deleted message">
+                    <div class="chat-bubble bubble-me is-deleted" data-msgid="${safeMsgIdAttr}" onclick="toggleChatMessageActions(this.dataset.msgid, event)" title="Deleted message">
                         <div class="chat-bubble-text chat-deleted-text">${deletedText}</div>
                         <div class="chat-bubble-meta">
-                            <span class="chat-bubble-time">${m.time || ''}</span>
+                            <span class="chat-bubble-time">${safeMsgTime}</span>
                         </div>
                     </div>`;
             } else {
                 row.innerHTML = `
-                    <div class="chat-bubble bubble-them is-deleted" onclick="toggleChatMessageActions('${m.id}', event)" title="Deleted message">
+                    <div class="chat-bubble bubble-them is-deleted" data-msgid="${safeMsgIdAttr}" onclick="toggleChatMessageActions(this.dataset.msgid, event)" title="Deleted message">
                         <div class="chat-bubble-text chat-deleted-text">${deletedText}</div>
                         <div class="chat-bubble-meta">
-                            <span class="chat-bubble-time">${m.time || ''}</span>
+                            <span class="chat-bubble-time">${safeMsgTime}</span>
                         </div>
                     </div>
-                    <div class="chat-msg-actions-popup" id="actions-${m.id}">
-                        <button type="button" class="chat-bubble-action-btn btn-delete" onclick="promptDeleteChatMessage('${m.id}', event)" title="Delete for me">
+                    <div class="chat-msg-actions-popup" id="actions-${safeDomMsgId}">
+                        <button type="button" class="chat-bubble-action-btn btn-delete" data-msgid="${safeMsgIdAttr}" onclick="promptDeleteChatMessage(this.dataset.msgid, event)" title="Delete for me">
                             <i class="fa-solid fa-trash-can"></i>
                         </button>
                     </div>`;
@@ -2329,33 +2337,33 @@ function renderChatMessages() {
                 : `<i class="fa-solid fa-check-double chat-bubble-check" style="color:rgba(255,255,255,0.7);font-size:11px;" title="Delivered"></i>`;
 
             row.innerHTML = `
-                <div class="chat-msg-actions-popup" id="actions-${m.id}">
-                    <button type="button" class="chat-bubble-action-btn btn-edit" onclick="startEditChatMessage('${m.id}', event)" title="Edit Message">
+                <div class="chat-msg-actions-popup" id="actions-${safeDomMsgId}">
+                    <button type="button" class="chat-bubble-action-btn btn-edit" data-msgid="${safeMsgIdAttr}" onclick="startEditChatMessage(this.dataset.msgid, event)" title="Edit Message">
                         <i class="fa-solid fa-pen"></i>
                     </button>
-                    <button type="button" class="chat-bubble-action-btn btn-delete" onclick="promptDeleteChatMessage('${m.id}', event)" title="Delete Message">
+                    <button type="button" class="chat-bubble-action-btn btn-delete" data-msgid="${safeMsgIdAttr}" onclick="promptDeleteChatMessage(this.dataset.msgid, event)" title="Delete Message">
                         <i class="fa-solid fa-trash-can"></i>
                     </button>
                 </div>
-                <div class="chat-bubble bubble-me ${isEditingThis ? 'is-editing' : ''}" onclick="toggleChatMessageActions('${m.id}', event)" title="Click to edit or delete">
+                <div class="chat-bubble bubble-me ${isEditingThis ? 'is-editing' : ''}" data-msgid="${safeMsgIdAttr}" onclick="toggleChatMessageActions(this.dataset.msgid, event)" title="Click to edit or delete">
                     <div class="chat-bubble-text">${escapeHtml(m.text || '')}</div>
                     <div class="chat-bubble-meta">
                         ${m.edited ? '<span class="chat-bubble-edited"><i class="fa-solid fa-pen-nib" style="font-size:9px;margin-right:2px;"></i>Edited</span>' : ''}
-                        <span class="chat-bubble-time">${m.time || ''}</span>
+                        <span class="chat-bubble-time">${safeMsgTime}</span>
                         ${checkIconHtml}
                     </div>
                 </div>`;
         } else {
             row.innerHTML = `
-                <div class="chat-bubble bubble-them" onclick="toggleChatMessageActions('${m.id}', event)" title="Click for options">
+                <div class="chat-bubble bubble-them" data-msgid="${safeMsgIdAttr}" onclick="toggleChatMessageActions(this.dataset.msgid, event)" title="Click for options">
                     <div class="chat-bubble-text">${escapeHtml(m.text || '')}</div>
                     <div class="chat-bubble-meta">
                         ${m.edited ? '<span class="chat-bubble-edited"><i class="fa-solid fa-pen-nib" style="font-size:9px;margin-right:2px;"></i>Edited</span>' : ''}
-                        <span class="chat-bubble-time">${m.time || ''}</span>
+                        <span class="chat-bubble-time">${safeMsgTime}</span>
                     </div>
                 </div>
-                <div class="chat-msg-actions-popup" id="actions-${m.id}">
-                    <button type="button" class="chat-bubble-action-btn btn-delete" onclick="promptDeleteChatMessage('${m.id}', event)" title="Delete Message">
+                <div class="chat-msg-actions-popup" id="actions-${safeDomMsgId}">
+                    <button type="button" class="chat-bubble-action-btn btn-delete" data-msgid="${safeMsgIdAttr}" onclick="promptDeleteChatMessage(this.dataset.msgid, event)" title="Delete Message">
                         <i class="fa-solid fa-trash-can"></i>
                     </button>
                 </div>`;

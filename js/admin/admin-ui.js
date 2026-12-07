@@ -745,14 +745,14 @@
                     : `<div class="caste-dropdown-header"><span>Matching Communities</span><span>${matches.length} Found</span></div>`;
 
                 dd.innerHTML = headerText + matches.map(c => {
-                    const safeName = c.name.replace(/'/g, "\\'");
-                    const safeGuj = (c.guj || '').replace(/'/g, "\\'");
+                    const safeName = escapeHtmlAdmin(c.name || '');
+                    const safeGuj = escapeHtmlAdmin(c.guj || '');
                     return `
-                        <div class="caste-option" onclick="selectAdminEditCaste('${safeName}', '${safeGuj}')">
+                        <div class="caste-option" data-caste="${safeName}" data-guj="${safeGuj}" onclick="selectAdminEditCaste(this.dataset.caste, this.dataset.guj)">
                             <div style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;">
                                 <span class="caste-opt-badge"><i class="fa-solid fa-layer-group" style="font-size:9.5px;"></i> ${escapeHtmlAdmin(c.group || 'Community')}</span>
                                 <div style="font-weight:700;font-size:13px;color:var(--text);">
-                                    ${escapeHtmlAdmin(c.name)} <span style="font-size:12px;color:var(--text-muted);font-weight:500;">(${escapeHtmlAdmin(c.guj || '')})</span>
+                                    ${safeName} <span style="font-size:12px;color:var(--text-muted);font-weight:500;">(${safeGuj})</span>
                                 </div>
                             </div>
                             <i class="fa-solid fa-circle-check" style="color:var(--primary);font-size:13px;opacity:0.35;"></i>
@@ -777,8 +777,10 @@
             }
 
             if (chip && chipTxt) {
-                const displayGuj = gujName ? ` <span style="font-size:12px;opacity:0.85;font-weight:500;">(${gujName})</span>` : '';
-                chipTxt.innerHTML = `<i class="fa-solid fa-users" style="margin-right:8px;color:var(--primary);"></i><b>${casteName}</b>${displayGuj}`;
+                const safeCaste = escapeHtmlAdmin(casteName || '');
+                const safeGuj = escapeHtmlAdmin(gujName || '');
+                const displayGuj = safeGuj ? ` <span style="font-size:12px;opacity:0.85;font-weight:500;">(${safeGuj})</span>` : '';
+                chipTxt.innerHTML = `<i class="fa-solid fa-users" style="margin-right:8px;color:var(--primary);"></i><b>${safeCaste}</b>${displayGuj}`;
                 chip.style.display = 'flex';
                 chip.classList.add('active');
             }
@@ -1070,16 +1072,20 @@
                     img: 'images/default_avatar.png'
                 };
                 const direction = i.fromUserId === userId ? 'Sent to' : 'Received from';
-                const otherThumb = (typeof getAvatarThumbUrl === 'function' && other.img)
+                const rawOtherThumb = (typeof getAvatarThumbUrl === 'function' && other.img)
                     ? getAvatarThumbUrl(other.img, 100)
                     : (other.img || 'images/default_avatar.png');
+                const otherThumb = (typeof sanitizeSafeImageUrlAdmin === 'function')
+                    ? sanitizeSafeImageUrlAdmin(rawOtherThumb, 'images/default_avatar.png')
+                    : 'images/default_avatar.png';
+                const safeStatusCls = String(i.status || 'pending').replace(/[^a-zA-Z0-9_-]/g, '');
                 const row = document.createElement('div');
                 row.className = 'row-item';
                 row.style.marginBottom = '8px';
                 row.innerHTML = `
-      <img class="ravatar" src="${otherThumb}" alt="${other.name || 'Member'}" onerror="this.onerror=null;this.src='images/default_avatar.png';">
-      <div class="rbody"><div class="rtitle" style="font-size:13px;">${direction} ${other.name || 'Member'}</div><div class="rsub">${i.date}</div></div>
-      <span class="status-badge ${i.status}">${fmtStatus(i.status)}</span>`;
+      <img class="ravatar" src="${otherThumb}" alt="${escapeHtmlAdmin(other.name || 'Member')}" onerror="this.onerror=null;this.src='images/default_avatar.png';">
+      <div class="rbody"><div class="rtitle" style="font-size:13px;">${escapeHtmlAdmin(direction)} ${escapeHtmlAdmin(other.name || 'Member')}</div><div class="rsub">${escapeHtmlAdmin(i.date || '')}</div></div>
+      <span class="status-badge ${safeStatusCls}">${fmtStatus(i.status)}</span>`;
                 row.addEventListener('click', () => openInterestDetail(i.id));
                 wrap.appendChild(row);
             });

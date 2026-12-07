@@ -270,8 +270,9 @@ function renderUserNotifs() {
     notifs.forEach(n => {
         const unreadCls = n.unread ? ' unread' : '';
         const icon = (n.icon || 'fa-bell').replace(/[^a-zA-Z0-9_-]/g, '');
+        const safeNotifId = esc(String(n.id || ''));
         html += `
-            <div class="notif-item${unreadCls}" onclick="handleUserNotifClick('${n.id}')" style="cursor:pointer;">
+            <div class="notif-item${unreadCls}" data-notif-id="${safeNotifId}" onclick="handleUserNotifClick(this.dataset.notifId)" style="cursor:pointer;">
                 <div class="nicon"><i class="fa-solid ${icon}"></i></div>
                 <div style="flex:1;min-width:0;">
                     <div class="ntxt">${esc(n.title)}</div>

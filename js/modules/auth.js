@@ -840,7 +840,8 @@ function restoreRegFormFields(step, regData) {
         const searchWrap = document.getElementById('regCasteSearchWrap');
         if (input) input.value = regData.caste;
         if (chip && chipTxt) {
-            chipTxt.innerHTML = `<i class="fa-solid fa-users" style="margin-right:8px;color:var(--primary);"></i><b>${regData.caste}</b>`;
+            const safeCaste = (typeof escapeHtml === 'function') ? escapeHtml(regData.caste) : String(regData.caste).replace(/[&<>"']/g, '');
+            chipTxt.innerHTML = `<i class="fa-solid fa-users" style="margin-right:8px;color:var(--primary);"></i><b>${safeCaste}</b>`;
             chip.style.display = 'flex';
             chip.classList.add('active');
         }

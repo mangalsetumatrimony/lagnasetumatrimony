@@ -24,8 +24,8 @@ serve(async (req) => {
     const { publicIds, imageUrls } = await req.json();
 
     const cloudName = Deno.env.get("CLOUDINARY_CLOUD_NAME") || "yohel4bd";
-    const apiKey = Deno.env.get("CLOUDINARY_API_KEY") || "291872119936329";
-    const apiSecret = Deno.env.get("CLOUDINARY_API_SECRET") || "Iv-UiwGFrG3h2nUk4rdbf6av_gQ";
+    const apiKey = Deno.env.get("CLOUDINARY_API_KEY") || "756338361798223";
+    const apiSecret = Deno.env.get("CLOUDINARY_API_SECRET") || "";
 
     if (!apiKey || !apiSecret) {
       console.warn("[Cloudinary Edge] API credentials not set in environment secrets.");
@@ -48,11 +48,34 @@ serve(async (req) => {
     if (Array.isArray(imageUrls)) {
       imageUrls.forEach((url: string) => {
         if (typeof url === "string" && url.includes("res.cloudinary.com")) {
-          const clean = url.split("?")[0].split("#")[0];
-          const match = clean.match(/\/upload\/(?:v\d+\/)?(.+?)(?:\.[a-zA-Z0-9]+)?$/);
-          if (match && match[1]) {
-            const rawId = match[1].replace(/^(?:[a-z]_[a-zA-Z0-9_,-]+\/)+/, "");
-            idsToDelete.add(rawId);
+          const uploadMarker = "/upload/";
+          const idx = url.indexOf(uploadMarker);
+          if (idx !== -1) {
+            const afterUpload = url.substring(idx + uploadMarker.length).split("?")[0].split("#")[0];
+            const parts = afterUpload.split("/").filter(Boolean);
+            const cleanParts: string[] = [];
+            let reachedPublicPath = false;
+            for (const p of parts) {
+              if (!reachedPublicPath) {
+                if (/^v\d+$/.test(p)) {
+                  reachedPublicPath = true;
+                  continue;
+                }
+                if (p.includes("_") || p.includes(",")) {
+                  continue; // Skip transformation segments (e.g. c_fill,w_420,...)
+                }
+              }
+              reachedPublicPath = true;
+              cleanParts.push(p);
+            }
+            let fullPath = cleanParts.join("/");
+            const dotIdx = fullPath.lastIndexOf(".");
+            if (dotIdx > 0) {
+              fullPath = fullPath.substring(0, dotIdx);
+            }
+            if (fullPath) {
+              idsToDelete.add(fullPath);
+            }
           }
         }
       });

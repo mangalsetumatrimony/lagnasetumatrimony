@@ -118,6 +118,7 @@ window.escapeHtml = escapeHtmlAdmin;
             let payBadge = '';
             let quickActionsHtml = '';
 
+            const safeUidAttr = escapeHtmlAdmin(String(u.id));
             if (isGirl) {
                 payBadge = '<span class="status-badge paid"><i class="fa-solid fa-heart"></i> Free</span>';
             } else if (isPaid) {
@@ -125,23 +126,23 @@ window.escapeHtml = escapeHtmlAdmin;
             } else if (isExpired) {
                 payBadge = '<span class="status-badge" style="background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;font-weight:700;"><i class="fa-solid fa-clock-rotate-left"></i> Expired ₹199</span>';
                 quickActionsHtml = `
-                    <button class="btn btn-sm" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:3px 8px;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(5,150,105,0.25);" onclick="event.stopPropagation();adminApproveBoyPass('${u.id}')" title="Renew / Approve ₹199 Pass">
+                    <button class="btn btn-sm" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:3px 8px;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(5,150,105,0.25);" data-uid="${safeUidAttr}" onclick="event.stopPropagation();adminApproveBoyPass(this.dataset.uid)" title="Renew / Approve ₹199 Pass">
                         <i class="fa-solid fa-rotate"></i> Renew
                     </button>`;
             } else if (isRejected) {
                 payBadge = '<span class="status-badge" style="background:#FEE2E2;color:#DC2626;border:1px solid #FCA5A5;font-weight:700;" title="Reason: ' + escapeHtmlAdmin(u.rejectReason || '') + '"><i class="fa-solid fa-ban"></i> Rejected ₹199</span>';
                 quickActionsHtml = `
-                    <button class="btn btn-sm" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:3px 8px;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(5,150,105,0.25);" onclick="event.stopPropagation();adminApproveBoyPass('${u.id}')" title="Re-Approve Pass">
+                    <button class="btn btn-sm" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:3px 8px;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(5,150,105,0.25);" data-uid="${safeUidAttr}" onclick="event.stopPropagation();adminApproveBoyPass(this.dataset.uid)" title="Re-Approve Pass">
                         <i class="fa-solid fa-circle-check"></i> Re-Approve
                     </button>`;
             } else {
                 payBadge = '<span class="status-badge pending" style="background:#FFFBEB;color:#B45309;border:1px solid #FCD34D;font-weight:700;"><i class="fa-solid fa-clock"></i> Pending ₹199</span>';
                 quickActionsHtml = `
                     <div style="display:inline-flex;gap:4px;align-items:center;">
-                        <button class="btn btn-sm" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:3px 8px;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(5,150,105,0.25);" onclick="event.stopPropagation();adminApproveBoyPass('${u.id}')" title="Approve WhatsApp Payment">
+                        <button class="btn btn-sm" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:3px 8px;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(5,150,105,0.25);" data-uid="${safeUidAttr}" onclick="event.stopPropagation();adminApproveBoyPass(this.dataset.uid)" title="Approve WhatsApp Payment">
                             <i class="fa-solid fa-circle-check"></i> Approve
                         </button>
-                        <button class="btn btn-sm" style="background:#DC2626;color:#fff;border:none;border-radius:6px;padding:3px 8px;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(220,38,38,0.2);" onclick="event.stopPropagation();openRejectPassModal('${u.id}')" title="Reject Pass with Note">
+                        <button class="btn btn-sm" style="background:#DC2626;color:#fff;border:none;border-radius:6px;padding:3px 8px;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(220,38,38,0.2);" data-uid="${safeUidAttr}" onclick="event.stopPropagation();openRejectPassModal(this.dataset.uid)" title="Reject Pass with Note">
                             <i class="fa-solid fa-circle-xmark"></i> Reject
                         </button>
                     </div>`;
@@ -156,9 +157,10 @@ window.escapeHtml = escapeHtmlAdmin;
             const photoBadge = photoCount > 1 ? `<span style="display:inline-flex;align-items:center;gap:3px;font-size:10.5px;color:var(--primary);font-weight:700;"><i class="fa-solid fa-camera"></i> ${photoCount}</span> • ` : '';
             const emailDisplay = (u.rawEmail || u.email || (u.raw_data && u.raw_data.email) || '').trim();
             const casteShort = (u.community || u.caste || '').trim();
+            const safeAvatar = sanitizeSafeImageUrlAdmin(u.img || ((u.photos && u.photos[0]) || ''), 'images/default_avatar.png');
 
             row.innerHTML = `
-    <img class="ravatar" src="${u.img || ((u.photos && u.photos[0]) || '')}" alt="${escapeHtmlAdmin(u.name || '')}">
+    <img class="ravatar" src="${safeAvatar}" alt="${escapeHtmlAdmin(u.name || '')}" onerror="this.onerror=null;this.src='images/default_avatar.png';">
     <div class="rbody">
       <div class="rtitle">${escapeHtmlAdmin(u.name || '')}${isSuspended ? ' <span style="color:var(--error);font-size:11px;font-weight:800;">(Suspended)</span>' : ''}</div>
       <div class="rsub">${photoBadge}${emailDisplay ? `<strong style="color:var(--primary);"><i class="fa-solid fa-envelope" style="font-size:10px;"></i> ${escapeHtmlAdmin(emailDisplay)}</strong> • ` : ''}<i class="fa-solid fa-location-dot"></i> ${escapeHtmlAdmin(u.village || u.city || '')}${u.district ? ', ' + escapeHtmlAdmin(u.district) : ''} • ${isGirl ? 'Girl' : 'Boy'}${casteShort ? ` • ${escapeHtmlAdmin(casteShort)}` : ''}</div>
@@ -254,10 +256,12 @@ window.escapeHtml = escapeHtmlAdmin;
             }
             if (photos.length === 0 && u.img) photos = [u.img];
 
+            const safeDetailUidAttr = escapeHtmlAdmin(String(u.id));
+            const safeHeroAvatar = sanitizeSafeImageUrlAdmin(u.img || (photos[0] || ''), 'images/default_avatar.png');
             el.innerHTML = `
     <div class="center-txt" style="margin:6px 0 6px;">
-      <img src="${u.img || (photos[0] || '')}" style="width:96px;height:96px;border-radius:50%;object-fit:cover;margin:0 auto 12px;box-shadow:var(--shadow-card);border:3px solid #fff;" alt="">
-      <div class="h-display h-lg">${escapeHtmlAdmin(u.name || '')}, ${u.age || ''}</div>
+      <img src="${safeHeroAvatar}" style="width:96px;height:96px;border-radius:50%;object-fit:cover;margin:0 auto 12px;box-shadow:var(--shadow-card);border:3px solid #fff;" alt="${escapeHtmlAdmin(u.name || '')}" onerror="this.onerror=null;this.src='images/default_avatar.png';">
+      <div class="h-display h-lg">${escapeHtmlAdmin(u.name || '')}, ${escapeHtmlAdmin(u.age || '')}</div>
       <div class="p-muted" style="font-size:12.5px;margin-top:2px;"><i class="fa-solid fa-location-dot"></i> ${escapeHtmlAdmin(u.village || u.city || '')}${u.district ? ', ' + escapeHtmlAdmin(u.district) : ''}</div>
       <div style="display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap;">
         <span class="status-badge ${isGirl ? 'female' : 'male'}">${isGirl ? 'Girl' : 'Boy'}</span>
@@ -301,7 +305,7 @@ window.escapeHtml = escapeHtmlAdmin;
       <p style="font-size:12px;color:#78350F;line-height:1.45;margin:0 0 12px;">
         આ ઉમેદવારનો ૩૦ દિવસનો પાસ પૂરો થઈ ગયો છે. જો તેમણે ફરી ₹199 નું રીન્યુઅલ પેમેન્ટ કર્યું હોય, તો નીચે ક્લિક કરીને ફરીથી ૩૦ દિવસ માટે એક્ટિવ કરો.
       </p>
-      <button class="btn" style="background:#059669;color:#fff;border:none;border-radius:10px;padding:11px 16px;font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:8px;cursor:pointer;width:100%;justify-content:center;box-shadow:0 3px 12px rgba(5,150,105,0.3);" onclick="adminApproveBoyPass('${u.id}')">
+      <button class="btn" style="background:#059669;color:#fff;border:none;border-radius:10px;padding:11px 16px;font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:8px;cursor:pointer;width:100%;justify-content:center;box-shadow:0 3px 12px rgba(5,150,105,0.3);" data-uid="${safeDetailUidAttr}" onclick="adminApproveBoyPass(this.dataset.uid)">
         <i class="fa-solid fa-rotate"></i> Renew ₹199 Pass (નવો ૩૦ દિવસનો પાસ શરૂ કરો)
       </button>
     </div>` : ''}
@@ -317,7 +321,7 @@ window.escapeHtml = escapeHtmlAdmin;
       <div style="background:#fff;border:1px solid #FECACA;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#7F1D1D;line-height:1.5;margin-bottom:12px;">
         <b>રિજેક્શન કારણ / Reason:</b> ${escapeHtmlAdmin(u.rejectReason || 'અમાન્ય અથવા અસ્પષ્ટ સ્ક્રીનશોટ')}
       </div>
-      <button class="btn" style="background:#059669;color:#fff;border:none;border-radius:10px;padding:11px 16px;font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:8px;cursor:pointer;width:100%;justify-content:center;box-shadow:0 3px 12px rgba(5,150,105,0.3);" onclick="adminApproveBoyPass('${u.id}')">
+      <button class="btn" style="background:#059669;color:#fff;border:none;border-radius:10px;padding:11px 16px;font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:8px;cursor:pointer;width:100%;justify-content:center;box-shadow:0 3px 12px rgba(5,150,105,0.3);" data-uid="${safeDetailUidAttr}" onclick="adminApproveBoyPass(this.dataset.uid)">
         <i class="fa-solid fa-circle-check"></i> Re-Approve ₹199 Pass (જો ફરી સાચું પેમેન્ટ મોકલ્યું હોય)
       </button>
     </div>` : ''}
@@ -334,10 +338,10 @@ window.escapeHtml = escapeHtmlAdmin;
         જો આ ઉમેદવારે WhatsApp પર ₹199 નો UPI પેમેન્ટ સ્ક્રીનશોટ મોકલ્યો હોય, તો નીચેથી Approve કરો અથવા જો સ્ક્રીનશોટ ખોટો હોય તો Reject કરો.
       </p>
       <div style="display:flex;gap:10px;">
-        <button class="btn" style="background:#059669;color:#fff;border:none;border-radius:10px;padding:11px 16px;font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;justify-content:center;box-shadow:0 3px 12px rgba(5,150,105,0.3);" onclick="adminApproveBoyPass('${u.id}')">
+        <button class="btn" style="background:#059669;color:#fff;border:none;border-radius:10px;padding:11px 16px;font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;justify-content:center;box-shadow:0 3px 12px rgba(5,150,105,0.3);" data-uid="${safeDetailUidAttr}" onclick="adminApproveBoyPass(this.dataset.uid)">
           <i class="fa-solid fa-circle-check"></i> ✓ Approve ₹199 Pass
         </button>
-        <button class="btn" style="background:#DC2626;color:#fff;border:none;border-radius:10px;padding:11px 16px;font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;justify-content:center;box-shadow:0 3px 12px rgba(220,38,38,0.25);" onclick="openRejectPassModal('${u.id}')">
+        <button class="btn" style="background:#DC2626;color:#fff;border:none;border-radius:10px;padding:11px 16px;font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;justify-content:center;box-shadow:0 3px 12px rgba(220,38,38,0.25);" data-uid="${safeDetailUidAttr}" onclick="openRejectPassModal(this.dataset.uid)">
           <i class="fa-solid fa-circle-xmark"></i> ✕ Reject Pass
         </button>
       </div>
@@ -347,18 +351,18 @@ window.escapeHtml = escapeHtmlAdmin;
     <div class="card" style="padding:14px;margin-bottom:16px;">
       <div class="toggle-row" style="margin-bottom:12px;">
         <div><div class="tlabel" style="font-weight:700;">Live Search Visibility</div><div class="tsub">Toggle whether this profile appears in live searches</div></div>
-        <button class="toggle ${(u.visible !== false && u.visible !== 'false' && u.visible !== 0) ? 'on' : ''}" onclick="toggleVisible('${u.id}', this)"></button>
+        <button class="toggle ${(u.visible !== false && u.visible !== 'false' && u.visible !== 0) ? 'on' : ''}" data-uid="${safeDetailUidAttr}" onclick="toggleVisible(this.dataset.uid, this)"></button>
       </div>
       <div class="btn-row" style="margin-bottom:8px;">
-        <button class="btn btn-primary" style="flex:1;" onclick="openAdminEditUserModal('${u.id}')">
+        <button class="btn btn-primary" style="flex:1;" data-uid="${safeDetailUidAttr}" onclick="openAdminEditUserModal(this.dataset.uid)">
           <i class="fa-solid fa-user-pen"></i> Edit Profile Details
         </button>
       </div>
       <div class="btn-row">
-        <button class="btn btn-outline" style="flex:1;" onclick="openSuspendModal('${u.id}')">
+        <button class="btn btn-outline" style="flex:1;" data-uid="${safeDetailUidAttr}" onclick="openSuspendModal(this.dataset.uid)">
           <i class="fa-solid fa-power-off"></i> ${isSuspended ? 'Reactivate Account' : 'Suspend Account'}
         </button>
-        <button class="btn btn-danger" style="flex:1;" onclick="openDeleteModal('${u.id}')">
+        <button class="btn btn-danger" style="flex:1;" data-uid="${safeDetailUidAttr}" onclick="openDeleteModal(this.dataset.uid)">
           <i class="fa-solid fa-trash"></i> Delete Account
         </button>
       </div>
@@ -398,12 +402,12 @@ window.escapeHtml = escapeHtmlAdmin;
       ${photos.map((pUrl, idx) => {
           const isMain = idx === 0;
           const badgeTxt = isMain ? 'Slot 1 (Main Profile)' : `Photo ${idx + 1}`;
-          const safeUrl = escapeHtmlAdmin(pUrl);
+          const safeUrl = sanitizeSafeImageUrlAdmin(pUrl, 'images/default_avatar.png');
           const safeName = escapeHtmlAdmin(u.name || 'Member');
           return `
-          <div class="admin-photo-card" onclick="openAdminPhotoPreview('${safeUrl}', '${safeName} - ${badgeTxt}', '${badgeTxt}')" title="Click to view full photo">
+          <div class="admin-photo-card" data-url="${escapeHtmlAdmin(safeUrl)}" data-title="${safeName} - ${badgeTxt}" data-badge="${badgeTxt}" onclick="openAdminPhotoPreview(this.dataset.url, this.dataset.title, this.dataset.badge)" title="Click to view full photo">
             <span class="photo-badge ${isMain ? 'main' : ''}">${badgeTxt}</span>
-            <img src="${safeUrl}" alt="${safeName} photo ${idx + 1}">
+            <img src="${safeUrl}" alt="${safeName} photo ${idx + 1}" onerror="this.onerror=null;this.src='images/default_avatar.png';">
             <div class="photo-zoom-hint"><i class="fa-solid fa-expand"></i></div>
           </div>`;
       }).join('')}
@@ -546,13 +550,16 @@ window.escapeHtml = escapeHtmlAdmin;
 
                 const row = document.createElement('div');
                 row.className = 'row-item';
+                const safeFromImg = sanitizeSafeImageUrlAdmin(from.img, 'images/default_avatar.png');
+                const safeToImg = sanitizeSafeImageUrlAdmin(to.img, 'images/default_avatar.png');
+                const safeStatusCls = String(i.status || 'pending').replace(/[^a-zA-Z0-9_-]/g, '');
                 row.innerHTML = `
-      <div class="pair-row"><img src="${escapeHtmlAdmin(from.img)}" alt="${escapeHtmlAdmin(from.name)}"><img src="${escapeHtmlAdmin(to.img)}" alt="${escapeHtmlAdmin(to.name)}"></div>
+      <div class="pair-row"><img src="${safeFromImg}" alt="${escapeHtmlAdmin(from.name)}"><img src="${safeToImg}" alt="${escapeHtmlAdmin(to.name)}"></div>
       <div class="rbody" style="margin-left:6px;">
         <div class="rtitle" style="font-size:13px;">${escapeHtmlAdmin(from.name)} <i class="fa-solid fa-arrow-right pair-arrow"></i> ${escapeHtmlAdmin(to.name)}</div>
         <div class="rsub">${escapeHtmlAdmin(i.date || '')}${i.senderCaste ? ' · ' + escapeHtmlAdmin(i.senderCaste) : ''}</div>
       </div>
-      <span class="status-badge ${(i.status || 'pending').toLowerCase()}">${fmtStatus(i.status)}</span>
+      <span class="status-badge ${safeStatusCls}">${fmtStatus(i.status)}</span>
       <i class="fa-solid fa-chevron-right chev"></i>`;
                 row.addEventListener('click', () => openInterestDetail(i.id));
                 wrap.appendChild(row);
@@ -609,20 +616,25 @@ window.escapeHtml = escapeHtmlAdmin;
             };
 
             if (!el) return;
+            const safeStatusCls = String(i.status || 'pending').toLowerCase().replace(/[^a-zA-Z0-9_-]/g, '');
+            const safeFromImg = sanitizeSafeImageUrlAdmin(from.img, 'images/default_avatar.png');
+            const safeToImg = sanitizeSafeImageUrlAdmin(to.img, 'images/default_avatar.png');
+            const safeFromId = escapeHtmlAdmin(String(from.id || ''));
+            const safeToId = escapeHtmlAdmin(String(to.id || ''));
             el.innerHTML = `
     <div class="center-txt" style="margin-bottom:18px;">
-      <span class="status-badge ${(i.status || 'pending').toLowerCase()}" style="font-size:12px;padding:7px 16px;">${fmtStatus(i.status)}</span>
+      <span class="status-badge ${safeStatusCls}" style="font-size:12px;padding:7px 16px;">${fmtStatus(i.status)}</span>
       <div class="p-muted" style="margin-top:8px;font-size:12px;">${escapeHtmlAdmin(i.date || '')}</div>
     </div>
     <div style="display:flex;align-items:center;justify-content:center;gap:18px;margin-bottom:22px;">
-      <div class="center-txt" style="cursor:pointer;" onclick="openUserDetail('${from.id}')">
-        <img src="${escapeHtmlAdmin(from.img)}" style="width:72px;height:72px;border-radius:20px;object-fit:cover;box-shadow:var(--shadow-card);" alt="${escapeHtmlAdmin(from.name)}">
+      <div class="center-txt" style="cursor:pointer;" data-uid="${safeFromId}" onclick="openUserDetail(this.dataset.uid)">
+        <img src="${safeFromImg}" style="width:72px;height:72px;border-radius:20px;object-fit:cover;box-shadow:var(--shadow-card);" alt="${escapeHtmlAdmin(from.name)}">
         <div style="font-weight:800;font-size:13px;margin-top:8px;">${escapeHtmlAdmin(from.name)}</div>
         <div class="p-muted" style="font-size:11px;">Sender</div>
       </div>
       <i class="fa-solid fa-heart" style="color:var(--primary);font-size:20px;"></i>
-      <div class="center-txt" style="cursor:pointer;" onclick="openUserDetail('${to.id}')">
-        <img src="${escapeHtmlAdmin(to.img)}" style="width:72px;height:72px;border-radius:20px;object-fit:cover;box-shadow:var(--shadow-card);" alt="${escapeHtmlAdmin(to.name)}">
+      <div class="center-txt" style="cursor:pointer;" data-uid="${safeToId}" onclick="openUserDetail(this.dataset.uid)">
+        <img src="${safeToImg}" style="width:72px;height:72px;border-radius:20px;object-fit:cover;box-shadow:var(--shadow-card);" alt="${escapeHtmlAdmin(to.name)}">
         <div style="font-weight:800;font-size:13px;margin-top:8px;">${escapeHtmlAdmin(to.name)}</div>
         <div class="p-muted" style="font-size:11px;">Receiver</div>
       </div>
@@ -632,12 +644,12 @@ window.escapeHtml = escapeHtmlAdmin;
     <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-paper-plane"></i> Sent by</div><div class="dval">${escapeHtmlAdmin(from.name)}</div></div>
     <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-inbox"></i> Sent to</div><div class="dval">${escapeHtmlAdmin(to.name)}</div></div>
     <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-clock"></i> Sent</div><div class="dval">${escapeHtmlAdmin(i.date || '')}</div></div>
-    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-circle-info"></i> Status</div><div class="dval"><span class="status-badge ${(i.status || 'pending').toLowerCase()}">${fmtStatus(i.status)}</span></div></div>
+    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-circle-info"></i> Status</div><div class="dval"><span class="status-badge ${safeStatusCls}">${fmtStatus(i.status)}</span></div></div>
 
     ${(i.status || '').toLowerCase() === 'accepted' ? `
     <div class="section-label">Conversation</div>
     <p class="p-muted" style="margin-top:-8px;margin-bottom:12px;">This request turned into a match — view live chat messages for safety and moderation.</p>
-    <button class="btn btn-outline" onclick="openChatMonitor('${from.id}', '${to.id}')"><i class="fa-solid fa-comments"></i> View live conversation</button>
+    <button class="btn btn-outline" data-from="${safeFromId}" data-to="${safeToId}" onclick="openChatMonitor(this.dataset.from, this.dataset.to)"><i class="fa-solid fa-comments"></i> View live conversation</button>
     ` : ''}
 
     <button class="btn btn-ghost" style="margin-top:18px;" onclick="goBack()"><i class="fa-solid fa-arrow-left"></i> Back to list</button>
@@ -742,13 +754,16 @@ window.escapeHtml = escapeHtmlAdmin;
                 const u = findUser(p.userId);
                 const row = document.createElement('div');
                 row.className = 'row-item';
+                const safeAvatar = sanitizeSafeImageUrlAdmin(u ? u.img : '', 'images/default_avatar.png');
+                const safeStatusCls = String(p.status || 'pending').toLowerCase().replace(/[^a-zA-Z0-9_-]/g, '');
+                const safeAmt = Number(p.amount) || 0;
                 row.innerHTML = `
-      <img class="ravatar" src="${u ? u.img : ''}" alt="">
+      <img class="ravatar" src="${safeAvatar}" alt="${escapeHtmlAdmin(u ? u.name : 'Member')}" onerror="this.onerror=null;this.src='images/default_avatar.png';">
       <div class="rbody">
-        <div class="rtitle">${u ? u.name : 'Unknown member'}</div>
-        <div class="rsub">${p.plan} · ${p.method} · ${p.id}</div>
+        <div class="rtitle">${escapeHtmlAdmin(u ? u.name : 'Unknown member')}</div>
+        <div class="rsub">${escapeHtmlAdmin(p.plan || '')} · ${escapeHtmlAdmin(p.method || '')} · ${escapeHtmlAdmin(p.id || '')}</div>
       </div>
-      <div class="rmeta"><span class="ramount">₹${p.amount}</span><span class="status-badge ${p.status}">${fmtStatus(p.status)}</span></div>`;
+      <div class="rmeta"><span class="ramount">₹${safeAmt}</span><span class="status-badge ${safeStatusCls}">${fmtStatus(p.status)}</span></div>`;
                 row.addEventListener('click', () => openPayDetail(p.id));
                 wrap.appendChild(row);
             });
@@ -763,14 +778,16 @@ window.escapeHtml = escapeHtmlAdmin;
 
             const modalBody = document.getElementById('payDetailBody');
             if (modalBody) {
+                const safeStatusCls = String(p.status || 'pending').toLowerCase().replace(/[^a-zA-Z0-9_-]/g, '');
+                const safeAmt = Number(p.amount) || 0;
                 modalBody.innerHTML = `
-                    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-receipt"></i> Transaction ID</div><div class="dval"><b style="color:var(--primary);">${escapeHtml(p.id)}</b></div></div>
-                    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-user"></i> Member Name</div><div class="dval" style="font-weight:700;">${escapeHtml(u ? u.name : 'Unknown member')}</div></div>
-                    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-layer-group"></i> Plan</div><div class="dval">${escapeHtml(p.plan)}</div></div>
-                    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-indian-rupee-sign"></i> Amount Paid</div><div class="dval" style="font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--primary-dark);">₹${p.amount}</div></div>
-                    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-mobile-screen-button"></i> Payment Method</div><div class="dval">${escapeHtml(p.method)}</div></div>
-                    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-circle-info"></i> Status</div><div class="dval"><span class="status-badge ${p.status}">${fmtStatus(p.status)}</span></div></div>
-                    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-clock"></i> Date &amp; Time</div><div class="dval">${escapeHtml(p.date)} · ${escapeHtml(p.time || '')}</div></div>
+                    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-receipt"></i> Transaction ID</div><div class="dval"><b style="color:var(--primary);">${escapeHtmlAdmin(p.id)}</b></div></div>
+                    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-user"></i> Member Name</div><div class="dval" style="font-weight:700;">${escapeHtmlAdmin(u ? u.name : 'Unknown member')}</div></div>
+                    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-layer-group"></i> Plan</div><div class="dval">${escapeHtmlAdmin(p.plan)}</div></div>
+                    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-indian-rupee-sign"></i> Amount Paid</div><div class="dval" style="font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--primary-dark);">₹${safeAmt}</div></div>
+                    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-mobile-screen-button"></i> Payment Method</div><div class="dval">${escapeHtmlAdmin(p.method)}</div></div>
+                    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-circle-info"></i> Status</div><div class="dval"><span class="status-badge ${safeStatusCls}">${fmtStatus(p.status)}</span></div></div>
+                    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-clock"></i> Date &amp; Time</div><div class="dval">${escapeHtmlAdmin(p.date)} · ${escapeHtmlAdmin(p.time || '')}</div></div>
                 `;
                 openModal('modalPayDetail');
             } else {
@@ -881,13 +898,15 @@ window.escapeHtml = escapeHtmlAdmin;
                 const isRejected = !isGirl && (String(u.paymentStatus || u.payment_status || '').toLowerCase() === 'rejected');
                 const isUnpaidBoy = !isGirl && !isPaid && !isExpired && !isRejected;
                 const emailLabel = (u.rawEmail || u.email || (u.raw_data && u.raw_data.email) || '—').trim();
-                const photo = u.img || (isGirl ? 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=200&auto=format&fit=crop' : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop');
+                const fallbackPhoto = isGirl ? 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=200&auto=format&fit=crop' : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop';
+                const photo = sanitizeSafeImageUrlAdmin(u.img, fallbackPhoto);
+                const safeUidAttr = escapeHtmlAdmin(String(u.id));
 
                 let badgeHtml = '';
                 if (isGirl) {
                     badgeHtml = `<span style="font-size:11px;font-weight:700;background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;padding:2px 8px;border-radius:10px;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-person-dress"></i> Girls Free</span>`;
                 } else if (isPaid) {
-                    badgeHtml = `<span style="font-size:11px;font-weight:700;background:#EEF2FF;color:#4338CA;border:1px solid #C7D2FE;padding:2px 8px;border-radius:10px;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-crown" style="color:#F59E0B;"></i> Active Pass (${u.planExpiry ? 'Till ' + u.planExpiry : '30-Day'})</span>`;
+                    badgeHtml = `<span style="font-size:11px;font-weight:700;background:#EEF2FF;color:#4338CA;border:1px solid #C7D2FE;padding:2px 8px;border-radius:10px;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-crown" style="color:#F59E0B;"></i> Active Pass (${u.planExpiry ? 'Till ' + escapeHtmlAdmin(u.planExpiry) : '30-Day'})</span>`;
                 } else if (isExpired) {
                     badgeHtml = `<span style="font-size:11px;font-weight:700;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;padding:2px 8px;border-radius:10px;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-clock-rotate-left"></i> Expired ₹199</span>`;
                 } else if (isRejected) {
@@ -900,21 +919,21 @@ window.escapeHtml = escapeHtmlAdmin;
                 if (isUnpaidBoy || (!isGirl && !isPaid && !isExpired && !isRejected)) {
                     passActionsHtml = `
                         <div style="display:inline-flex;gap:6px;align-items:center;" onclick="event.stopPropagation()">
-                            <button class="btn btn-sm" style="background:#059669;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:4px;cursor:pointer;box-shadow:0 2px 6px rgba(5,150,105,0.25);white-space:nowrap;" onclick="event.stopPropagation();adminApproveBoyPass('${u.id}')" title="Approve ₹199 Pass">
+                            <button class="btn btn-sm" style="background:#059669;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:4px;cursor:pointer;box-shadow:0 2px 6px rgba(5,150,105,0.25);white-space:nowrap;" data-uid="${safeUidAttr}" onclick="event.stopPropagation();adminApproveBoyPass(this.dataset.uid)" title="Approve ₹199 Pass">
                                 <i class="fa-solid fa-circle-check"></i> Approve ₹199 Pass
                             </button>
-                            <button class="btn btn-sm" style="background:#DC2626;color:#fff;border:none;border-radius:8px;padding:6px 11px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:4px;cursor:pointer;box-shadow:0 2px 6px rgba(220,38,38,0.2);white-space:nowrap;" onclick="event.stopPropagation();openRejectPassModal('${u.id}')" title="Reject Pass with Note">
+                            <button class="btn btn-sm" style="background:#DC2626;color:#fff;border:none;border-radius:8px;padding:6px 11px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:4px;cursor:pointer;box-shadow:0 2px 6px rgba(220,38,38,0.2);white-space:nowrap;" data-uid="${safeUidAttr}" onclick="event.stopPropagation();openRejectPassModal(this.dataset.uid)" title="Reject Pass with Note">
                                 <i class="fa-solid fa-circle-xmark"></i> Reject
                             </button>
                         </div>`;
                 } else if (isRejected) {
                     passActionsHtml = `
-                        <button class="btn btn-sm" style="background:#059669;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:4px;cursor:pointer;box-shadow:0 2px 6px rgba(5,150,105,0.25);white-space:nowrap;" onclick="event.stopPropagation();adminApproveBoyPass('${u.id}')" title="Re-Approve Pass">
+                        <button class="btn btn-sm" style="background:#059669;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:4px;cursor:pointer;box-shadow:0 2px 6px rgba(5,150,105,0.25);white-space:nowrap;" data-uid="${safeUidAttr}" onclick="event.stopPropagation();adminApproveBoyPass(this.dataset.uid)" title="Re-Approve Pass">
                             <i class="fa-solid fa-circle-check"></i> Re-Approve Pass
                         </button>`;
                 } else if (isExpired) {
                     passActionsHtml = `
-                        <button class="btn btn-sm" style="background:#059669;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:4px;cursor:pointer;box-shadow:0 2px 6px rgba(5,150,105,0.25);white-space:nowrap;" onclick="event.stopPropagation();adminApproveBoyPass('${u.id}')" title="Renew ₹199 Pass">
+                        <button class="btn btn-sm" style="background:#059669;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:4px;cursor:pointer;box-shadow:0 2px 6px rgba(5,150,105,0.25);white-space:nowrap;" data-uid="${safeUidAttr}" onclick="event.stopPropagation();adminApproveBoyPass(this.dataset.uid)" title="Renew ₹199 Pass">
                             <i class="fa-solid fa-rotate"></i> Renew Pass
                         </button>`;
                 }
@@ -923,7 +942,7 @@ window.escapeHtml = escapeHtmlAdmin;
                     <img class="ravatar" src="${photo}" alt="${escapeHtmlAdmin(u.name || '')}" style="width:48px;height:48px;border-radius:10px;object-fit:cover;" onerror="this.onerror=null;this.src='images/default_avatar.png';">
                     <div class="rbody" style="flex:1;min-width:0;">
                         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                            <span class="rtitle" style="font-weight:800;font-size:14px;">${escapeHtmlAdmin(u.name || 'Member')}${u.age ? ', ' + u.age : ''}</span>
+                            <span class="rtitle" style="font-weight:800;font-size:14px;">${escapeHtmlAdmin(u.name || 'Member')}${u.age ? ', ' + escapeHtmlAdmin(u.age) : ''}</span>
                             ${u.featured ? '<i class="fa-solid fa-star" style="color:var(--accent-deep);font-size:12px;"></i>' : ''}
                             ${badgeHtml}
                         </div>
@@ -935,8 +954,8 @@ window.escapeHtml = escapeHtmlAdmin;
                     </div>
                     <div class="rmeta" style="flex-direction:row;gap:8px;align-items:center;flex-shrink:0;">
                         ${passActionsHtml}
-                        <button class="icon-btn" style="width:34px;height:34px;font-size:12px;${u.featured ? 'color:var(--accent-deep);' : ''}" onclick="event.stopPropagation();toggleFeatured('${u.id}', this)" title="Feature on homepage"><i class="${u.featured ? 'fa-solid' : 'fa-regular'} fa-star"></i></button>
-                        <button class="toggle ${(u.visible !== false && u.visible !== 'false' && u.visible !== 0) ? 'on' : ''}" onclick="event.stopPropagation();toggleVisible('${u.id}', this)" title="Toggle visibility in search"></button>
+                        <button class="icon-btn" style="width:34px;height:34px;font-size:12px;${u.featured ? 'color:var(--accent-deep);' : ''}" data-uid="${safeUidAttr}" onclick="event.stopPropagation();toggleFeatured(this.dataset.uid, this)" title="Feature on homepage"><i class="${u.featured ? 'fa-solid' : 'fa-regular'} fa-star"></i></button>
+                        <button class="toggle ${(u.visible !== false && u.visible !== 'false' && u.visible !== 0) ? 'on' : ''}" data-uid="${safeUidAttr}" onclick="event.stopPropagation();toggleVisible(this.dataset.uid, this)" title="Toggle visibility in search"></button>
                         <i class="fa-solid fa-chevron-right chev" style="color:var(--text-faint);margin-left:4px;font-size:12px;" title="View Profile"></i>
                     </div>`;
                 wrap.appendChild(row);
@@ -1382,7 +1401,7 @@ window.escapeHtml = escapeHtmlAdmin;
             wrap.innerHTML = '';
             if (list.length === 0) {
                 wrap.innerHTML =
-                    `<div class="empty-state"><i class="fa-solid fa-flag"></i><h3>Nothing here</h3><p>No ${state.reportTab} reports right now.</p></div>`; return;
+                    `<div class="empty-state"><i class="fa-solid fa-flag"></i><h3>Nothing here</h3><p>No ${escapeHtmlAdmin(state.reportTab || '')} reports right now.</p></div>`; return;
             }
             list.forEach(r => {
                 const u = findUser(r.userId || r.targetUserId);
@@ -1390,24 +1409,26 @@ window.escapeHtml = escapeHtmlAdmin;
                 const card = document.createElement('div');
                 card.className = 'card';
                 card.style.marginBottom = '12px';
-                const photo = (u && u.img) ? u.img : (r.targetUserPhoto || 'images/default_avatar.png');
-                const targetName = u ? u.name : (r.targetUserName || 'Member');
-                const reporterName = reporter ? reporter.name : (r.reporterName || 'a member');
-                const safeReportId = String(r.id);
-                const safeUserId = u ? String(u.id) : (r.userId ? String(r.userId) : (r.targetUserId ? String(r.targetUserId) : ''));
+                const rawPhoto = (u && u.img) ? u.img : (r.targetUserPhoto || 'images/default_avatar.png');
+                const photo = sanitizeSafeImageUrlAdmin(rawPhoto, 'images/default_avatar.png');
+                const targetName = escapeHtmlAdmin(u ? u.name : (r.targetUserName || 'Member'));
+                const reporterName = escapeHtmlAdmin(reporter ? reporter.name : (r.reporterName || 'a member'));
+                const safeReportId = escapeHtmlAdmin(String(r.id || ''));
+                const safeUserId = escapeHtmlAdmin(u ? String(u.id) : (r.userId ? String(r.userId) : (r.targetUserId ? String(r.targetUserId) : '')));
+                const safeStatusCls = String(r.status || 'open').replace(/[^a-zA-Z0-9_-]/g, '');
 
                 card.innerHTML = `
       <div style="display:flex;align-items:center;gap:12px;">
         <img src="${photo}" style="width:44px;height:44px;border-radius:12px;object-fit:cover;" alt="" onerror="this.onerror=null;this.src='images/default_avatar.png';">
-        <div style="flex:1;"><div style="font-weight:800;font-size:14px;">${targetName}</div><div class="p-muted" style="font-size:11.5px;">Reported by ${reporterName} · ${r.date || 'Recent'}</div></div>
-        <span class="status-badge ${r.status || 'open'}">${fmtStatus(r.status || 'open')}</span>
+        <div style="flex:1;"><div style="font-weight:800;font-size:14px;">${targetName}</div><div class="p-muted" style="font-size:11.5px;">Reported by ${reporterName} · ${escapeHtmlAdmin(r.date || 'Recent')}</div></div>
+        <span class="status-badge ${safeStatusCls}">${fmtStatus(r.status || 'open')}</span>
       </div>
-      <div class="chip-row" style="margin-top:10px;"><span class="chip" style="background:var(--error-bg);color:var(--error);">${r.reason || 'Violation report'}</span></div>
-      <p class="p-muted" style="margin-top:10px;">${r.details || ''}</p>
+      <div class="chip-row" style="margin-top:10px;"><span class="chip" style="background:var(--error-bg);color:var(--error);">${escapeHtmlAdmin(r.reason || 'Violation report')}</span></div>
+      <p class="p-muted" style="margin-top:10px;">${escapeHtmlAdmin(r.details || '')}</p>
       <div class="btn-row" style="margin-top:12px;display:flex;gap:8px;">
-        ${safeUserId ? `<button class="btn btn-outline btn-sm" style="flex:1;" onclick="openUserDetail('${safeUserId}')"><i class="fa-solid fa-id-card"></i> View profile</button>` : ''}
-        ${r.status === 'open' ? `<button class="btn btn-primary btn-sm" style="flex:1;" onclick="openResolveReportModal('${safeReportId}')"><i class="fa-solid fa-check"></i> Resolve</button>` : ''}
-        <button class="btn btn-ghost btn-sm" style="color:var(--error);border:1px solid rgba(239,68,68,0.25);padding:6px 12px;border-radius:8px;" onclick="openDeleteReportModal('${safeReportId}')" title="Delete report permanently"><i class="fa-solid fa-trash-can"></i> Delete</button>
+        ${safeUserId ? `<button class="btn btn-outline btn-sm" style="flex:1;" data-uid="${safeUserId}" onclick="openUserDetail(this.dataset.uid)"><i class="fa-solid fa-id-card"></i> View profile</button>` : ''}
+        ${r.status === 'open' ? `<button class="btn btn-primary btn-sm" style="flex:1;" data-rid="${safeReportId}" onclick="openResolveReportModal(this.dataset.rid)"><i class="fa-solid fa-check"></i> Resolve</button>` : ''}
+        <button class="btn btn-ghost btn-sm" style="color:var(--error);border:1px solid rgba(239,68,68,0.25);padding:6px 12px;border-radius:8px;" data-rid="${safeReportId}" onclick="openDeleteReportModal(this.dataset.rid)" title="Delete report permanently"><i class="fa-solid fa-trash-can"></i> Delete</button>
       </div>`;
                 wrap.appendChild(card);
             });
@@ -1915,8 +1936,8 @@ function renderCastes(query) {
                 </div>
             </div>
             <div class="action-group">
-                <button class="icon-btn edit" onclick="openCasteModal(${c.originalIndex})" title="Edit caste"><i class="fa-solid fa-pen"></i></button>
-                <button class="icon-btn delete" onclick="confirmDelete('caste', ${c.originalIndex}, '${safeName.replace(/'/g, "\\'")}')" title="Delete caste"><i class="fa-solid fa-trash"></i></button>
+                <button class="icon-btn edit" onclick="openCasteModal(${Number(c.originalIndex)})" title="Edit caste"><i class="fa-solid fa-pen"></i></button>
+                <button class="icon-btn delete" data-cname="${safeName}" onclick="confirmDelete('caste', ${Number(c.originalIndex)}, this.dataset.cname)" title="Delete caste"><i class="fa-solid fa-trash"></i></button>
             </div>`;
         wrap.appendChild(card);
     });
@@ -2046,20 +2067,22 @@ function syncSettingsUI() {
     }
 
     // Cloudinary settings sync
+    // Cloudinary CDN Configuration sync (public Cloud Name & API Key only — API Secret stays exclusively on backend Edge Functions)
     const cCloud = document.getElementById('settingsCloudinaryCloud');
     const cKey = document.getElementById('settingsCloudinaryKey');
-    const cSecret = document.getElementById('settingsCloudinarySecret');
-    if (cCloud || cKey || cSecret) {
+    if (cCloud || cKey) {
         const applyCloudinaryCfg = (cfg) => {
             if (!cfg) return;
             if (cCloud && cfg.cloudName) cCloud.value = cfg.cloudName;
             if (cKey && cfg.apiKey) cKey.value = cfg.apiKey;
-            if (cSecret && cfg.apiSecret) cSecret.value = cfg.apiSecret;
             if (cfg.apiKey) window.CLOUDINARY_API_KEY = cfg.apiKey;
-            if (cfg.apiSecret) window.CLOUDINARY_API_SECRET = cfg.apiSecret;
         };
         try {
             const localCfg = JSON.parse(localStorage.getItem('mangalSetu_cloudinary_config') || '{}');
+            if (localCfg && localCfg.apiSecret) {
+                delete localCfg.apiSecret;
+                localStorage.setItem('mangalSetu_cloudinary_config', JSON.stringify(localCfg));
+            }
             applyCloudinaryCfg(localCfg);
         } catch(e) {}
         if (typeof supabaseGetAppSetting === 'function') {
@@ -2191,28 +2214,25 @@ async function toggleMaintenanceMode(btn) {
 async function saveCloudinarySettings() {
     const cloudInput = document.getElementById('settingsCloudinaryCloud');
     const keyInput = document.getElementById('settingsCloudinaryKey');
-    const secretInput = document.getElementById('settingsCloudinarySecret');
 
     const cloudName = cloudInput ? cloudInput.value.trim() : 'yohel4bd';
     const apiKey = keyInput ? keyInput.value.trim() : '';
-    const apiSecret = secretInput ? secretInput.value.trim() : '';
 
-    if (!apiKey || !apiSecret) {
-        showToast('Please enter both Cloudinary API Key and API Secret');
+    if (!cloudName || !apiKey) {
+        showToast('Please enter Cloudinary Cloud Name and API Key');
         return;
     }
 
     const cfg = {
         cloudName: cloudName || 'yohel4bd',
         apiKey: apiKey,
-        apiSecret: apiSecret,
         updated_at: new Date().toISOString()
     };
 
     window.CLOUDINARY_API_KEY = apiKey;
-    window.CLOUDINARY_API_SECRET = apiSecret;
     if (window.CLOUDINARY_CONFIG) {
         window.CLOUDINARY_CONFIG.cloudName = cfg.cloudName;
+        window.CLOUDINARY_CONFIG.apiKey = cfg.apiKey;
     }
 
     try {
@@ -2222,13 +2242,13 @@ async function saveCloudinarySettings() {
     if (typeof supabaseSetAppSetting === 'function') {
         try {
             await supabaseSetAppSetting('cloudinary_credentials', cfg);
-            console.info('[Admin] Cloudinary credentials saved to Supabase app_settings');
+            console.info('[Admin] Public Cloudinary config saved to Supabase app_settings (API Secret managed server-side)');
         } catch(e) {
-            console.warn('[Admin] Failed saving Cloudinary credentials to Supabase:', e);
+            console.warn('[Admin] Failed saving Cloudinary config to Supabase:', e);
         }
     }
 
-    showToast('Cloudinary CDN keys saved! Automatic photo wipe is now active. ✨');
+    showToast('Cloudinary Cloud Name & API Key saved! ✨');
 }
 
 // Global Window Exports
