@@ -63,13 +63,9 @@ async function syncHelpContentFromSupabase() {
             supabaseGetAppSetting('contact_details')
         ]);
         if (Array.isArray(faqs) && faqs.length > 0) {
-            REMOTE_FAQS = faqs.map(([q, a]) => {
-                let cleanA = a || '';
-                if (cleanA.includes('Razorpay')) {
-                    cleanA = cleanA.replace(/Razorpay UPI \(Google Pay, PhonePe, Paytm\), Debit\/Credit Cards, or Net Banking/gi, 'UPI QR Scan or UPI Apps (Google Pay, PhonePe, Paytm, BHIM) to official UPI ID: 9726362863@ybl');
-                    cleanA = cleanA.replace(/Razorpay/gi, 'Instant UPI');
-                }
-                return [q, cleanA];
+            REMOTE_FAQS = faqs.filter(([q, a]) => {
+                const txt = `${q || ''} ${a || ''}`.toLowerCase();
+                return !txt.includes('razorpay') && !txt.includes('199') && !txt.includes('9726362863@ybl');
             });
             window.REMOTE_FAQS = REMOTE_FAQS;
             if (typeof renderFaqs === 'function' && document.getElementById('faqList')) {
@@ -79,7 +75,7 @@ async function syncHelpContentFromSupabase() {
         if (Array.isArray(guide) && guide.length > 0) {
             REMOTE_GUIDE_STEPS = guide.map(s => {
                 const step = typeof s === 'string' ? { title: s, desc: '' } : { ...s };
-                if (step.desc && (step.desc.includes('Razorpay') || step.desc.includes('₹199') || step.desc.includes('UPI') || step.title.includes('Government Verified') || step.title.includes('Membership'))) {
+                if (step.desc && (step.desc.includes('Razorpay') || step.desc.includes('₹199') || step.desc.includes('UPI') || step.title.includes('Government Verified') || step.title.includes('Membership') || step.title.includes('Pass'))) {
                     step.title = '100% Free for Everyone';
                     step.desc = 'Both girls and boys enjoy 100% free lifetime access to browse profiles, send interests, and chat — supported by minimal, safe community advertisements.';
                 }

@@ -68,41 +68,7 @@ window.escapeHtml = escapeHtmlAdmin;
         }
 
         function isUserPaidInAdmin(u) {
-            if (!u) return false;
-            const checkGirl = typeof isGirlGender === 'function' ? isGirlGender : g => (g === 'girls' || g === 'Girl' || g === 'girl');
-            if (checkGirl(u.gender)) return true;
-
-            const st = String(u.paymentStatus || u.payment_status || '').trim().toLowerCase();
-            if (st === 'rejected') return false;
-
-            // Check if 30-day pass has expired
-            if (u.planExpiry) {
-                const exp = new Date(u.planExpiry);
-                exp.setHours(23, 59, 59, 999);
-                if (Date.now() > exp.getTime()) return false;
-            }
-
-            if (st === 'paid' || st === 'active' || st === 'free') return true;
-
-            const paymentsList = (Array.isArray(window.PAYMENTS) && window.PAYMENTS.length > 0) ? window.PAYMENTS : (Array.isArray(PAYMENTS) ? PAYMENTS : []);
-            if (paymentsList.length > 0) {
-                const uId = String(u.id || u.userId || u.profileId || '');
-                const uName = String(u.name || '').trim().toLowerCase();
-                const uEmail = String(u.email || u.rawEmail || '').trim().toLowerCase();
-                return paymentsList.some(p => {
-                    if (!p) return false;
-                    const pStatus = String(p.status || '').trim().toLowerCase();
-                    if (pStatus !== 'success' && pStatus !== 'paid') return false;
-                    const pUid = String(p.user_id || p.userId || '');
-                    if (pUid && uId && (pUid === uId || pUid === uEmail)) return true;
-                    const pEmail = String(p.email || p.user_email || '').trim().toLowerCase();
-                    if (pEmail && uEmail && pEmail === uEmail) return true;
-                    const pName = String(p.user_name || p.userName || '').trim().toLowerCase();
-                    if (pName && uName && pName === uName) return true;
-                    return false;
-                });
-            }
-            return false;
+            return Boolean(u);
         }
         window.isUserPaidInAdmin = isUserPaidInAdmin;
 
@@ -111,9 +77,6 @@ window.escapeHtml = escapeHtmlAdmin;
             row.className = 'row-item';
             const checkGirl = typeof isGirlGender === 'function' ? isGirlGender : g => (g === 'girls' || g === 'Girl' || g === 'girl');
             const isGirl = checkGirl(u.gender);
-            const isPaid = isUserPaidInAdmin(u);
-            const isExpired = !isGirl && Boolean(u.planExpiry && (Date.now() > new Date(u.planExpiry).setHours(23, 59, 59, 999)));
-            const isRejected = !isGirl && (String(u.paymentStatus || u.payment_status || '').toLowerCase() === 'rejected');
 
             const safeUidAttr = escapeHtmlAdmin(String(u.id));
             const payBadge = '<span class="status-badge paid"><i class="fa-solid fa-heart"></i> Free</span>';
@@ -208,9 +171,6 @@ window.escapeHtml = escapeHtmlAdmin;
             }
             if (!el) return;
             const isGirl = u.gender === 'girls' || u.gender === 'Girl';
-            const isPaid = isUserPaidInAdmin(u);
-            const isExpired = !isGirl && Boolean(u.planExpiry && (Date.now() > new Date(u.planExpiry).setHours(23, 59, 59, 999)));
-            const isRejected = !isGirl && (String(u.paymentStatus || u.payment_status || '').toLowerCase() === 'rejected');
             const payText = '<span class="status-badge paid"><i class="fa-solid fa-heart"></i> 100% Free</span>';
             const isSuspended = (u.accountStatus || u.account_status || u.status || '').toLowerCase() === 'suspended';
             const statusBadge = isSuspended
@@ -631,74 +591,7 @@ window.escapeHtml = escapeHtmlAdmin;
             }
         }
 
-        /* ============================================================ PAYMENTS ============================================================ */
-        function setPayTab(t) {
-            state.payTab = t;
-            document.querySelectorAll('#payTabs button').forEach(b => b.classList.toggle('active', b.dataset.p === t));
-            renderPayments();
-        }
-
-        function renderPayments() {
-            buildTabbar('tabbarPay', 'pay');
-            const revenue = PAYMENTS.filter(p => p.status === 'success' || p.status === 'paid').reduce((s, p) => s + (Number(p.amount) || 0), 0);
-            document.getElementById('payTotalRevenue').textContent = '₹' + revenue;
-            document.getElementById('payTotalTxns').textContent = PAYMENTS.length;
-            document.getElementById('payFailedCount').textContent = PAYMENTS.filter(p => p.status === 'failed').length;
-
-            let list = PAYMENTS.slice();
-            if (state.payTab !== 'all') list = list.filter(p => p.status === state.payTab);
-            const wrap = document.getElementById('payList');
-            wrap.innerHTML = '';
-            if (list.length === 0) {
-                wrap.innerHTML =
-                    `<div class="empty-state"><i class="fa-solid fa-receipt"></i><h3>No transactions</h3><p>Nothing to show for this filter yet.</p></div>`; return;
-            }
-            list.forEach(p => {
-                const u = findUser(p.userId);
-                const row = document.createElement('div');
-                row.className = 'row-item';
-                const safeAvatar = sanitizeSafeImageUrlAdmin(u ? u.img : '', 'images/default_avatar.png');
-                const safeStatusCls = String(p.status || 'pending').toLowerCase().replace(/[^a-zA-Z0-9_-]/g, '');
-                const safeAmt = Number(p.amount) || 0;
-                row.innerHTML = `
-      <img class="ravatar" src="${safeAvatar}" alt="${escapeHtmlAdmin(u ? u.name : 'Member')}" onerror="this.onerror=null;this.src='images/default_avatar.png';">
-      <div class="rbody">
-        <div class="rtitle">${escapeHtmlAdmin(u ? u.name : 'Unknown member')}</div>
-        <div class="rsub">${escapeHtmlAdmin(p.plan || '')} · ${escapeHtmlAdmin(p.method || '')} · ${escapeHtmlAdmin(p.id || '')}</div>
-      </div>
-      <div class="rmeta"><span class="ramount">₹${safeAmt}</span><span class="status-badge ${safeStatusCls}">${fmtStatus(p.status)}</span></div>`;
-                row.addEventListener('click', () => openPayDetail(p.id));
-                wrap.appendChild(row);
-            });
-        }
-
-        function openPayDetail(txnId) {
-            const p = PAYMENTS.find(x => x.id === txnId);
-            if (!p) return;
-            const u = findUser(p.userId);
-            state.activePayId = txnId;
-            try { sessionStorage.setItem('admin_activePayId', String(txnId)); } catch(_) {}
-
-            const modalBody = document.getElementById('payDetailBody');
-            if (modalBody) {
-                const safeStatusCls = String(p.status || 'pending').toLowerCase().replace(/[^a-zA-Z0-9_-]/g, '');
-                const safeAmt = Number(p.amount) || 0;
-                modalBody.innerHTML = `
-                    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-receipt"></i> Transaction ID</div><div class="dval"><b style="color:var(--primary);">${escapeHtmlAdmin(p.id)}</b></div></div>
-                    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-user"></i> Member Name</div><div class="dval" style="font-weight:700;">${escapeHtmlAdmin(u ? u.name : 'Unknown member')}</div></div>
-                    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-layer-group"></i> Plan</div><div class="dval">${escapeHtmlAdmin(p.plan)}</div></div>
-                    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-indian-rupee-sign"></i> Amount Paid</div><div class="dval" style="font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--primary-dark);">₹${safeAmt}</div></div>
-                    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-mobile-screen-button"></i> Payment Method</div><div class="dval">${escapeHtmlAdmin(p.method)}</div></div>
-                    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-circle-info"></i> Status</div><div class="dval"><span class="status-badge ${safeStatusCls}">${fmtStatus(p.status)}</span></div></div>
-                    <div class="detail-row"><div class="dlabel"><i class="fa-solid fa-clock"></i> Date &amp; Time</div><div class="dval">${escapeHtmlAdmin(p.date)} · ${escapeHtmlAdmin(p.time || '')}</div></div>
-                `;
-                openModal('modalPayDetail');
-            } else {
-                showToast(`${p.id} · ${fmtStatus(p.status)} · ₹${p.amount}`);
-            }
-        }
-
-        /* ============================================================ PROFILE VISIBILITY MANAGEMENT & PASS APPROVAL ============================================================ */
+        /* ============================================================ PROFILE VISIBILITY MANAGEMENT ============================================================ */
         let currentProfileMgmtTab = 'all';
 
         function setProfileMgmtTab(tab, btn) {
@@ -713,18 +606,6 @@ window.escapeHtml = escapeHtmlAdmin;
         function renderProfileMgmt(query) {
             const checkBoy = typeof isBoyGender === 'function' ? isBoyGender : g => (g === 'boys' || g === 'Boy' || g === 'boy');
             const checkGirl = typeof isGirlGender === 'function' ? isGirlGender : g => (g === 'girls' || g === 'Girl' || g === 'girl');
-            const isPaidBoy = u => {
-                if (!checkBoy(u.gender)) return false;
-                const status = (u.paymentStatus || u.payment_status || '').toLowerCase();
-                const isActive = (status === 'active' || status === 'paid');
-                if (isActive && u.planExpiry) {
-                    const exp = new Date(u.planExpiry);
-                    exp.setHours(23, 59, 59, 999);
-                    return exp.getTime() >= Date.now();
-                }
-                return isActive;
-            };
-
             let allActive = USERS.filter(u => u && u.accountStatus !== 'suspended' && (u.accountStatus || u.account_status) !== 'deleted' && (typeof isUserPurged !== 'function' || !isUserPurged(u)));
             
             // Tab counter calculations (All, Girls, Boys — 100% Free)
@@ -792,10 +673,6 @@ window.escapeHtml = escapeHtmlAdmin;
                 });
 
                 const isGirl = checkGirl(u.gender);
-                const isPaid = isPaidBoy(u);
-                const isExpired = !isGirl && Boolean(u.planExpiry && (Date.now() > new Date(u.planExpiry).setHours(23, 59, 59, 999)));
-                const isRejected = !isGirl && (String(u.paymentStatus || u.payment_status || '').toLowerCase() === 'rejected');
-                const isUnpaidBoy = !isGirl && !isPaid && !isExpired && !isRejected;
                 const emailLabel = (u.rawEmail || u.email || (u.raw_data && u.raw_data.email) || '—').trim();
                 const fallbackPhoto = isGirl ? 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=200&auto=format&fit=crop' : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop';
                 const photo = sanitizeSafeImageUrlAdmin(u.img, fallbackPhoto);
@@ -831,414 +708,6 @@ window.escapeHtml = escapeHtmlAdmin;
         }
 
         
-        function openRejectPassModal(userId) {
-            const u = (typeof findUser === 'function') ? findUser(userId) : USERS.find(x => String(x.id) === String(userId));
-            if (!u) {
-                if (typeof showToast === 'function') showToast('Member not found');
-                return;
-            }
-            const nameEl = document.getElementById('rejectPassCandidateName');
-            const idEl = document.getElementById('rejectPassUserId');
-            const inputEl = document.getElementById('rejectPassReasonInput');
-            if (nameEl) nameEl.textContent = `${u.name || 'Member'} (${u.gender || 'Boy'})`;
-            if (idEl) idEl.value = String(u.id);
-            if (inputEl) inputEl.value = '';
-            if (typeof openModal === 'function') openModal('modalRejectPass');
-        }
-        window.openRejectPassModal = openRejectPassModal;
-
-        function setRejectPreset(text) {
-            const inputEl = document.getElementById('rejectPassReasonInput');
-            if (inputEl) {
-                inputEl.value = text;
-                inputEl.focus();
-            }
-        }
-        window.setRejectPreset = setRejectPreset;
-
-        function confirmRejectPassAction() {
-            const idEl = document.getElementById('rejectPassUserId');
-            const inputEl = document.getElementById('rejectPassReasonInput');
-            const uid = idEl ? idEl.value : null;
-            const reason = (inputEl ? inputEl.value : '').trim();
-            if (!uid) {
-                if (typeof showToast === 'function') showToast('Invalid member reference');
-                return;
-            }
-            if (!reason) {
-                if (typeof showToast === 'function') showToast('કૃપા કરીને રિજેક્ટ કરવાનું કારણ લખો (Please write a reason)');
-                if (inputEl) inputEl.focus();
-                return;
-            }
-            if (typeof closeModal === 'function') closeModal('modalRejectPass');
-            adminRejectBoyPass(uid, reason);
-        }
-        window.confirmRejectPassAction = confirmRejectPassAction;
-
-        async function adminRejectBoyPass(id, reason) {
-            const u = (typeof findUser === 'function') ? findUser(id) : USERS.find(x => String(x.id) === String(id));
-            if (!u) {
-                if (typeof showToast === 'function') showToast('Member profile not found');
-                return;
-            }
-
-            const cleanReason = String(reason || 'UPI પેમેન્ટ વેરિફિકેશન અમાન્ય અથવા અસ્પષ્ટ સ્ક્રીનશોટ').trim();
-            const nowIso = new Date().toISOString();
-
-            // 1. Update in-memory user
-            u.paymentStatus = 'Rejected';
-            u.payment_status = 'unpaid';
-            u.rejectReason = cleanReason;
-            u.rejectedAt = nowIso;
-            delete u.paymentToken;
-
-            // 2. Sync to PROFILES in memory & session
-            if (Array.isArray(window.PROFILES)) {
-                const pIdx = window.PROFILES.findIndex(p => p && (String(p.id) === String(u.id) || (p.email && u.email && p.email.toLowerCase() === u.email.toLowerCase())));
-                if (pIdx !== -1) {
-                    window.PROFILES[pIdx].paymentStatus = 'unpaid';
-                    window.PROFILES[pIdx].payment_status = 'unpaid';
-                    window.PROFILES[pIdx].reject_reason = cleanReason;
-                    window.PROFILES[pIdx].rejectReason = cleanReason;
-                }
-            }
-
-            // 3. Persist admin data & log rejection in LS_ADMIN_PAYMENTS
-            if (typeof saveAdminData === 'function') saveAdminData();
-
-            const txnId = 'REJECT_' + Date.now().toString().slice(-6);
-            try {
-                const adminPayments = JSON.parse(localStorage.getItem('LS_ADMIN_PAYMENTS') || '[]');
-                const newTxn = {
-                    id: txnId,
-                    userId: u.id,
-                    profileId: u.id,
-                    userEmail: u.email,
-                    userName: u.name,
-                    plan: 'Boys 30 Days Pass (₹199)',
-                    amount: 199,
-                    date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-                    time: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-                    method: 'UPI (WhatsApp Verification)',
-                    status: 'rejected',
-                    notes: cleanReason
-                };
-                adminPayments.unshift(newTxn);
-                localStorage.setItem('LS_ADMIN_PAYMENTS', JSON.stringify(adminPayments));
-            } catch (_) {}
-
-            // 4. Record to Supabase PostgreSQL live
-            if (typeof supabaseRecordPayment === 'function') {
-                try {
-                    await supabaseRecordPayment({
-                        id: txnId,
-                        userId: u.id,
-                        profileId: u.id,
-                        userName: u.name,
-                        userEmail: u.email,
-                        email: u.email,
-                        method: 'UPI (WhatsApp Verification)',
-                        amount: 199,
-                        status: 'rejected',
-                        notes: cleanReason
-                    });
-                } catch (err) {
-                    console.warn('[Admin] Record rejected payment error:', err);
-                }
-            }
-
-            // 5. Update profiles & users table directly in Supabase
-            if (typeof supabaseUpdateProfileStatus === 'function') {
-                try {
-                    await supabaseUpdateProfileStatus(u.id, {
-                        payment_status: 'unpaid',
-                        reject_reason: cleanReason,
-                        email: u.email
-                    });
-                } catch (_) {}
-            }
-
-            // 6. Send Pass Rejection Email Notification to the User
-            const sendRejectEmailFn = (typeof sendPassRejectedEmail === 'function')
-                ? sendPassRejectedEmail
-                : ((typeof window !== 'undefined' && typeof window.sendPassRejectedEmail === 'function') ? window.sendPassRejectedEmail : null);
-
-            if (sendRejectEmailFn) {
-                sendRejectEmailFn(u, cleanReason).then(res => {
-                    if (res && res.success) {
-                        console.info(`[Admin] ✅ Pass rejection email successfully sent to ${res.email}`);
-                    } else {
-                        console.warn('[Admin] Pass rejection email note:', res);
-                    }
-                }).catch(err => {
-                    console.warn('[Admin] Pass rejection email error:', err);
-                });
-            }
-
-            if (typeof showToast === 'function') {
-                showToast(`❌ Pass rejected for ${u.name}. Email sent with reason.`);
-            }
-
-            // 7. Refresh admin lists & open user detail
-            const searchVal = document.getElementById('profileMgmtSearch') ? document.getElementById('profileMgmtSearch').value : '';
-            if (typeof renderProfileMgmt === 'function') renderProfileMgmt(searchVal);
-            if (typeof renderUsers === 'function') renderUsers();
-            if (document.getElementById('scr-userdetail')?.classList.contains('active')) {
-                openUserDetail(u.id);
-            }
-        }
-        window.adminRejectBoyPass = adminRejectBoyPass;
-
-        function openApprovePassModal(userId) {
-            const u = (typeof findUser === 'function') ? findUser(userId) : (Array.isArray(USERS) ? USERS.find(x => String(x.id) === String(userId)) : null);
-            if (!u) {
-                if (typeof showToast === 'function') showToast('Member profile not found');
-                return;
-            }
-
-            const nameEl = document.getElementById('approvePassCandidateName');
-            const cityEl = document.getElementById('approvePassCandidateCity');
-            const emailEl = document.getElementById('approvePassCandidateEmail');
-            const imgEl = document.getElementById('approvePassCandidateImg');
-            const expiryEl = document.getElementById('approvePassExpiryDate');
-            const idEl = document.getElementById('approvePassUserId');
-
-            const emailStr = u.rawEmail || u.email || '—';
-            const photo = u.img || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop';
-
-            const today = new Date();
-            const expiry = new Date();
-            expiry.setDate(today.getDate() + 30);
-            const expiryFormatted = expiry.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-
-            if (nameEl) nameEl.textContent = `${u.name || 'Member'}${u.age ? ', ' + u.age : ''}`;
-            if (cityEl) cityEl.textContent = u.village || u.city || 'Botad';
-            if (emailEl) emailEl.textContent = emailStr;
-            if (imgEl) imgEl.src = photo;
-            if (expiryEl) expiryEl.textContent = `${expiryFormatted} (30 Days)`;
-            if (idEl) idEl.value = String(u.id);
-
-            const btnConfirm = document.getElementById('btnConfirmApprovePass');
-            if (btnConfirm) {
-                btnConfirm.disabled = false;
-                btnConfirm.innerHTML = `<i class="fa-solid fa-circle-check"></i> Approve &amp; Activate Pass`;
-            }
-
-            if (typeof openModal === 'function') {
-                openModal('modalApprovePass');
-            } else if (document.getElementById('modalApprovePass')) {
-                document.getElementById('modalApprovePass').classList.add('open');
-            }
-        }
-        window.openApprovePassModal = openApprovePassModal;
-
-        async function confirmApprovePassAction() {
-            const idEl = document.getElementById('approvePassUserId');
-            const uid = idEl ? idEl.value : null;
-            if (!uid) {
-                if (typeof showToast === 'function') showToast('Invalid member reference');
-                return;
-            }
-
-            const btnConfirm = document.getElementById('btnConfirmApprovePass');
-            if (btnConfirm) {
-                btnConfirm.disabled = true;
-                btnConfirm.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Activating Pass...`;
-            }
-
-            try {
-                await executeAdminApproveBoyPass(uid);
-            } finally {
-                if (typeof closeModal === 'function') {
-                    closeModal('modalApprovePass');
-                } else if (document.getElementById('modalApprovePass')) {
-                    document.getElementById('modalApprovePass').classList.remove('open');
-                }
-                if (btnConfirm) {
-                    btnConfirm.disabled = false;
-                    btnConfirm.innerHTML = `<i class="fa-solid fa-circle-check"></i> Approve &amp; Activate Pass`;
-                }
-            }
-        }
-        window.confirmApprovePassAction = confirmApprovePassAction;
-
-        async function executeAdminApproveBoyPass(id) {
-            const u = (typeof findUser === 'function') ? findUser(id) : USERS.find(x => String(x.id) === String(id));
-            if (!u) {
-                if (typeof showToast === 'function') showToast('Member profile not found');
-                return;
-            }
-
-            const today = new Date();
-            const expiry = new Date();
-            expiry.setDate(today.getDate() + 30);
-            const planStart = today.toISOString().split('T')[0];
-            const planExpiry = expiry.toISOString().split('T')[0];
-
-            // 1. Update in-memory user
-            u.paymentStatus = 'Active';
-            u.payment_status = 'paid';
-            u.planStart = planStart;
-            u.planExpiry = planExpiry;
-            u.visible = true;
-            u.accountStatus = 'active';
-
-            if (typeof computeSecureToken === 'function') {
-                u.paymentToken = computeSecureToken('payment', u.id, u.email, planExpiry);
-                u.genderToken = computeSecureToken('gender', u.id, u.email, 'Boy');
-            }
-
-            // 2. Sync to PROFILES in memory & session
-            if (Array.isArray(window.PROFILES)) {
-                const pIdx = window.PROFILES.findIndex(p => p && (String(p.id) === String(u.id) || (p.email && u.email && p.email.toLowerCase() === u.email.toLowerCase())));
-                if (pIdx !== -1) {
-                    window.PROFILES[pIdx].paymentStatus = 'paid';
-                    window.PROFILES[pIdx].planStart = planStart;
-                    window.PROFILES[pIdx].planExpiry = planExpiry;
-                    window.PROFILES[pIdx].visible = true;
-                    window.PROFILES[pIdx].accountStatus = 'active';
-                }
-            }
-
-            // 3. Persist admin data & LS_ADMIN_PAYMENTS
-            if (typeof saveAdminData === 'function') saveAdminData();
-
-            const txnId = 'UPI_ADMIN_' + Date.now().toString().slice(-6);
-            try {
-                const adminPayments = JSON.parse(localStorage.getItem('LS_ADMIN_PAYMENTS') || '[]');
-                const newTxn = {
-                    id: txnId,
-                    userId: u.id,
-                    profileId: u.id,
-                    userEmail: u.email,
-                    userName: u.name,
-                    plan: 'Boys 30 Days Pass (₹199)',
-                    amount: 199,
-                    planStart: planStart,
-                    planExpiry: planExpiry,
-                    date: today.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-                    time: today.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-                    method: 'UPI (WhatsApp Verified)',
-                    status: 'success'
-                };
-                adminPayments.unshift(newTxn);
-                localStorage.setItem('LS_ADMIN_PAYMENTS', JSON.stringify(adminPayments));
-            } catch (_) {}
-
-            // 4. Record to Supabase PostgreSQL live
-            if (typeof supabaseRecordPayment === 'function') {
-                try {
-                    await supabaseRecordPayment({
-                        id: txnId,
-                        userId: u.id,
-                        profileId: u.id,
-                        userName: u.name,
-                        userEmail: u.email,
-                        email: u.email,
-                        planStart: planStart,
-                        planExpiry: planExpiry,
-                        method: 'UPI (WhatsApp Verified)',
-                        amount: 199
-                    });
-                } catch (err) {
-                    console.warn('[Admin] Record payment error:', err);
-                }
-            }
-
-            // 5. Update profiles table directly in Supabase
-            if (typeof supabaseUpdateProfileStatus === 'function') {
-                try {
-                    await supabaseUpdateProfileStatus(u.id, {
-                        accountStatus: 'active',
-                        paymentStatus: 'paid',
-                        payment_status: 'paid',
-                        planStart: planStart,
-                        planExpiry: planExpiry,
-                        email: u.email
-                    });
-                } catch (_) {}
-            }
-
-            // 5b. Broadcast Realtime 'pass_approved' & 'profile_upserted' events so client immediately activates without reload
-            try {
-                if (typeof getSupabaseClient === 'function') {
-                    const sb = getSupabaseClient();
-                    if (sb && typeof sb.channel === 'function') {
-                        const bChan = sb.channel('realtime:presence:community');
-                        await bChan.send({
-                            type: 'broadcast',
-                            event: 'pass_approved',
-                            payload: {
-                                userId: u.id,
-                                profileId: u.id,
-                                user_id: u.userId || u.id,
-                                email: u.email,
-                                name: u.name,
-                                paymentStatus: 'Active',
-                                payment_status: 'paid',
-                                planStart: planStart,
-                                planExpiry: planExpiry,
-                                amount: 199
-                            }
-                        });
-                    }
-                }
-            } catch (bErr) {
-                console.warn('[Admin] pass_approved broadcast notice:', bErr);
-            }
-
-            if (typeof supabaseBroadcastProfileUpsert === 'function') {
-                try {
-                    supabaseBroadcastProfileUpsert({
-                        ...u,
-                        paymentStatus: 'paid',
-                        payment_status: 'paid',
-                        planStart: planStart,
-                        planExpiry: planExpiry,
-                        accountStatus: 'active'
-                    });
-                } catch (_) {}
-            }
-
-            // 6. Send Pass Approval Email Notification to the User!
-            const sendPassEmailFn = (typeof sendPassApprovedEmail === 'function')
-                ? sendPassApprovedEmail
-                : ((typeof window !== 'undefined' && typeof window.sendPassApprovedEmail === 'function') ? window.sendPassApprovedEmail : null);
-
-            if (sendPassEmailFn) {
-                sendPassEmailFn(u, planExpiry).then(res => {
-                    if (res && res.success) {
-                        console.info(`[Admin] ✅ Pass approval email successfully sent to ${res.email}`);
-                    } else {
-                        console.warn('[Admin] Pass approval email status note:', res);
-                    }
-                }).catch(err => {
-                    console.warn('[Admin] Pass approval email error:', err);
-                });
-            }
-
-            if (typeof showToast === 'function') {
-                showToast(`✅ ₹199 Pass approved for ${u.name}! Email sent & account is Active 🎉`);
-            }
-
-            // 7. Refresh admin profiles list, users list, and active detail view
-            const searchVal = document.getElementById('profileMgmtSearch') ? document.getElementById('profileMgmtSearch').value : '';
-            renderProfileMgmt(searchVal);
-            if (typeof renderUsers === 'function') renderUsers();
-            if (document.getElementById('scr-userdetail')?.classList.contains('active')) {
-                openUserDetail(u.id);
-            }
-        }
-        window.executeAdminApproveBoyPass = executeAdminApproveBoyPass;
-
-        async function adminApproveBoyPass(id, skipModal = false) {
-            if (skipModal) {
-                return await executeAdminApproveBoyPass(id);
-            }
-            openApprovePassModal(id);
-        }
-        window.adminApproveBoyPass = adminApproveBoyPass;
-
         function toggleFeatured(id, btn) {
             const u = findUser(id);
             if (!u) return;
@@ -1370,7 +839,7 @@ window.escapeHtml = escapeHtmlAdmin;
                         </div>
                         <h3 style="font-weight:800;font-size:17px;color:var(--text);margin-bottom:6px;">No notifications</h3>
                         <p class="p-muted" style="font-size:13px;max-width:280px;margin:0 auto;">
-                            Live member registrations, payment alerts, and community reports will appear here in real-time.
+                            Live member registrations, interest requests, and community reports will appear here in real-time.
                         </p>
                     </div>`;
                 updateAdminNotifBadge();
@@ -1411,9 +880,6 @@ window.escapeHtml = escapeHtmlAdmin;
             // Contextual navigation
             if (n.type === 'user' && n.targetId) {
                 if (typeof openUserDetail === 'function') openUserDetail(n.targetId);
-            } else if (n.type === 'payment') {
-                if (typeof setPayTab === 'function') setPayTab('all');
-                go('scr-payments');
             } else if (n.type === 'interest' && n.targetId) {
                 if (typeof openInterestDetail === 'function') openInterestDetail(n.targetId);
                 else go('scr-interests');
@@ -1699,7 +1165,7 @@ window.escapeHtml = escapeHtmlAdmin;
     <button class="tab ${active === 'dashboard' ? 'active' : ''}" onclick="go('scr-dashboard')"><i class="fa-solid fa-gauge-high"></i>Home</button>
     <button class="tab ${active === 'users' ? 'active' : ''}" onclick="go('scr-users')"><i class="fa-solid fa-users"></i>Users</button>
     <div class="tab fab" onclick="openMenu()"><div class="fabcircle"><i class="fa-solid fa-bars"></i></div></div>
-    <button class="tab ${active === 'pay' ? 'active' : ''}" onclick="setPayTab('all');go('scr-payments')"><i class="fa-solid fa-credit-card"></i>Payments</button>
+    <button class="tab ${active === 'settings' ? 'active' : ''}" onclick="go('scr-settings')"><i class="fa-solid fa-gear"></i>Settings</button>
     <button class="tab ${active === 'analytics' ? 'active' : ''}" onclick="go('scr-analytics')"><i class="fa-solid fa-chart-line"></i>Analytics</button>`;
         }
 
@@ -1916,20 +1382,12 @@ function syncSettingsUI() {
         inputEmail.value = ADMIN_CREDS.email;
     }
     const emailToggle = document.getElementById('toggleEmailNotifs');
-    const boysFeeInput = document.getElementById('settingsBoysFee');
 
-    // Fetch live platform settings & pricing from Supabase app_settings
+    // Fetch live platform settings from Supabase app_settings
     if (typeof supabaseGetAppSetting === 'function') {
-        Promise.all([
-            supabaseGetAppSetting('platform_settings'),
-            supabaseGetAppSetting('membership_pricing')
-        ]).then(([plat, pricing]) => {
+        supabaseGetAppSetting('platform_settings').then((plat) => {
             if (plat && emailToggle) {
                 emailToggle.classList.toggle('on', plat.email_notifications !== false);
-            }
-            if (pricing && boysFeeInput && typeof pricing.boys_fee === 'number') {
-                boysFeeInput.value = pricing.boys_fee;
-                localStorage.setItem('LS_MEMBERSHIP_PRICING', JSON.stringify(pricing));
             }
         }).catch(err => console.warn('[Admin] Sync settings error:', err));
     }
@@ -2022,10 +1480,7 @@ async function updateAdminEmail() {
 
 async function savePlatformSettings() {
     const emailNotifsToggle = document.getElementById('toggleEmailNotifs');
-    const boysFeeInput = document.getElementById('settingsBoysFee');
-
     const emailNotifsOn = emailNotifsToggle ? emailNotifsToggle.classList.contains('on') : true;
-    const boysFee = 0;
 
     const platformSettings = {
         email_notifications: emailNotifsOn,
@@ -2033,29 +1488,19 @@ async function savePlatformSettings() {
         updated_at: new Date().toISOString()
     };
 
-    const membershipPricing = {
-        boys_fee: 0,
-        girls_fee: 0,
-        model: 'free_ad_supported',
-        currency: 'INR',
-        updated_at: new Date().toISOString()
-    };
-
     if (typeof supabaseSetAppSetting === 'function') {
         try {
             await Promise.all([
                 supabaseSetAppSetting('platform_settings', platformSettings),
-                supabaseSetAppSetting('membership_pricing', membershipPricing),
                 supabaseSetAppSetting('auto_approve', { enabled: true })
             ]);
-            console.info('[Admin] Platform settings & pricing saved to Supabase app_settings');
+            console.info('[Admin] Platform settings saved to Supabase app_settings');
         } catch(e) {
             console.warn('[Admin] Failed saving platform settings to Supabase:', e);
         }
     }
 
-    localStorage.setItem('LS_MEMBERSHIP_PRICING', JSON.stringify(membershipPricing));
-    showToast('Platform settings & pricing saved to Supabase! ✨');
+    showToast('Platform settings saved to Supabase! ✨');
 }
 
 function toggleAutoApprove() {}
@@ -2122,13 +1567,8 @@ async function saveCloudinarySettings() {
 // Global Window Exports
 if (typeof renderUsers !== 'undefined') window.renderUsers = renderUsers;
 if (typeof renderInterests !== 'undefined') window.renderInterests = renderInterests;
-if (typeof renderPayments !== 'undefined') window.renderPayments = renderPayments;
 if (typeof renderProfileMgmt !== 'undefined') window.renderProfileMgmt = renderProfileMgmt;
 if (typeof setProfileMgmtTab !== 'undefined') window.setProfileMgmtTab = setProfileMgmtTab;
-if (typeof adminApproveBoyPass !== 'undefined') window.adminApproveBoyPass = adminApproveBoyPass;
-if (typeof openApprovePassModal !== 'undefined') window.openApprovePassModal = openApprovePassModal;
-if (typeof confirmApprovePassAction !== 'undefined') window.confirmApprovePassAction = confirmApprovePassAction;
-if (typeof executeAdminApproveBoyPass !== 'undefined') window.executeAdminApproveBoyPass = executeAdminApproveBoyPass;
 if (typeof renderCastes !== 'undefined') window.renderCastes = renderCastes;
 if (typeof renderReports !== 'undefined') window.renderReports = renderReports;
 if (typeof renderNotifs !== 'undefined') window.renderNotifs = renderNotifs;

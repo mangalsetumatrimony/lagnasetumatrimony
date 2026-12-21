@@ -2,7 +2,7 @@
         /* ============================================================ NAVIGATION ============================================================ */
         const APP_SCREENS = new Set(['scr-dashboard', 'scr-users', 'scr-userdetail',
             'scr-interests', 'scr-interestdetail', 'scr-chatmonitor',
-            'scr-payments', 'scr-analytics', 'scr-profiles', 'scr-castes', 'scr-reports', 'scr-notifs', 'scr-help', 'scr-settings'
+            'scr-analytics', 'scr-profiles', 'scr-castes', 'scr-reports', 'scr-notifs', 'scr-help', 'scr-settings'
         ]);
 
         function navKeyFor(id) {
@@ -178,7 +178,6 @@
                 }
             }
             if (id === 'scr-interests') renderInterests();
-            if (id === 'scr-payments') renderPayments();
             if (id === 'scr-analytics') { if (typeof renderAnalyticsPage === 'function') renderAnalyticsPage(); }
             if (id === 'scr-profiles') renderProfileMgmt();
             if (id === 'scr-castes') renderCastes();
@@ -335,7 +334,6 @@
                     const savedUserB = sessionStorage.getItem('admin_chatUserB') || 2;
                     if (typeof openChatMonitor === 'function') openChatMonitor(savedUserA, savedUserB);
                 }
-                else if (targetScreen === 'scr-payments') renderPayments();
                 else if (targetScreen === 'scr-analytics') { if (typeof renderAnalyticsPage === 'function') renderAnalyticsPage(); }
                 else if (targetScreen === 'scr-profiles') renderProfileMgmt();
                 else if (targetScreen === 'scr-castes') renderCastes();
@@ -1163,7 +1161,6 @@
                 const iid = state.activeInterestId || sessionStorage.getItem('admin_activeInterestId');
                 if (iid) openInterestDetail(iid);
             }
-            if (active.id === 'scr-payments' && typeof renderPayments === 'function') renderPayments();
             if (active.id === 'scr-reports' && typeof renderReports === 'function') renderReports();
             if (active.id === 'scr-castes' && typeof renderCastes === 'function') renderCastes();
         }

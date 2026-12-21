@@ -183,36 +183,21 @@ function syncUserNotificationsFromData() {
         existingIds.add(accNotifId);
     }
 
-    // 4. Membership Pass Status
+    // 4. Free Community Access Status
     const memNotifId = `mem_status_${state.currentUser.id || 'me'}`;
     if (!existingIds.has(memNotifId)) {
-        if (isGirl) {
-            newItems.push({
-                id: memNotifId,
-                icon: 'fa-crown',
-                title: 'Lifetime 100% Free Pass Active',
-                desc: 'Community daughters have guaranteed free access for life.',
-                time: 'Lifetime',
-                timestamp: Date.now() - 172800000,
-                unread: false,
-                actionType: 'screen',
-                actionTarget: 'scr-home'
-            });
-            existingIds.add(memNotifId);
-        } else {
-            newItems.push({
-                id: memNotifId,
-                icon: 'fa-gift',
-                title: '100% Lifetime Free Access',
-                desc: 'Enjoy free browsing, up to 2 daily interests & safe in-app chat with accepted matches.',
-                time: 'Active',
-                timestamp: Date.now() - 172800000,
-                unread: false,
-                actionType: 'screen',
-                actionTarget: 'scr-home'
-            });
-            existingIds.add(memNotifId);
-        }
+        newItems.push({
+            id: memNotifId,
+            icon: 'fa-gift',
+            title: '100% Lifetime Free Access',
+            desc: 'Enjoy free browsing, up to 2 daily interests & safe in-app chat with accepted matches.',
+            time: 'Active',
+            timestamp: Date.now() - 172800000,
+            unread: false,
+            actionType: 'screen',
+            actionTarget: 'scr-home'
+        });
+        existingIds.add(memNotifId);
     }
 
     // Merge and save

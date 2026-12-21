@@ -1,11 +1,10 @@
 /* ============================================================
    ADMIN ANALYTICS PAGE — Supabase Live Database Connected
-   Direct Supabase fetch: profiles + payments + community breakdown
+   Direct Supabase fetch: profiles + community breakdown (100% Free platform)
    ============================================================ */
 
 var analyticsPageState = {
-    regTimeframe: '7days',
-    revTimeframe: '7days'
+    regTimeframe: '7days'
 };
 window.analyticsPageState = analyticsPageState;
 
@@ -67,9 +66,6 @@ function apShowLoading(wrap) {
 function apSetRegTf(tf) { analyticsPageState.regTimeframe=tf; renderAnalyticsPage(); }
 window.apSetRegTf = apSetRegTf;
 
-function apSetRevTf(tf) { analyticsPageState.revTimeframe=tf; renderAnalyticsPage(); }
-window.apSetRevTf = apSetRevTf;
-
 function apViewUser(id) { if (typeof openUserDetail==='function') openUserDetail(id); }
 window.apViewUser = apViewUser;
 
@@ -86,7 +82,6 @@ async function renderAnalyticsPage(isManualRefresh) {
     try {
         /* STEP 1: Fresh fetch from Supabase */
         var liveUsers    = Array.isArray(window.USERS)    ? window.USERS.slice()    : [];
-        var livePayments = Array.isArray(window.PAYMENTS) ? window.PAYMENTS.slice() : [];
 
         if (typeof supabaseFetchAllProfilesForAdmin === 'function') {
             try {
@@ -95,18 +90,9 @@ async function renderAnalyticsPage(isManualRefresh) {
             } catch(e) { console.warn('[Analytics] Profiles fetch:', e); }
         }
 
-        if (typeof supabaseFetchPaymentsForAdmin === 'function') {
-            try {
-                var fpy = await supabaseFetchPaymentsForAdmin();
-                if (Array.isArray(fpy)) { livePayments = fpy; window.PAYMENTS = fpy; }
-            } catch(e) { console.warn('[Analytics] Payments fetch:', e); }
-        }
-
         /* STEP 2: Timeframe filters */
         var regTf   = analyticsPageState.regTimeframe;
-        var revTf   = analyticsPageState.revTimeframe;
         var rStart  = apGetStartDate(regTf);
-        var pyStart = apGetStartDate(revTf);
         var endDay  = new Date(); endDay.setHours(23,59,59,999);
 
         var _isBoy  = function(g){ return typeof isBoyGender  ==='function'?isBoyGender(g) :(g==='Boy' ||g==='boys'); };
@@ -121,43 +107,11 @@ async function renderAnalyticsPage(isManualRefresh) {
             return (db?db.getTime():0)-(da?da.getTime():0);
         });
 
-        var revPay = livePayments.filter(function(p){
-            var d=apParseDate(p.createdAt||p.created_at||p.date||'');
-            return d && d>=pyStart && d<=endDay && (p.status==='success'||p.status==='paid');
-        }).sort(function(a,b){
-            var da=apParseDate(a.createdAt||a.created_at||a.date||'');
-            var db=apParseDate(b.createdAt||b.created_at||b.date||'');
-            return (db?db.getTime():0)-(da?da.getTime():0);
-        });
-
-        var totalRev     = revPay.reduce(function(s,p){return s+(Number(p.amount)||0);},0);
         var regBoys      = regUsers.filter(function(u){return _isBoy(u.gender);}).length;
         var regGirls     = regUsers.filter(function(u){return _isGirl(u.gender);}).length;
         var totAll       = liveUsers.length;
         var totBoysAll   = liveUsers.filter(function(u){return _isBoy(u.gender);}).length;
         var totGirlsAll  = liveUsers.filter(function(u){return _isGirl(u.gender);}).length;
-        var _isPaid = function(u) {
-            if (!u) return false;
-            var s = String(u.paymentStatus || u.payment_status || '').toLowerCase();
-            if (s === 'paid' || s === 'active' || s === 'free') return true;
-            var uId = String(u.id || u.userId || '');
-            var uName = String(u.name || u.fullName || '').trim().toLowerCase();
-            var uEmail = String(u.email || u.rawEmail || '').trim().toLowerCase();
-            return livePayments.some(function(p){
-                if (!p) return false;
-                var ps = String(p.status || '').toLowerCase();
-                if (ps !== 'success' && ps !== 'paid') return false;
-                var pId = String(p.user_id || p.userId || '');
-                if (pId && uId && (pId === uId || pId === uEmail)) return true;
-                var pEmail = String(p.email || p.user_email || '').trim().toLowerCase();
-                if (pEmail && uEmail && pEmail === uEmail) return true;
-                var pn = String(p.user_name || p.userName || '').trim().toLowerCase();
-                if (pn && uName && pn === uName) return true;
-                return false;
-            });
-        };
-        var totPaidAll   = liveUsers.filter(function(u){return _isPaid(u);}).length;
-        var totRevAll    = livePayments.filter(function(p){return p.status==='success'||p.status==='paid';}).reduce(function(s,p){return s+(Number(p.amount)||0);},0);
 
         /* STEP 3: Community breakdown */
         var cmap={};
@@ -179,7 +133,7 @@ async function renderAnalyticsPage(isManualRefresh) {
                 var d=apParseDate(u.createdAt||u.created_at||u.regDate||u.registered||'');
                 var girl=_isGirl(u.gender), boy=_isBoy(u.gender);
                 var gb=girl?'<span class="ap-badge ap-badge-girl"><i class="fa-solid fa-venus"></i> Girl</span>':boy?'<span class="ap-badge ap-badge-boy"><i class="fa-solid fa-mars"></i> Boy</span>':'<span class="ap-badge">'+apEsc(u.gender||'')+'</span>';
-                var pb=girl?'<span class="ap-badge ap-badge-free"><i class="fa-solid fa-heart"></i> Free</span>':_isPaid(u)?'<span class="ap-badge ap-badge-paid"><i class="fa-solid fa-crown"></i> Paid</span>':'<span class="ap-badge ap-badge-unpaid">Unpaid</span>';
+                var pb='<span class="ap-badge ap-badge-free"><i class="fa-solid fa-heart"></i> Free</span>';
                 var st=u.accountStatus||u.account_status||u.status||'active';
                 var sb=(st==='suspended'||st==='Suspended')?'<span class="ap-badge ap-badge-suspended"><i class="fa-solid fa-ban"></i> Suspended</span>':'<span class="ap-badge ap-badge-active"><i class="fa-solid fa-check"></i> Active</span>';
                 var nm=u.name||u.fullName||'', uid=u.id||u.userId||'';
@@ -194,28 +148,7 @@ async function renderAnalyticsPage(isManualRefresh) {
             });
         }
 
-        /* STEP 5: Revenue rows */
-        var rv='';
-        if (!revPay.length) {
-            rv='<tr><td colspan="7" class="ap-empty-td"><i class="fa-solid fa-receipt"></i> '+apTfLabel(revTf)+' ma koi payment nathi</td></tr>';
-        } else {
-            revPay.forEach(function(p,i){
-                var d=apParseDate(p.createdAt||p.created_at||p.date||'');
-                var unm=p.user_name||p.userName||'', uid=p.user_id||p.userId||'';
-                var txn=p.id||p.razorpay_payment_id||'';
-                var stx=apEsc(String(txn).slice(0,18))+(String(txn).length>18?'&hellip;':'');
-                var safePayUidAttr=apEsc(String(uid));
-                rv+='<tr><td class="ap-td-num">'+(i+1)+'</td>';
-                rv+='<td class="ap-td-name"><div class="ap-member-cell"><div class="ap-avatar ap-avatar-green">'+apEsc(unm?unm.charAt(0).toUpperCase():'?')+'</div><div><div class="ap-member-name">'+apEsc(unm||'Member')+'</div><div class="ap-member-sub">'+apEsc(String(uid).slice(0,20))+'</div></div></div></td>';
-                rv+='<td><span class="ap-amount-cell">&#8377;'+(Number(p.amount)||199)+'</span></td>';
-                rv+='<td class="ap-td-plan">'+apEsc(p.plan||'Boys 30 Days Pass')+'</td>';
-                rv+='<td><span class="ap-badge ap-badge-method"><i class="fa-solid fa-bolt"></i> '+apEsc(p.method||'UPI')+'</span></td>';
-                rv+='<td><span class="ap-date-cell">'+(d?apFmtDate(d):(p.date?apEsc(p.date):'&mdash;'))+'</span></td>';
-                rv+='<td><div class="ap-txn-id">'+stx+'</div>'+(uid?'<button class="ap-eye-btn" data-uid="'+safePayUidAttr+'" onclick="apViewUser(this.dataset.uid)" title="View Profile"><i class="fa-solid fa-eye"></i></button>':'')+'</td></tr>';
-            });
-        }
-
-        /* STEP 6: Community rows */
+        /* STEP 5: Community rows */
         var cr='';
         if (!carr.length) {
             cr='<tr><td colspan="5" class="ap-empty-td"><i class="fa-solid fa-layer-group"></i> No community data available</td></tr>';
@@ -239,8 +172,6 @@ async function renderAnalyticsPage(isManualRefresh) {
         H += apOCard('#EBF3FF','#2563EB','fa-users',totAll,'Total Members');
         H += apOCard('#EBF3FF','#2563EB','fa-mars',totBoysAll,'Total Boys');
         H += apOCard('#FFF0F6','#DB2777','fa-venus',totGirlsAll,'Total Girls');
-        H += '<div class="ap-overall-card"><div class="ap-overall-icon" style="background:#ECFDF5;color:#059669;"><i class="fa-solid fa-indian-rupee-sign"></i></div><div class="ap-overall-val" style="color:#059669;">&#8377;'+totRevAll+'</div><div class="ap-overall-lbl">Total Revenue</div></div>';
-        H += apOCard('#FEF9EC','#B45309','fa-crown',totPaidAll,'Paid Members');
         H += apOCard('#F3F0FF','#7C3AED','fa-layer-group',carr.length,'Communities');
         H += '</div>';
 
@@ -260,21 +191,7 @@ async function renderAnalyticsPage(isManualRefresh) {
         if (regUsers.length) H += '<div class="ap-table-footer"><i class="fa-solid fa-database"></i> Live Supabase DB &middot; <b>'+regUsers.length+'</b> registrations for <b>'+apTfLabel(regTf)+'</b></div>';
         H += '</div>';
 
-        /* Table 2: Revenue */
-        H += '<div class="ap-section" style="margin-top:20px;">';
-        H += '<div class="ap-section-header"><div class="ap-section-icon" style="background:#ECFDF5;color:#059669;"><i class="fa-solid fa-indian-rupee-sign"></i></div><div><div class="ap-section-title" style="color:#065F46;">Revenue &amp; Collections</div><div class="ap-section-sub">Boys &#8377;199 pass payments received</div></div><div class="ap-section-badge" style="background:#ECFDF5;color:#059669;">&#8377;'+totalRev+'</div></div>';
-        H += '<div class="ap-summary-strip">';
-        H += '<div class="ap-summary-card" style="border-left:3px solid #10B981;background:linear-gradient(135deg,#ECFDF5,#F0FDF4);"><div class="ap-summary-val" style="color:#059669;font-size:20px;">&#8377;'+totalRev+'</div><div class="ap-summary-lbl">Total Earned</div></div>';
-        H += '<div class="ap-summary-card" style="border-left:3px solid #3B82F6;"><div class="ap-summary-val">'+revPay.length+'</div><div class="ap-summary-lbl">Passes Sold</div></div>';
-        H += '<div class="ap-summary-card" style="border-left:3px solid #F59E0B;"><div class="ap-summary-val">&#8377;199</div><div class="ap-summary-lbl">Per Pass</div></div>';
-        H += '<div class="ap-summary-card" style="border-left:3px solid #8B5CF6;"><div class="ap-summary-val" style="color:#7C3AED;font-size:13px;">'+apTfLabel(revTf)+'</div><div class="ap-summary-lbl">Period</div></div>';
-        H += '</div>';
-        H += '<div class="ap-pills-row">'+apPillsHtml(revTf,'apSetRevTf')+'</div>';
-        H += '<div class="ap-table-wrap"><table class="ap-table"><thead><tr><th>#</th><th>Member Name</th><th>Amount</th><th>Plan</th><th>Method</th><th>Payment Date &amp; Time</th><th>Transaction ID</th></tr></thead><tbody>'+rv+'</tbody></table></div>';
-        if (revPay.length) H += '<div class="ap-table-footer"><i class="fa-solid fa-circle-check" style="color:#10B981;"></i> <b>'+revPay.length+'</b> successful payments &middot; Total: <b style="color:#059669;">&#8377;'+totalRev+'</b> &middot; '+apTfLabel(revTf)+'</div>';
-        H += '</div>';
-
-        /* Table 3: Community Breakdown */
+        /* Table 2: Community Breakdown */
         H += '<div class="ap-section" style="margin-top:20px;">';
         H += '<div class="ap-section-header"><div class="ap-section-icon" style="background:#F3F0FF;color:#7C3AED;"><i class="fa-solid fa-layer-group"></i></div><div><div class="ap-section-title" style="color:#4C1D95;">Community-wise Members</div><div class="ap-section-sub">All-time member breakdown by community / caste</div></div><div class="ap-section-badge" style="background:#F3F0FF;color:#7C3AED;">'+carr.length+'</div></div>';
         H += '<div class="ap-table-wrap"><table class="ap-table"><thead><tr><th>#</th><th>Community / Caste</th><th>Boys</th><th>Girls</th><th>Total &amp; Share</th></tr></thead><tbody>'+cr+'</tbody></table></div>';

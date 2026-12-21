@@ -198,7 +198,7 @@
                 </div>
                 <div class="h-display h-xl">Admin login</div>
                 <p class="p-muted" style="margin-top:6px;">Sign in to manage Mangal Setu members, verification and
-                    payments.</p>
+                    community safety.</p>
 
                 <div style="margin-top:26px;">
                     <div class="field"><label>Admin email</label>
@@ -477,31 +477,6 @@
             </div>
         </section>
 
-        <!-- ============================================================ PAYMENTS ============================================================ -->
-        <section class="screen" id="scr-payments">
-            <div class="screen-pad" style="padding-top:18px;padding-bottom:80px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;">
-                    <div class="h-display h-lg">Payments</div>
-                    <button class="icon-btn" onclick="openMenu()"><i class="fa-solid fa-bars"></i></button>
-                </div>
-                <div class="stat-strip" style="margin-top:16px;">
-                    <div class="s"><b id="payTotalRevenue">₹0</b><small>REVENUE</small></div>
-                    <div class="s"><b id="payTotalTxns">0</b><small>TRANSACTIONS</small></div>
-                    <div class="s"><b id="payFailedCount">0</b><small>FAILED</small></div>
-                </div>
-                <div class="tab-scroll" id="payTabs">
-                    <button data-p="all" class="active" onclick="setPayTab('all')"><i class="fa-solid fa-list"></i>
-                        All</button>
-                    <button data-p="success" onclick="setPayTab('success')"><i class="fa-solid fa-circle-check"></i>
-                        Successful</button>
-                    <button data-p="failed" onclick="setPayTab('failed')"><i class="fa-solid fa-circle-xmark"></i>
-                        Failed</button>
-                </div>
-                <div id="payList"></div>
-            </div>
-            <div class="tabbar" id="tabbarPay"></div>
-        </section>
-
         <!-- ============================================================ PROFILES (VISIBILITY MANAGEMENT) ============================================================ -->
         <section class="screen panel-screen" id="scr-profiles">
             <div class="topbar"><button class="icon-btn" onclick="go('scr-dashboard')"><i
@@ -732,15 +707,6 @@
                     <button class="toggle" id="toggleMaintenance" onclick="toggleMaintenanceMode(this)"></button>
                 </div>
 
-                <div class="section-label">Membership pricing (Ad-Supported)</div>
-                <div class="row-2">
-                    <div class="field"><label>Boys fee (₹)</label><input class="input" type="text"
-                            value="0 (100% Free)" readonly
-                            style="background:var(--bg-card);color:var(--success);font-weight:700;"></div>
-                    <div class="field"><label>Girls fee (₹)</label><input class="input" type="text"
-                            value="0 (100% Free)" readonly
-                            style="background:var(--bg-card);color:var(--success);font-weight:700;"></div>
-                </div>
                 <button class="btn btn-primary" type="button" onclick="savePlatformSettings()"><i
                         class="fa-solid fa-floppy-disk"></i> Save settings</button>
 
@@ -1011,10 +977,6 @@
                         onclick="closeModal('modalMenu'); setInterestTab('pending'); go('scr-interests')">
                         <div class="micon"><i class="fa-solid fa-heart-circle-check"></i></div>
                         <div class="mtxt">Interests &amp; matches</div><i class="fa-solid fa-chevron-right chev"></i>
-                    </div>
-                    <div class="menu-item" onclick="closeModal('modalMenu'); setPayTab('all'); go('scr-payments')">
-                        <div class="micon"><i class="fa-solid fa-credit-card"></i></div>
-                        <div class="mtxt">Payments</div><i class="fa-solid fa-chevron-right chev"></i>
                     </div>
                     <div class="menu-item" onclick="closeModal('modalMenu'); go('scr-analytics')">
                         <div class="micon" style="background:var(--primary-light);color:var(--primary);"><i
@@ -1410,15 +1372,15 @@
         <!-- Admin Modular Scripts -->
         <script src="js/core/supabase-client.js?v=9.7"></script>
         <script src="js/admin/admin-security.js?v=9.9"></script>
-        <script src="js/admin/admin-data.js?v=10.5"></script>
-        <script src="js/admin/admin-charts.js?v=10.3"></script>
-        <script src="js/admin/admin-actions.js?v=10.3"></script>
-        <script src="js/admin/admin-analytics.js?v=9.9"></script>
+        <script src="js/admin/admin-data.js?v=10.8"></script>
+        <script src="js/admin/admin-charts.js?v=10.8"></script>
+        <script src="js/admin/admin-actions.js?v=10.8"></script>
+        <script src="js/admin/admin-analytics.js?v=10.8"></script>
         <!-- EmailJS SDK (for account deletion email notification) -->
         <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
         <!-- Email Notification Service -->
         <script src="js/services/email-service.js?v=9.7"></script>
-        <script src="js/admin/admin-ui.js?v=10.3"></script>
+        <script src="js/admin/admin-ui.js?v=10.8"></script>
 
 </body>
 

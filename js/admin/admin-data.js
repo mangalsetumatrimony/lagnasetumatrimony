@@ -2540,17 +2540,6 @@ async function syncAdminDataFromSupabase() {
             }
         }
 
-        // ── PAYMENTS ──────────────────────────────────────────────────────────
-        if (typeof supabaseFetchPaymentsForAdmin === 'function') {
-            const remotePayments = await supabaseFetchPaymentsForAdmin();
-            if (Array.isArray(remotePayments)) {
-                PAYMENTS = remotePayments;
-                window.PAYMENTS = PAYMENTS;
-                if (typeof renderPayments === 'function' && document.getElementById('payList')) renderPayments();
-                if (typeof renderDashboard === 'function') renderDashboard();
-            }
-        }
-
         // ── INTERESTS / MATCHES ───────────────────────────────────────────────
         if (typeof supabaseFetchAllInterestsForAdmin === 'function') {
             const remoteInterests = await supabaseFetchAllInterestsForAdmin();
@@ -2601,7 +2590,7 @@ async function syncAdminDataFromSupabase() {
                     GUIDE_STEPS = remoteGuide.map(s => {
                         const step = typeof s === 'string' ? { title: s, desc: '' } : { ...s };
                         if (step.desc && (step.desc.includes('Razorpay') || step.title.includes('Government Verified'))) {
-                            step.title = 'Membership & Instant UPI Pass';
+                            step.title = '100% Free for Everyone';
                             step.desc = 'Both girls and boys enjoy 100% free lifetime access to browse profiles, send interests, and chat — supported by minimal, safe ads.';
                         }
                         return step;
@@ -2696,33 +2685,6 @@ function syncAdminNotifsFromDatabase() {
         });
     }
 
-    // Real payments (strictly exclude payments from deleted/purged accounts)
-    if (Array.isArray(PAYMENTS)) {
-        PAYMENTS.filter(p => {
-            if (!p) return false;
-            const pUid = String(p.userId || p.user_id || '');
-            const pEml = (p.userEmail || p.email || '').toLowerCase().trim();
-            if (typeof isUserPurged === 'function' && (isUserPurged(pUid) || isUserPurged(pEml))) return false;
-            return true;
-        }).slice(0, 12).forEach(p => {
-            const k = `pay_${p.id}`;
-            if (!existingKeys.has(k)) {
-                generated.push({
-                    id: k,
-                    icon: 'fa-sack-dollar',
-                    txt: `₹${p.amount || 199} payment from ${p.userName || 'Member'}`,
-                    sub: `Pass activated · ${p.method || 'UPI'} · TXN: ${p.id}`,
-                    time: p.date + (p.time ? ' ' + p.time : ''),
-                    unread: false,
-                    type: 'payment',
-                    targetId: p.id,
-                    userId: p.userId || p.user_id || ''
-                });
-                existingKeys.add(k);
-            }
-        });
-    }
-
     // Real interests (strictly exclude interests involving deleted/purged accounts)
     if (Array.isArray(INTERESTS)) {
         INTERESTS.filter(i => {
@@ -2807,34 +2769,6 @@ function setupAdminRealtime() {
                         if (typeof openChatMonitor === 'function') {
                             openChatMonitor(userA, userB, true);
                         }
-                    }
-                },
-                onPaymentsChange: async (payload) => {
-                    if (typeof supabaseFetchPaymentsForAdmin === 'function') {
-                        const remotePayments = await supabaseFetchPaymentsForAdmin();
-                        if (Array.isArray(remotePayments)) {
-                            PAYMENTS = remotePayments;
-                            window.PAYMENTS = PAYMENTS;
-                            if (typeof renderPayments === 'function' && document.getElementById('payList')) renderPayments();
-                            if (typeof renderDashboard === 'function') renderDashboard();
-                        }
-                    }
-                    if (payload && payload.eventType === 'INSERT' && payload.new) {
-                        const newPay = payload.new;
-                        NOTIFS.unshift({
-                            id: `pay_${newPay.id}_${Date.now()}`,
-                            icon: 'fa-sack-dollar',
-                            txt: `Payment received: ₹${newPay.amount || 199} from ${newPay.user_name || 'Member'}`,
-                            sub: `Pass activated via ${newPay.method || 'UPI'} (TXN: ${newPay.id})`,
-                            time: 'Just now',
-                            unread: true,
-                            type: 'payment',
-                            targetId: newPay.id
-                        });
-                        if (typeof updateAdminNotifBadge === 'function') updateAdminNotifBadge();
-                        if (typeof renderNotifs === 'function') renderNotifs();
-                        if (typeof renderDashboard === 'function') renderDashboard();
-                        if (typeof showToast === 'function') showToast(`💰 Payment received: ₹${newPay.amount || 199} from ${newPay.user_name || 'Member'}`);
                     }
                 },
                 onProfilesChange: async (payload) => {
