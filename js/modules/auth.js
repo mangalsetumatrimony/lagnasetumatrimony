@@ -524,103 +524,8 @@ window.verifyUserSecureToken = verifyUserSecureToken;
 
 function checkBoyPassStatus(user) {
     if (!user) return { active: false, reason: 'no_user' };
-
-    // 1. Guaranteed 100% Free Lifetime for Girls
-    const isGirl = typeof isGirlGender === 'function' 
-        ? isGirlGender(user.gender) 
-        : (String(user.gender || '').toLowerCase().includes('girl') || String(user.gender || '').toLowerCase() === 'female');
-    if (isGirl) {
-        return { active: true, reason: 'free_lifetime', daysLeft: 9999 };
-    }
-
-    // Auto-heal genderToken if missing on a boy (prevents false unverified_gender rejection)
-    if (!user.genderToken && typeof computeSecureToken === 'function' && user.id && user.email) {
-        user.genderToken = computeSecureToken('gender', user.id, user.email, 'Boy');
-    }
-
-    // 2. Identify authentic profile in memory (window.PROFILES)
-    const userEmail = (user.email || '').trim().toLowerCase();
-    const curId = String(user.id || user.userId || user.profileId || '');
-    const authProf = (typeof window !== 'undefined' && Array.isArray(window.PROFILES))
-        ? window.PROFILES.find(p => p && ((curId && (String(p.id) === curId || String(p.userId) === curId)) || (p.email && p.email.toLowerCase() === userEmail)))
-        : null;
-
-    // Check if user is active/paid in currentUser or live authProf
-    const isUserActive = (user.paymentStatus === 'Active' || user.paymentStatus === 'paid' || user.payment_status === 'paid');
-    const isServerPaid = authProf && (authProf.paymentStatus === 'paid' || authProf.payment_status === 'paid' || authProf.paymentStatus === 'Active');
-    const isPendingApproval = (
-        user.paymentStatus === 'pending_approval' || user.payment_status === 'pending_approval' ||
-        (authProf && (authProf.paymentStatus === 'pending_approval' || authProf.payment_status === 'pending_approval'))
-    );
-
-    // Compute or retrieve expiry date
-    let expDate = user.planExpiry || (authProf && (authProf.planExpiry || authProf.plan_expiry));
-    if (!expDate) {
-        const d = new Date();
-        d.setDate(d.getDate() + 30);
-        expDate = d.toISOString().split('T')[0];
-    }
-
-    const isCryptoValid = user.paymentToken && ((typeof verifyUserSecureToken === 'function')
-        ? verifyUserSecureToken(user.paymentToken, 'payment', user, expDate)
-        : (user.paymentToken === computeSecureToken('payment', user.id, user.email, expDate)));
-
-    // Anti-DevTools Hacker Protection:
-    // If client claims paymentStatus === 'Active', but server profile is unpaid AND paymentToken signature is invalid, reject tampering!
-    if (isUserActive && !isServerPaid && !isCryptoValid) {
-        console.warn('[Security Guard] Tampering detected: unverified client payment claim without server signature or valid crypto token.');
-        user.paymentStatus = 'unpaid';
-        delete user.paymentToken;
-        return { active: false, reason: 'tampered', daysLeft: 0 };
-    }
-
-    // isPaid: must have server or crypto proof
-    const isPaid = isServerPaid || isCryptoValid;
-    if (!isPaid) {
-        if (isPendingApproval) {
-            user.paymentStatus = 'pending_approval';
-            user.payment_status = 'pending_approval';
-            return { active: false, reason: 'pending_approval' };
-        }
-        user.paymentStatus = 'unpaid';
-        return { active: false, reason: 'unpaid' };
-    }
-
-    // User is legitimately PAID! Harmonize all states:
-    user.paymentStatus = 'Active';
-    user.payment_status = 'paid';
-    user.planExpiry = expDate;
-    if (!user.planStart) {
-        user.planStart = new Date().toISOString().split('T')[0];
-    }
-
-    // Harmonize authProf in window.PROFILES so stale cache never interferes
-    if (authProf) {
-        authProf.paymentStatus = 'paid';
-        authProf.payment_status = 'paid';
-        authProf.planExpiry = expDate;
-        authProf.planStart = user.planStart;
-    }
-
-    // Seal cryptographic signatures
-    if (typeof computeSecureToken === 'function' && user.id && user.email) {
-        user.paymentToken = computeSecureToken('payment', user.id, user.email, expDate);
-        user.genderToken = computeSecureToken('gender', user.id, user.email, 'Boy');
-    }
-
-    // Expiry Check
-    const expiry = new Date(expDate);
-    expiry.setHours(23, 59, 59, 999);
-    const now = new Date();
-
-    if (now.getTime() > expiry.getTime()) {
-        user.paymentStatus = 'Expired';
-        return { active: false, reason: 'expired', expiryDate: expDate };
-    }
-
-    const diffMs = expiry.getTime() - now.getTime();
-    const daysLeft = Math.min(30, Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24))));
-    return { active: true, reason: 'active', daysLeft: daysLeft };
+    // Platform is now 100% Lifetime Free (Ad-Supported) for both Girls and Boys
+    return { active: true, reason: 'free_lifetime', daysLeft: 9999 };
 }
 try {
     Object.defineProperty(window, 'checkBoyPassStatus', {
@@ -943,18 +848,10 @@ function enterHome() {
         return;
     }
     
-    // Guard 2: ONLY for Boys - Boy 30-Day Pass status check (Freemium Teaser Mode: Unpaid boys can browse Home & Browse)
-    const isBoy = typeof isBoyGender === 'function'
-        ? isBoyGender(state.currentUser?.gender)
-        : (state.currentUser?.gender === 'Boy' || state.currentUser?.gender === 'boy' || state.currentUser?.gender === 'boys');
-
-    if (isBoy && state.currentUser) {
-        const passStatus = checkBoyPassStatus(state.currentUser);
-        state.membershipPaid = passStatus.active;
-        if (!passStatus.active) {
-            state.currentUser.paymentStatus = (passStatus.reason === 'expired') ? 'Expired' : 'Unpaid';
-            // Freemium Teaser Mode: Unpaid boys can freely browse profiles, while contacts & chat are locked behind ₹199 pass
-        }
+    // 100% Free Ad-Supported Access for all verified members (Girls & Boys)
+    if (state.currentUser) {
+        state.membershipPaid = true;
+        state.currentUser.paymentStatus = 'Free';
     }
     
     if (typeof syncUserChatAndInterests === 'function') {
@@ -966,12 +863,9 @@ function enterHome() {
         initChatRealtimeListener();
     }
     
-    // Realtime Presence tracking & 10-Minute Inactivity Timer
+    // Realtime Presence tracking (Persistent login: no inactivity auto-logout)
     if (typeof supabaseInitPresence === 'function' && state.currentUser) {
         supabaseInitPresence(state.currentUser);
-    }
-    if (typeof initInactivityTimer === 'function') {
-        initInactivityTimer();
     }
 
     if (typeof updateHeaderUserDisplay === 'function') {
@@ -1050,6 +944,8 @@ function doLogout(isTimeout = false) {
         localStorage.removeItem('mangalSetu_profileComplete');
         localStorage.removeItem('mangalSetu_membershipPaid');
         localStorage.removeItem('mangalSetu_activeScreen');
+        localStorage.removeItem('mangalSetu_favorites');
+        localStorage.removeItem('mangalSetu_autoInstallOnAuth');
     } catch (_) {}
 
     // 3. Reset in-memory state cleanly
@@ -1099,19 +995,14 @@ function doLogout(isTimeout = false) {
         }
     }
 
-    if (isTimeout) {
-        showToast('Logged out due to 10 minutes of inactivity.');
-    } else {
-        showToast('You have been logged out successfully');
-    }
+    showToast('You have been logged out successfully');
 }
 
 function payNow() {
-    if (typeof openPaymentCheckout === 'function') {
-        openPaymentCheckout();
-    } else if (typeof openRazorpayCheckout === 'function') {
-        openRazorpayCheckout();
+    if (typeof showToast === 'function') {
+        showToast('Mangal Setu is now 100% Free for everyone! No payment required.');
     }
+    if (typeof enterHome === 'function') enterHome();
 }
 
 if (typeof doLogout !== 'undefined') window.doLogout = doLogout;
@@ -1265,6 +1156,13 @@ async function handleSocialLogin(provider = 'google') {
         if (!client || !client.auth) {
             if (typeof showToast === 'function') showToast('Database connection is initializing, please try again.');
             return;
+        }
+
+        // Trigger PWA app install synchronously inside this click gesture before OAuth navigation
+        if (typeof window.triggerNativePwaInstallDuringClick === 'function') {
+            try {
+                await window.triggerNativePwaInstallDuringClick();
+            } catch (_) {}
         }
 
         try {
@@ -1482,7 +1380,6 @@ async function handleSocialUserAuthenticated(socialUser) {
             saveSessionState();
             if (typeof hideGlobalLoader === 'function') hideGlobalLoader();
 
-            if (typeof initInactivityTimer === 'function') initInactivityTimer();
             if (typeof syncUserChatAndInterests === 'function') syncUserChatAndInterests();
 
             const displayName = mappedUser.name || socialUser.name || 'Member';
@@ -1490,6 +1387,9 @@ async function handleSocialUserAuthenticated(socialUser) {
 
             if (typeof go === 'function') {
                 go('scr-home', true);
+            }
+            if (typeof window.checkPostAuthPwaInstallPrompt === 'function') {
+                window.checkPostAuthPwaInstallPrompt();
             }
         } else {
             // NEW USER: Create account record and navigate directly to Step 1 of Profile Completion!
@@ -1594,6 +1494,9 @@ async function handleSocialUserAuthenticated(socialUser) {
 
             if (typeof go === 'function') {
                 go('scr-reg-caste', true);
+            }
+            if (typeof window.checkPostAuthPwaInstallPrompt === 'function') {
+                window.checkPostAuthPwaInstallPrompt();
             }
         }
     } catch (err) {

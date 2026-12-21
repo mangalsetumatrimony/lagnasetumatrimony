@@ -860,25 +860,7 @@ function updateHomeStats() {
 
     const planEl = document.getElementById('homePlanStatus');
     if (planEl) {
-        if (state.currentUser) {
-            const isGirl = (typeof isGirlGender === 'function') ? isGirlGender(state.currentUser.gender) : (state.currentUser.gender === 'Girl' || state.currentUser.gender === 'girl');
-            if (isGirl) {
-                planEl.textContent = 'Free';
-            } else {
-                const pass = (typeof checkBoyPassStatus === 'function') ? checkBoyPassStatus(state.currentUser) : { active: state.currentUser.paymentStatus === 'Active' };
-                if (pass.active) {
-                    planEl.textContent = `${pass.daysLeft || 30}d Left`;
-                } else if (state.currentUser.paymentStatus === 'pending_approval' || state.currentUser.payment_status === 'pending_approval') {
-                    planEl.textContent = 'Pending';
-                } else if (pass.reason === 'expired') {
-                    planEl.textContent = 'Expired';
-                } else {
-                    planEl.textContent = 'Unpaid';
-                }
-            }
-        } else {
-            planEl.textContent = 'Free';
-        }
+        planEl.textContent = 'Free';
     }
 }
 window.updateHomeStats = updateHomeStats;

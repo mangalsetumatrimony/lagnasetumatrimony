@@ -1812,6 +1812,12 @@ async function supabaseCheckUserExists(email) {
             .ilike('email', normEmail)
             .limit(1);
 
+        // Guard against transient network/API errors falsely marking a valid logged-in user as deleted
+        if (uErr || pErr) {
+            console.warn('[Supabase] Transient check user error, preserving session:', uErr || pErr);
+            return { online: false, exists: true };
+        }
+
         if (Array.isArray(pData) && pData.length > 0) {
             profile = pData[0];
         } else if (user && user.id) {

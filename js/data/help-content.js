@@ -4,7 +4,7 @@ const DEFAULT_HOW_IT_WORKS = [
     { title: 'Select community', desc: 'Choose your specific caste & community from 390+ verified Hindu Samaj across India (or type Other).' },
     { title: 'Upload photos & basic details', desc: 'Upload up to 3 photos and enter Gender, Name, DOB, Physical Status, Marital Status & Village/District — no lengthy forms!' },
     { title: '100% Safety-First Privacy', desc: 'For member safety, mobile numbers, full home address, job, income, and family details are never collected at signup.' },
-    { title: 'Membership & Instant UPI Pass', desc: 'Community girls: 100% Lifetime Free · Boys: ₹199 for 30 Days Pass via Instant UPI QR Scan / UPI Apps (GPay, PhonePe, Paytm).' },
+    { title: '100% Free for Everyone', desc: 'Both girls and boys enjoy 100% free lifetime access to browse profiles, send interests, and chat — supported by minimal, safe community advertisements.' },
     { title: 'Explore verified profiles', desc: 'Browse genuine eligible brides and grooms from your community.' },
     { title: 'Send interest (3 daily limit)', desc: 'Send up to 3 interest requests per day to maintain genuine, spam-free connections.' },
     { title: 'Safe 1-on-1 In-App Chat', desc: 'Once interest is accepted, start safe text-only chat inside the app and politely ask each other about education, work, or family.' }
@@ -14,10 +14,10 @@ const DEFAULT_FAQS = [
     ['Is Mangal Setu a government-registered enterprise?', 'Yes. Mangal Setu Matrimony is an officially verified Micro Enterprise registered with the Ministry of Micro, Small and Medium Enterprises (MSME), Government of India (Udyam Registration No: UDYAM-GJ-20-0323404, Rajkot, Gujarat).'],
     ['How do I register?', 'Sign in with Google in 1 click (no passwords required), select your community (Step 1), then upload your photos and enter basic details & village/district (Step 2). Your account is active immediately!'],
     ['Why are mobile number, full address, education, job & family details not asked during signup?', 'For complete safety, privacy, and easy registration (especially for village families and women), sensitive personal and family details are not collected at signup. Once an interest is accepted, members can politely ask each other inside safe text chat.'],
-    ['Is membership free for girls?', 'Yes! 100% Lifetime Free access is guaranteed for all community girls.'],
-    ['How much is the membership pass for boys?', 'Boys get 30 Days Full Access for just ₹199, payable instantly via UPI QR Code Scanner or direct UPI Apps (Google Pay, PhonePe, Paytm, BHIM) to official UPI ID: 9726362863@ybl. Community girls enjoy 100% Lifetime Free access.'],
+    ['Is Mangal Setu free for everyone?', 'Yes! Mangal Setu is 100% Lifetime Free for both girls (brides) and boys (grooms) to create profiles, browse matches, send interests, and use safe in-app chat. Our platform is supported by minimal, non-intrusive advertisements instead of subscription fees.'],
+    ['Are there any hidden charges or renewal fees?', 'No! There are zero membership fees, zero broker commissions, and zero renewal charges for either boys or girls.'],
     ['How many interest requests can I send per day?', 'To maintain privacy, prevent mass spamming, and ensure serious matrimonial connections, every member (both girls and boys) can send a maximum of 3 interest requests in a 24-hour period.'],
-    ['What happens after 30 days of membership?', 'After 30 days, your account remains active, but browsing candidate profiles is locked until you renew the ₹199 pass.'],
+    ['Can I use all features without paying?', 'Yes! Every registered member (both boys and girls) gets full access to browse profiles, send up to 3 interest requests per 24 hours, and chat safely once accepted — completely free.'],
     ['How do members contact each other?', 'Send an in-app interest request. Once the candidate accepts, safe 1-on-1 text chat inside the app unlocks automatically.'],
     ['Is a member\'s phone number or full address public?', 'No! Phone numbers and full home addresses are never collected or displayed publicly on Mangal Setu.'],
     ['How do multi-photo profiles work?', 'Members can upload up to 3 high-resolution photos. Verified members can view all photos in the photo gallery carousel.'],
@@ -79,9 +79,9 @@ async function syncHelpContentFromSupabase() {
         if (Array.isArray(guide) && guide.length > 0) {
             REMOTE_GUIDE_STEPS = guide.map(s => {
                 const step = typeof s === 'string' ? { title: s, desc: '' } : { ...s };
-                if (step.desc && (step.desc.includes('Razorpay') || step.title.includes('Government Verified'))) {
-                    step.title = 'Membership & Instant UPI Pass';
-                    step.desc = 'Community girls: 100% Lifetime Free · Boys: ₹199 for 30 Days Pass via Instant UPI QR Scan / UPI Apps (GPay, PhonePe, Paytm).';
+                if (step.desc && (step.desc.includes('Razorpay') || step.desc.includes('₹199') || step.desc.includes('UPI') || step.title.includes('Government Verified') || step.title.includes('Membership'))) {
+                    step.title = '100% Free for Everyone';
+                    step.desc = 'Both girls and boys enjoy 100% free lifetime access to browse profiles, send interests, and chat — supported by minimal, safe community advertisements.';
                 }
                 return step;
             });

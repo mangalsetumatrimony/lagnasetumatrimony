@@ -552,16 +552,13 @@ if (typeof togglePw !== 'undefined') window.togglePw = togglePw;
 if (typeof otpMove !== 'undefined') window.otpMove = otpMove;
 if (typeof handleOtpPaste !== 'undefined') window.handleOtpPaste = handleOtpPaste;
 
-/* ============================================================ 10-MINUTE INACTIVITY AUTO-LOGOUT ============================================================ */
-let inactivityTimerInterval = null;
+/* ============================================================ PERSISTENT SESSION (AUTO-LOGOUT DISABLED) ============================================================ */
+// Users stay logged in indefinitely until they explicitly click Log Out.
 let lastUserActivityTimestamp = Date.now();
-let isActivityListenersAttached = false;
-let INACTIVITY_LIMIT_MS = 10 * 60 * 1000; // 10 minutes (600,000 ms)
-const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click', 'wheel', 'pointerdown'];
 
 function recordUserActivity(force = false) {
     const now = Date.now();
-    if (force || (now - lastUserActivityTimestamp >= 2000)) {
+    if (force || (now - lastUserActivityTimestamp >= 5000)) {
         lastUserActivityTimestamp = now;
         if (typeof state !== 'undefined' && state.currentUser && state.currentUser.email) {
             try {
@@ -571,86 +568,9 @@ function recordUserActivity(force = false) {
     }
 }
 
-function onUserMovementOrActivity() {
-    recordUserActivity(false);
-}
-
-function onVisibilityOrFocusChange() {
-    if (typeof state === 'undefined' || !state.currentUser || !state.currentUser.email) return;
-    const now = Date.now();
-
-    if (document.hidden) {
-        // App / tab sent to background: record exact departure time
-        recordUserActivity(true);
-    } else {
-        // App / tab resumed / foregrounded: check if > 10 minutes passed while away
-        const storedActive = Number(localStorage.getItem('mangalSetu_lastActiveTimestamp') || lastUserActivityTimestamp || 0);
-        const idleTime = now - storedActive;
-        if (idleTime >= INACTIVITY_LIMIT_MS) {
-            console.warn(`[AutoLogout] User resumed after ${Math.round(idleTime / 1000)}s (>10 minutes). Logging out.`);
-            clearInactivityTimer();
-            if (typeof doLogout === 'function') {
-                doLogout(true);
-            }
-        } else {
-            // User resumed within 10 minutes: refresh session timestamp
-            recordUserActivity(true);
-        }
-    }
-}
-
-function initInactivityTimer(customTimeoutMs) {
-    if (typeof customTimeoutMs === 'number' && customTimeoutMs > 0) {
-        INACTIVITY_LIMIT_MS = customTimeoutMs;
-    }
-    lastUserActivityTimestamp = Date.now();
+function initInactivityTimer() {
+    // Persistent session mode: never auto-logout due to inactivity
     recordUserActivity(true);
-
-    if (!isActivityListenersAttached && typeof window !== 'undefined') {
-        ACTIVITY_EVENTS.forEach(evt => {
-            window.addEventListener(evt, onUserMovementOrActivity, { passive: true });
-        });
-        document.addEventListener('visibilitychange', onVisibilityOrFocusChange);
-        window.addEventListener('focus', onVisibilityOrFocusChange);
-        window.addEventListener('blur', () => recordUserActivity(true), { passive: true });
-        window.addEventListener('beforeunload', () => recordUserActivity(true), { passive: true });
-        isActivityListenersAttached = true;
-    }
-
-    if (inactivityTimerInterval) {
-        clearInterval(inactivityTimerInterval);
-    }
-
-    // Check inactivity every 10 seconds
-    inactivityTimerInterval = setInterval(() => {
-        // Only run inactivity logout if an active user session exists
-        if (typeof state === 'undefined' || !state.currentUser || !state.currentUser.email) {
-            return;
-        }
-
-        const now = Date.now();
-        const storedActive = Number(localStorage.getItem('mangalSetu_lastActiveTimestamp') || 0);
-        const effectiveLast = Math.max(lastUserActivityTimestamp, storedActive);
-        const idleTime = now - effectiveLast;
-
-        if (idleTime >= INACTIVITY_LIMIT_MS) {
-            console.warn(`[AutoLogout] 10 minutes inactivity limit reached (${idleTime}ms). Performing safe logout.`);
-            clearInactivityTimer();
-            if (typeof doLogout === 'function') {
-                doLogout(true);
-            } else {
-                sessionStorage.clear();
-                try {
-                    localStorage.removeItem('mangalSetu_activeUser');
-                    localStorage.removeItem('mangalSetu_lastActiveTimestamp');
-                } catch (_) {}
-                if (typeof go === 'function') go('scr-welcome', true);
-                if (typeof showToast === 'function') {
-                    showToast('Logged out due to 10 minutes of inactivity.');
-                }
-            }
-        }
-    }, 10000);
 }
 
 function resetInactivityTimer() {
@@ -659,25 +579,11 @@ function resetInactivityTimer() {
 }
 
 function clearInactivityTimer() {
-    if (inactivityTimerInterval) {
-        clearInterval(inactivityTimerInterval);
-        inactivityTimerInterval = null;
-    }
-    if (isActivityListenersAttached && typeof window !== 'undefined') {
-        ACTIVITY_EVENTS.forEach(evt => {
-            window.removeEventListener(evt, onUserMovementOrActivity);
-        });
-        document.removeEventListener('visibilitychange', onVisibilityOrFocusChange);
-        window.removeEventListener('focus', onVisibilityOrFocusChange);
-        isActivityListenersAttached = false;
-    }
     lastUserActivityTimestamp = Date.now();
 }
 
-function setInactivityTimeoutForTesting(ms) {
-    if (typeof ms === 'number' && ms > 0) {
-        INACTIVITY_LIMIT_MS = ms;
-    }
+function setInactivityTimeoutForTesting() {
+    // No-op in persistent session mode
 }
 
 window.recordUserActivity = recordUserActivity;

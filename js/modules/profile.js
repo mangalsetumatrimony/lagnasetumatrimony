@@ -511,46 +511,21 @@ async function checkAndUpdatePaymentStatus(silent = false) {
 }
 window.checkAndUpdatePaymentStatus = checkAndUpdatePaymentStatus;
 
-function openPaymentModal(reason = 'general') {
+function openPaymentModal() {
     closeModal('modalBoyComplete');
     closeModal('modalMembership');
     closeModal('modalCompleteProfile');
-
-    const sub = document.getElementById('paywallModalSubtitle');
-    const u = (typeof state !== 'undefined' && state.currentUser) || {};
-    const passStatus = (typeof checkBoyPassStatus === 'function') ? checkBoyPassStatus(u) : { active: false };
-    const isExpired = passStatus.reason === 'expired' || u.paymentStatus === 'Expired';
-
-    if (sub) {
-        if (isExpired || reason === 'renew') {
-            sub.textContent = 'તમારો ૩૦ દિવસનો પાસ પૂર્ણ થઈ ગયો છે. આગળ ચેટિંગ, ઇન્ટરેસ્ટ અને વિગતો જોવા માટે ₹૧૯૯ પાસ રીન્યૂ કરો.';
-        } else if (reason === 'accept') {
-            sub.textContent = 'દીકરીની રિક્વેસ્ટ સ્વીકારવા અને સુરક્ષિત વાતચીત શરૂ કરવા માટે ₹૧૯૯ પાસ જરૂરી છે.';
-        } else if (reason === 'decline') {
-            sub.textContent = 'રિક્વેસ્ટ મેનેજ કરવા અને પ્રોફાઇલ્સ સાથે કનેક્ટ થવા માટે ₹૧૯૯ પાસ જરૂરી છે.';
-        } else if (reason === 'contact') {
-            sub.textContent = 'દીકરી સાથે સુરક્ષિત ચેટ કરવા અને સંબંધ આગળ વધારવા માટે ₹૧૯૯ પાસ જરૂરી છે (Safe Chat unlocks upon active pass).';
-        } else if (reason === 'chat') {
-            sub.textContent = 'દીકરીઓ સાથે સુરક્ષિત ચેટ કરવા માટે ₹૧૯૯ પાસ જરૂરી છે (Chat unlocks upon active pass).';
-        } else if (reason === 'interest') {
-            sub.textContent = 'દીકરીઓને ઇન્ટરેસ્ટ રિક્વેસ્ટ મોકલવા માટે ₹૧૯૯ પાસ જરૂરી છે (રોજના ૩ ઇન્ટરેસ્ટ).';
-        } else if (reason === 'notification') {
-            sub.textContent = 'દીકરીઓ સાથે વાતચીત, રિક્વેસ્ટ સ્વીકારવા અને વિગતો જોવા માટે ₹૧૯૯ પાસ જરૂરી છે.';
-        } else {
-            sub.textContent = 'સુરક્ષિત અને વેરિફાઇડ સંબંધો શોધવા માટે ૩૦ દિવસનો એક્સેસ પાસ';
-        }
-    }
-    if (typeof openModal === 'function') {
-        openModal('modalPaywall');
+    closeModal('modalPaywall');
+    if (typeof showToast === 'function') {
+        showToast('Mangal Setu is 100% Lifetime Free for both girls and boys! No payment required.');
     }
 }
 window.openPaymentModal = openPaymentModal;
 
-function openPaymentCheckout(reason = 'general') {
-    openPaymentModal(reason);
+function openPaymentCheckout() {
+    openPaymentModal();
 }
 window.openPaymentCheckout = openPaymentCheckout;
-window.openRazorpayCheckout = openPaymentCheckout;
 
 function processSuccessfulPayment(txnId, upiMethod) {
     if (typeof state === 'undefined') return;
@@ -662,10 +637,10 @@ function processSuccessfulPayment(txnId, upiMethod) {
 
     if (typeof saveSessionState === 'function') saveSessionState();
 
-    // 1. Record in LS_ADMIN_PAYMENTS for admin sync (100% UPI via Razorpay)
+    // 1. Record in LS_ADMIN_PAYMENTS for admin sync (Direct UPI)
     try {
         const newTxn = {
-            id: txnId || ('RZP_UPI_' + Math.floor(10000 + Math.random() * 90000)),
+            id: txnId || ('UPI_' + Math.floor(10000 + Math.random() * 90000)),
             userId: state.currentUser.id,
             profileId: state.currentUser.profileId,
             userEmail: state.currentUser.email,
@@ -766,13 +741,13 @@ function processSuccessfulPayment(txnId, upiMethod) {
 
     if (typeof updateMembershipScreen === 'function') updateMembershipScreen();
     openModal('modalPaySuccess');
-    showToast('₹199 Paid Successfully via UPI! Account Activated 🎉');
+    showToast('Mangal Setu is now 100% Free for everyone! 🎉');
 }
 
 function activateDemoTestPass() {
     console.warn('[Production Guard] Demo pass activation is permanently disabled for production.');
     if (typeof showToast === 'function') {
-        showToast('ડેમો પાસ બંધ છે. ₹199 પેમેન્ટ એડમિન વેરિફિકેશન પછી જ પાસ એક્ટિવ થશે.');
+        showToast('Mangal Setu હવે બધા માટે ૧૦૦% ફ્રી છે!');
     }
 }
 window.activateDemoTestPass = activateDemoTestPass;
@@ -820,488 +795,53 @@ window.resetDemoTestPass = resetDemoTestPass;
 function updateMembershipScreen() {
     const memWrap = document.querySelector('#scr-membership .membership-wrap');
     if (!memWrap) return;
-    const u = (typeof state !== 'undefined' && state.currentUser) || {};
-    const isGirl = (typeof isGirlGender === 'function')
-        ? isGirlGender(u.gender)
-        : (u.gender === 'Girl' || u.gender === 'girl' || u.gender === 'girls');
-
-    const passStatus = (typeof checkBoyPassStatus === 'function')
-        ? checkBoyPassStatus(u)
-        : { active: u.paymentStatus === 'Active' || isGirl, reason: isGirl ? 'free_lifetime' : (u.paymentStatus === 'Active' ? 'active' : 'unpaid'), daysLeft: 30 };
-
-    const isPending = !isGirl && !passStatus.active && (u.paymentStatus === 'pending_approval' || u.payment_status === 'pending_approval');
-    const isExpired = !isGirl && passStatus.reason === 'expired';
-    const isActive = !isGirl && passStatus.active;
-
-    // Daily interest usage
     const dailyUsage = (typeof getDailyInterestUsage === 'function')
         ? getDailyInterestUsage()
         : { count: 0, remaining: 3, limitReached: false };
 
-    let expiryFormatted = '30 Days from Approval';
-    let daysLeftDisplay = Math.min(30, Math.max(0, (typeof passStatus.daysLeft === 'number') ? passStatus.daysLeft : 30));
-    let percentLeft = Math.min(100, Math.max(0, Math.round((daysLeftDisplay / 30) * 100)));
-    if (u.planExpiry) {
-        try {
-            const expD = new Date(u.planExpiry);
-            expiryFormatted = expD.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-        } catch (_) {
-            expiryFormatted = u.planExpiry;
-        }
-    }
-
-    // ----------------------------------------------------
-    // CASE 1: GIRL - 100% LIFETIME FREE
-    // ----------------------------------------------------
-    if (isGirl) {
-        memWrap.innerHTML = `
-            <!-- Header Card -->
-            <div class="card" style="background:linear-gradient(135deg, #BE185D, #8B5CF6);box-shadow:0 6px 20px rgba(190,24,93,0.28);color:#fff;border-radius:16px;padding:20px;margin-bottom:16px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-                    <span style="font-size:11.5px;font-weight:800;background:rgba(255,255,255,0.22);color:#fff;padding:4px 10px;border-radius:20px;display:inline-flex;align-items:center;gap:6px;backdrop-filter:blur(4px);">
-                        <i class="fa-solid fa-heart" style="color:#FBCFE8;"></i> 100% LIFETIME FREE • આજીવન મફત
-                    </span>
-                    <i class="fa-solid fa-person-dress" style="font-size:32px;color:rgba(255,255,255,0.85);"></i>
-                </div>
-                <div style="font-size:20px;font-weight:800;color:#fff;line-height:1.2;">Girls 100% Free Lifetime Pass</div>
-                <div style="font-size:14px;font-weight:700;color:rgba(255,255,255,0.92);margin-top:2px;">(દીકરીઓ માટે ૧૦૦% આજીવન મફત સદસ્યતા)</div>
-                <div style="font-size:12.5px;color:#fff;opacity:0.95;margin-top:8px;line-height:1.45;">
-                    Mangal Setu is 100% free forever for all daughters of our community. No fees, renewals, or charges ever.
-                </div>
-                <div style="font-size:12px;color:rgba(255,255,255,0.88);margin-top:4px;line-height:1.4;">
-                    સમાજની તમામ દીકરીઓ માટે મંગલ સેતુ હંમેશા ૧૦૦% આજીવન મફત છે. કોઈ પણ પ્રકારની ફી કે ચાર્જ ચૂકવવાનો નથી.
-                </div>
-                <div style="background:rgba(255,255,255,0.15);padding:10px 14px;border-radius:10px;margin-top:14px;font-size:12px;border:1px solid rgba(255,255,255,0.2);display:flex;align-items:center;gap:8px;">
-                    <i class="fa-solid fa-shield-halved" style="color:#FDE68A;"></i>
-                    <span><b>Lifetime Active (આજીવન સક્રિય)</b> • No Expiry Date (કોઈ સમાપ્તિ તારીખ નથી)</span>
-                </div>
-            </div>
-
-            <!-- Section Label -->
-            <div class="section-label" style="display:flex;align-items:center;gap:6px;color:#15803D;font-size:13px;font-weight:800;margin:18px 0 10px;">
-                <i class="fa-solid fa-circle-check"></i> Unlocked Benefits / તમારી અનલૉક સુવિધાઓ
-            </div>
-            <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:22px;">
-                <div style="background:#fff;border:1.2px solid #DCFCE7;border-left:4px solid #16A34A;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,0.03);">
-                    <div style="font-weight:700;font-size:13.5px;color:#14532D;display:flex;align-items:center;gap:8px;">
-                        <i class="fa-solid fa-eye" style="color:#16A34A;"></i> Unlimited Profile Views
-                    </div>
-                    <div style="font-size:12px;font-weight:600;color:#15803D;margin-top:1px;padding-left:22px;">
-                        અમર્યાદિત પ્રોફાઇલ વિઝિટ
-                    </div>
-                    <div style="font-size:12px;color:#374151;margin-top:4px;padding-left:22px;line-height:1.4;">
-                        Browse every verified groom profile with complete biodata without any limitations.
-                    </div>
-                    <div style="font-size:11.5px;color:#6B7280;margin-top:3px;padding-left:22px;line-height:1.4;">
-                        સમાજના તમામ વેરિફાઇડ યુવકોની પ્રોફાઇલ કોઈ પણ લિમિટ વગર જોઈ શકો છો.
-                    </div>
-                </div>
-                <div style="background:#fff;border:1.2px solid #DCFCE7;border-left:4px solid #16A34A;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,0.03);">
-                    <div style="font-weight:700;font-size:13.5px;color:#14532D;display:flex;align-items:center;gap:8px;">
-                        <i class="fa-solid fa-comments" style="color:#16A34A;"></i> 100% Free Chatting
-                    </div>
-                    <div style="font-size:12px;font-weight:600;color:#15803D;margin-top:1px;padding-left:22px;">
-                        મફત ચેટિંગ અને વાતચીત
-                    </div>
-                    <div style="font-size:12px;color:#374151;margin-top:4px;padding-left:22px;line-height:1.4;">
-                        Accept interest requests and chat safely with verified grooms inside the app.
-                    </div>
-                    <div style="font-size:11.5px;color:#6B7280;margin-top:3px;padding-left:22px;line-height:1.4;">
-                        યુવકો દ્વારા મોકલાયેલ ઇન્ટરેસ્ટ સ્વીકારો અને એપમાં સુરક્ષિત ચેટ કરો.
-                    </div>
-                </div>
-                <div style="background:#fff;border:1.2px solid #DCFCE7;border-left:4px solid #16A34A;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,0.03);">
-                    <div style="font-weight:700;font-size:13.5px;color:#14532D;display:flex;align-items:center;gap:8px;">
-                        <i class="fa-solid fa-lock" style="color:#16A34A;"></i> Complete Privacy & Protection
-                    </div>
-                    <div style="font-size:12px;font-weight:600;color:#15803D;margin-top:1px;padding-left:22px;">
-                        સંપૂર્ણ સુરક્ષા અને પ્રાઇવસી
-                    </div>
-                    <div style="font-size:12px;color:#374151;margin-top:4px;padding-left:22px;line-height:1.4;">
-                        Your personal phone number, full home address, and family details are never collected. Chat safely inside the app only with accepted matches.
-                    </div>
-                    <div style="font-size:11.5px;color:#6B7280;margin-top:3px;padding-left:22px;line-height:1.4;">
-                        તમારો ફોન નંબર, પૂરું સરનામું કે પરિવારની વિગત લેવામાં આવતી નથી. માત્ર સ્વીકારેલા સભ્ય સાથે જ સુરક્ષિત ચેટ થાય છે.
-                    </div>
-                </div>
-            </div>
-
-            <button type="button" class="btn btn-primary" onclick="setTab('boys');go('scr-browse')"
-                style="width:100%;padding:14px;font-size:15px;font-weight:800;border-radius:12px;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:8px;">
-                <i class="fa-solid fa-magnifying-glass"></i> Browse Grooms (દીકરાઓની પ્રોફાઇલ્સ જુઓ)
-            </button>
-        `;
-        return;
-    }
-
-    // ----------------------------------------------------
-    // CASE 2: BOY - ACTIVE 30-DAY PASS (Approved)
-    // ----------------------------------------------------
-    if (isActive) {
-        memWrap.innerHTML = `
-            <!-- Active Header Card -->
-            <div class="card" style="background:linear-gradient(135deg, #7B2CBF, #9D4EDD);box-shadow:0 6px 20px rgba(123,44,191,0.28);color:#fff;border-radius:16px;padding:20px;margin-bottom:16px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-                    <span style="font-size:11.5px;font-weight:800;background:rgba(255,255,255,0.22);color:#fff;padding:4px 10px;border-radius:20px;display:inline-flex;align-items:center;gap:6px;backdrop-filter:blur(4px);">
-                        <i class="fa-solid fa-crown" style="color:#FCD34D;"></i> ACTIVE PLAN • સક્રિય પ્લાન (₹199)
-                    </span>
-                    <i class="fa-solid fa-medal" style="font-size:32px;color:#FCD34D;"></i>
-                </div>
-                <div style="font-size:20px;font-weight:800;color:#fff;line-height:1.2;">Boys 30-Day Premium Pass</div>
-                <div style="font-size:14px;font-weight:700;color:rgba(255,255,255,0.92);margin-top:2px;">(યુવકો માટે ૩૦ દિવસનો પ્રીમિયમ પાસ)</div>
-                <div style="font-size:12.5px;color:#fff;opacity:0.95;margin-top:8px;line-height:1.45;">
-                    Your pass is verified and approved by admin. Full community access is active.
-                </div>
-                <div style="font-size:12px;color:rgba(255,255,255,0.85);margin-top:3px;line-height:1.4;">
-                    તમારો પાસ એડમિન દ્વારા મંજૂર કરાયેલ છે અને સંપૂર્ણ એક્ટિવ છે.
-                </div>
-
-                <!-- Total Validity & Days Remaining Grid -->
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;background:rgba(255,255,255,0.12);padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.18);">
-                    <div>
-                        <div style="font-size:11px;opacity:0.85;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;">Total Validity</div>
-                        <div style="font-size:10.5px;opacity:0.8;font-weight:600;">(કુલ માન્યતા)</div>
-                        <div style="font-size:18px;font-weight:800;margin-top:2px;">30 Days</div>
-                        <div style="font-size:11px;opacity:0.85;">(૩૦ દિવસ)</div>
-                    </div>
-                    <div style="border-left:1px solid rgba(255,255,255,0.2);padding-left:12px;">
-                        <div style="font-size:11px;opacity:0.85;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;">Days Remaining</div>
-                        <div style="font-size:10.5px;opacity:0.8;font-weight:600;">(બાકી દિવસો)</div>
-                        <div style="font-size:18px;font-weight:800;color:#FCD34D;margin-top:2px;">${daysLeftDisplay} Days</div>
-                        <div style="font-size:11px;opacity:0.85;">(${daysLeftDisplay} દિવસ બાકી)</div>
-                    </div>
-                </div>
-
-                <!-- Progress Bar -->
-                <div style="margin-top:14px;">
-                    <div style="display:flex;justify-content:space-between;font-size:11px;opacity:0.88;margin-bottom:4px;">
-                        <span>${daysLeftDisplay} / 30 Days Left (${daysLeftDisplay} દિવસ બાકી)</span>
-                        <span>Valid Till: ${expiryFormatted}</span>
-                    </div>
-                    <div style="width:100%;height:6px;background:rgba(255,255,255,0.25);border-radius:6px;overflow:hidden;">
-                        <div style="width:${percentLeft}%;height:100%;background:#FCD34D;border-radius:6px;"></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Daily Quota Tracker -->
-            <div style="background:#F0FDF4;border:1.2px solid #BBF7D0;border-radius:12px;padding:12px 14px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-                <div>
-                    <div style="font-size:12.5px;font-weight:800;color:#166534;">
-                        <i class="fa-solid fa-heart" style="color:#16A34A;margin-right:4px;"></i> Daily Interest Quota / આજનો ઇન્ટરેસ્ટ ક્વોટા
-                    </div>
-                    <div style="font-size:11.5px;color:#15803D;margin-top:2px;">
-                        ${dailyUsage.count}/3 Used (વપરાયેલ) • <b>${dailyUsage.remaining} Left Today (આજે બાકી)</b>
-                    </div>
-                </div>
-                <span style="font-size:11px;font-weight:800;background:#DCFCE7;color:#166534;padding:4px 8px;border-radius:8px;">Resets Every 24h (૨૪ કલાકે રીસેટ)</span>
-            </div>
-
-            <!-- Active Benefits Checklist -->
-            <div class="section-label" style="display:flex;align-items:center;gap:6px;color:#15803D;font-size:13px;font-weight:800;margin:18px 0 10px;">
-                <i class="fa-solid fa-circle-check"></i> Active Benefits / તમારી અનલૉક સુવિધાઓ
-            </div>
-            <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;">
-                <div style="background:#fff;border:1.2px solid #DCFCE7;border-left:4px solid #16A34A;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,0.03);">
-                    <div style="font-weight:700;font-size:13.5px;color:#14532D;display:flex;align-items:center;gap:8px;">
-                        <i class="fa-solid fa-heart-circle-check" style="color:#16A34A;"></i> 3 Daily Interest Requests
-                    </div>
-                    <div style="font-size:12px;font-weight:600;color:#15803D;margin-top:1px;padding-left:22px;">
-                        દરરોજ ૩ ઇન્ટરેસ્ટ રિક્વેસ્ટ
-                    </div>
-                    <div style="font-size:12px;color:#374151;margin-top:4px;padding-left:22px;line-height:1.4;">
-                        Send up to 3 interest requests per day to connect with suitable brides (up to 90 total).
-                    </div>
-                    <div style="font-size:11.5px;color:#6B7280;margin-top:3px;padding-left:22px;line-height:1.4;">
-                        ૩૦ દિવસ સુધી દરરોજ ૩ મનપસંદ પાત્રોને કનેક્ટ થવા માટે રિક્વેસ્ટ મોકલો (કુલ ૯૦ સુધી).
-                    </div>
-                </div>
-                <div style="background:#fff;border:1.2px solid #DCFCE7;border-left:4px solid #16A34A;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,0.03);">
-                    <div style="font-weight:700;font-size:13.5px;color:#14532D;display:flex;align-items:center;gap:8px;">
-                        <i class="fa-solid fa-comments" style="color:#16A34A;"></i> Direct 1-on-1 Safe Chat
-                    </div>
-                    <div style="font-size:12px;font-weight:600;color:#15803D;margin-top:1px;padding-left:22px;">
-                        ડાયરેક્ટ ૧-ટુ-૧ સુરક્ષિત ચેટ
-                    </div>
-                    <div style="font-size:12px;color:#374151;margin-top:4px;padding-left:22px;line-height:1.4;">
-                        Start direct private conversations instantly inside the app once the bride accepts your request.
-                    </div>
-                    <div style="font-size:11.5px;color:#6B7280;margin-top:3px;padding-left:22px;line-height:1.4;">
-                        દીકરી દ્વારા રિક્વેસ્ટ સ્વીકારાય એટલે તરત જ સીધી વાતચીત શરૂ કરો.
-                    </div>
-                </div>
-                <div style="background:#fff;border:1.2px solid #DCFCE7;border-left:4px solid #16A34A;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,0.03);">
-                    <div style="font-weight:700;font-size:13.5px;color:#14532D;display:flex;align-items:center;gap:8px;">
-                        <i class="fa-solid fa-shield-halved" style="color:#16A34A;"></i> Privacy-First Safe Matchmaking
-                    </div>
-                    <div style="font-size:12px;font-weight:600;color:#15803D;margin-top:1px;padding-left:22px;">
-                        સુરક્ષિત અને પ્રાઇવેટ પરિચય
-                    </div>
-                    <div style="font-size:12px;color:#374151;margin-top:4px;padding-left:22px;line-height:1.4;">
-                        Politely ask about education, occupation, income, and family background directly in safe in-app text chat after match acceptance.
-                    </div>
-                    <div style="font-size:11.5px;color:#6B7280;margin-top:3px;padding-left:22px;line-height:1.4;">
-                        રિક્વેસ્ટ સ્વીકારાયા બાદ તમે સુરક્ષિત ચેટમાં શિક્ષણ, વ્યવસાય અને પરિવાર વિશે પૂછી શકો છો.
-                    </div>
-                </div>
-            </div>
-
-            <div style="display:flex;flex-direction:column;gap:10px;">
-                <button type="button" class="btn btn-primary" onclick="setTab('girls');go('scr-browse')"
-                    style="width:100%;padding:14px;font-size:14.5px;font-weight:800;border-radius:12px;">
-                    <i class="fa-solid fa-magnifying-glass"></i> Browse Brides (દીકરીઓની પ્રોફાઇલ્સ જુઓ)
-                </button>
-                <button type="button" class="btn btn-outline" onclick="openPaymentHistoryModal()"
-                    style="border:1.2px solid #E5E7EB;color:#4B5563;font-size:12.5px;padding:10px;border-radius:10px;">
-                    <i class="fa-solid fa-receipt"></i> View Payment History (પેમેન્ટ હિસ્ટ્રી જુઓ)
-                </button>
-            </div>
-        `;
-        return;
-    }
-
-    // ----------------------------------------------------
-    // CASE 3: BOY - PENDING APPROVAL
-    // ----------------------------------------------------
-    if (isPending) {
-        memWrap.innerHTML = `
-            <!-- Pending Header Card -->
-            <div class="card" style="background:#FFFBEB;border:1.5px solid #FCD34D;border-radius:16px;padding:20px;margin-bottom:16px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-                    <span style="font-size:11.5px;font-weight:800;background:#FEF3C7;color:#B45309;padding:4px 10px;border-radius:20px;display:inline-flex;align-items:center;gap:6px;">
-                        <i class="fa-solid fa-clock-rotate-left"></i> PENDING APPROVAL • ચકાસણી ચાલુ છે
-                    </span>
-                    <i class="fa-solid fa-hourglass-half" style="font-size:28px;color:#D97706;"></i>
-                </div>
-                <div style="font-size:19px;font-weight:800;color:#92400E;line-height:1.25;">Payment Verification Pending</div>
-                <div style="font-size:14px;font-weight:700;color:#B45309;margin-top:2px;">(પેમેન્ટ ચકાસણી હેઠળ છે)</div>
-                <div style="font-size:12.5px;color:#78350F;margin-top:8px;line-height:1.45;">
-                    We have received your <b>₹199 payment request</b>. Admin team is verifying your payment screenshot on WhatsApp and will activate your 30-day pass shortly.
-                </div>
-                <div style="font-size:12px;color:#92400E;margin-top:4px;line-height:1.4;">
-                    અમને તમારી <b>₹૧૯૯ પેમેન્ટ વિનંતી</b> મળી ગઈ છે. એડમિન ટીમ વોટ્સએપ પર મળેલ સ્ક્રીનશોટ ચકાસીને ટૂંક સમયમાં તમારો ૩૦ દિવસનો પાસ સક્રિય કરશે.
-                </div>
-                <div style="background:#fff;padding:10px 14px;border-radius:10px;margin-top:14px;font-size:12px;border:1px solid #FDE68A;color:#78350F;display:flex;align-items:center;gap:8px;">
-                    <i class="fa-solid fa-clock" style="color:#D97706;"></i>
-                    <div>
-                        <div><b>Verification Time:</b> Usually approved within 4 to 6 hours.</div>
-                        <div style="font-size:11px;color:#92400E;margin-top:2px;">(સામાન્ય રીતે ૪ થી ૬ કલાકમાં પાસ એપ્રુવ થઈ જાય છે.)</div>
-                    </div>
-                </div>
-            </div>
-
-            <div style="display:flex;flex-direction:column;gap:12px;margin-top:20px;">
-                <button type="button" class="btn" onclick="sendPaymentScreenshotWhatsApp()"
-                    style="background:#25D366;color:#fff;width:100%;padding:13px;font-size:14px;font-weight:800;border:none;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 3px 10px rgba(37,211,102,0.3);">
-                    <i class="fa-brands fa-whatsapp" style="font-size:18px;"></i> 📲 Send / Re-send Screenshot on WhatsApp (સ્ક્રીનશોટ મોકલો)
-                </button>
-                <button type="button" class="btn btn-outline" onclick="checkAndUpdatePaymentStatus()"
-                    style="border:1.2px solid #D1D5DB;background:#fff;color:#374151;font-size:13px;font-weight:700;padding:11px;border-radius:10px;cursor:pointer;">
-                    <i class="fa-solid fa-arrows-rotate"></i> Check Status (રિફ્રેશ કરો)
-                </button>
-                <button type="button" class="btn btn-outline" onclick="openPaymentHistoryModal()"
-                    style="border:1.2px solid #E5E7EB;color:#4B5563;font-size:12.5px;padding:10px;border-radius:10px;">
-                    <i class="fa-solid fa-receipt"></i> View Payment History (પેમેન્ટ હિસ્ટ્રી જુઓ)
-                </button>
-            </div>
-        `;
-        return;
-    }
-
-    // ----------------------------------------------------
-    // CASE 4: BOY - EXPIRED PASS
-    // ----------------------------------------------------
-    if (isExpired) {
-        memWrap.innerHTML = `
-            <!-- Expired Header Card -->
-            <div class="card" style="background:#FFF1F2;border:1.5px solid #FECDD3;border-radius:16px;padding:18px;margin-bottom:16px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-                    <span style="font-size:11.5px;font-weight:800;background:#FEE2E2;color:#BE123C;padding:4px 10px;border-radius:20px;display:inline-flex;align-items:center;gap:6px;">
-                        <i class="fa-solid fa-clock-rotate-left"></i> PASS EXPIRED • પ્લાન પૂર્ણ થઈ ગયો છે
-                    </span>
-                    <i class="fa-solid fa-triangle-exclamation" style="font-size:24px;color:#F43F5E;"></i>
-                </div>
-                <div style="font-size:19px;font-weight:800;color:#881337;line-height:1.25;">Your 30-Day Pass Has Expired</div>
-                <div style="font-size:14px;font-weight:700;color:#9F1239;margin-top:2px;">(તમારો ૩૦ દિવસનો પાસ પૂર્ણ થયો છે)</div>
-                <div style="font-size:12.5px;color:#4C0519;margin-top:8px;line-height:1.45;">
-                    Your ₹199 pass expired on <b>${expiryFormatted}</b>. Bride profiles and chat features are locked. Renew your 30-day pass for ₹199 to continue connecting.
-                </div>
-                <div style="font-size:12px;color:#881337;margin-top:4px;line-height:1.4;">
-                    તમારો ₹૧૯૯ પાસ <b>${expiryFormatted}</b> ના રોજ પૂર્ણ થઈ ગયો છે. ફરીથી દીકરીઓ સાથે ચેટ કરવા અને ઇન્ટરેસ્ટ મોકલવા માટે ₹૧૯૯ માં રીન્યૂ કરો.
-                </div>
-            </div>
-
-            <!-- Renewal Actions -->
-            <div style="display:flex;flex-direction:column;gap:12px;margin-top:20px;">
-                <button type="button" class="btn" onclick="openPaymentCheckout('renew')"
-                    style="background:linear-gradient(135deg,var(--primary),#9D4EDD);color:#fff;width:100%;padding:14px;font-size:15px;font-weight:800;border:none;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 4px 14px rgba(123,44,191,0.28);">
-                    <i class="fa-solid fa-bolt" style="color:#FCD34D;"></i> Renew 30-Day Pass (₹૧૯૯ માં રીન્યૂ કરો)
-                </button>
-                <button type="button" class="btn" onclick="sendPaymentScreenshotWhatsApp()"
-                    style="background:#E7F5EC;color:#1D7A44;border:1.5px solid #A3E6B4;width:100%;padding:12px 14px;font-size:13.5px;font-weight:800;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;">
-                    <i class="fa-brands fa-whatsapp" style="font-size:18px;color:#1D7A44;"></i> 📲 Send Renewal Screenshot on WhatsApp (રીન્યૂ સ્ક્રીનશોટ મોકલો)
-                </button>
-                <button type="button" class="btn btn-outline" onclick="openPaymentHistoryModal()"
-                    style="margin-top:4px;border:1.2px solid #E5E7EB;color:#4B5563;font-size:12.5px;padding:10px;border-radius:10px;">
-                    <i class="fa-solid fa-receipt"></i> View Payment History (પેમેન્ટ હિસ્ટ્રી જુઓ)
-                </button>
-            </div>
-        `;
-        return;
-    }
-
-    // ----------------------------------------------------
-    // CASE 5: BOY - UNPAID / NO ACTIVE PLAN (Default)
-    // ----------------------------------------------------
     memWrap.innerHTML = `
-        <!-- Header Card: No Active Plan -->
-        <div class="card" style="background:#FFF1F2;border:1.5px solid #FECDD3;border-radius:16px;padding:18px;margin-bottom:16px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-                <span style="font-size:11.5px;font-weight:800;background:#FEE2E2;color:#BE123C;padding:4px 10px;border-radius:20px;display:inline-flex;align-items:center;gap:6px;">
-                    <i class="fa-solid fa-lock"></i> NO ACTIVE PLAN • કોઈ પ્લાન સક્રિય નથી
+        <div class="card" style="background:linear-gradient(135deg, #059669, #7B2CBF);box-shadow:0 6px 20px rgba(123,44,191,0.22);color:#fff;border-radius:16px;padding:20px;margin-bottom:16px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                <span style="font-size:11.5px;font-weight:800;background:rgba(255,255,255,0.22);color:#fff;padding:4px 10px;border-radius:20px;display:inline-flex;align-items:center;gap:6px;">
+                    <i class="fa-solid fa-gift" style="color:#FDE68A;"></i> 100% LIFETIME FREE • આજીવન મફત
                 </span>
-                <i class="fa-solid fa-shield-halved" style="font-size:26px;color:#F43F5E;opacity:0.85;"></i>
+                <i class="fa-solid fa-shield-heart" style="font-size:32px;color:rgba(255,255,255,0.9);"></i>
             </div>
-            <div style="font-size:19px;font-weight:800;color:#881337;line-height:1.25;">No Active Membership Plan</div>
-            <div style="font-size:14px;font-weight:700;color:#9F1239;margin-top:2px;">(તમારો કોઈ પ્લાન સક્રિય નથી)</div>
-            <div style="font-size:12.5px;color:#4C0519;margin-top:8px;line-height:1.45;">
-                Your profile is 100% verified. To connect with brides, send interests, and unlock direct chat, a <b>30-Day Pass (₹199)</b> is required.
+            <div style="font-size:20px;font-weight:800;color:#fff;line-height:1.2;">Free Community Access</div>
+            <div style="font-size:14px;font-weight:700;color:rgba(255,255,255,0.92);margin-top:2px;">(દીકરીઓ અને દીકરાઓ બંને માટે ૧૦૦% આજીવન મફત)</div>
+            <div style="font-size:12.5px;color:#fff;opacity:0.95;margin-top:8px;line-height:1.45;">
+                Mangal Setu is 100% free forever for both girls and boys, supported by minimal, non-intrusive community advertisements.
             </div>
-            <div style="font-size:12px;color:#881337;margin-top:4px;line-height:1.4;">
-                તમારી પ્રોફાઇલ ૧૦૦% વેરિફાઇડ છે, પરંતુ દીકરીઓ સાથે જોડાવા અને વાતચીત કરવા માટે <b>₹૧૯૯ નો ૩૦ દિવસનો પાસ</b> જરૂરી છે.
-            </div>
-        </div>
-
-        <!-- SECTION 1: ❌ CURRENT LIMITATIONS (હાલમાં આ સુવિધાઓ બંધ છે) -->
-        <div class="section-label" style="display:flex;align-items:center;gap:6px;color:#B91C1C;font-size:13px;font-weight:800;margin:18px 0 10px;">
-            <i class="fa-solid fa-ban"></i> Current Limitations / હાલમાં આ સુવિધાઓ બંધ છે
-        </div>
-        <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:18px;">
-            <div style="background:#fff;border:1.2px solid #FEE2E2;border-left:4px solid #EF4444;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,0.03);">
-                <div style="font-weight:700;font-size:13.5px;color:#991B1B;display:flex;align-items:center;gap:8px;">
-                    <i class="fa-solid fa-circle-xmark" style="color:#EF4444;"></i> Cannot Send Interest Requests
-                </div>
-                <div style="font-size:12px;font-weight:600;color:#B91C1C;margin-top:1px;padding-left:22px;">
-                    ઇન્ટરેસ્ટ મોકલી શકતા નથી
-                </div>
-                <div style="font-size:12px;color:#374151;margin-top:4px;padding-left:22px;line-height:1.4;">
-                    The "I'm Interested" button on bride profiles is locked. No match requests can be sent without an active pass.
-                </div>
-                <div style="font-size:11.5px;color:#6B7280;margin-top:3px;padding-left:22px;line-height:1.4;">
-                    દીકરીઓની પ્રોફાઇલમાં "I'm Interested" મોકલવાની સુવિધા બંધ છે. પાસ વગર કોઈ રિક્વેસ્ટ જશે નહીં.
-                </div>
-            </div>
-
-            <div style="background:#fff;border:1.2px solid #FEE2E2;border-left:4px solid #EF4444;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,0.03);">
-                <div style="font-weight:700;font-size:13.5px;color:#991B1B;display:flex;align-items:center;gap:8px;">
-                    <i class="fa-solid fa-circle-xmark" style="color:#EF4444;"></i> Direct 1-on-1 Chat Locked
-                </div>
-                <div style="font-size:12px;font-weight:600;color:#B91C1C;margin-top:1px;padding-left:22px;">
-                    ડાયરેક્ટ ૧-ટુ-૧ ચેટ બંધ છે
-                </div>
-                <div style="font-size:12px;color:#374151;margin-top:4px;padding-left:22px;line-height:1.4;">
-                    You cannot initiate private chats or exchange messages with brides without pass activation.
-                </div>
-                <div style="font-size:11.5px;color:#6B7280;margin-top:3px;padding-left:22px;line-height:1.4;">
-                    દીકરીઓ સાથે પ્રાઇવેટ મેસેજિંગ કે વાતચીત શરૂ કરી શકાતી નથી.
-                </div>
-            </div>
-
-            <div style="background:#fff;border:1.2px solid #FEE2E2;border-left:4px solid #EF4444;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,0.03);">
-                <div style="font-weight:700;font-size:13.5px;color:#991B1B;display:flex;align-items:center;gap:8px;">
-                    <i class="fa-solid fa-circle-xmark" style="color:#EF4444;"></i> Cannot Accept Incoming Requests
-                </div>
-                <div style="font-size:12px;font-weight:600;color:#B91C1C;margin-top:1px;padding-left:22px;">
-                    આવેલી રિક્વેસ્ટ સ્વીકારી શકતા નથી
-                </div>
-                <div style="font-size:12px;color:#374151;margin-top:4px;padding-left:22px;line-height:1.4;">
-                    Accepting incoming match requests and starting safe conversations require an active 30-day pass.
-                </div>
-                <div style="font-size:11.5px;color:#6B7280;margin-top:3px;padding-left:22px;line-height:1.4;">
-                    દીકરીઓ તરફથી આવેલી રિક્વેસ્ટ સ્વીકારવા અને ચેટ શરૂ કરવા માટે પાસ જરૂરી છે.
-                </div>
+            <div style="background:rgba(255,255,255,0.16);padding:10px 14px;border-radius:10px;margin-top:14px;font-size:12px;border:1px solid rgba(255,255,255,0.22);display:flex;align-items:center;gap:8px;">
+                <i class="fa-solid fa-circle-check" style="color:#FDE68A;"></i>
+                <span><b>Active Forever (આજીવન સક્રિય)</b> • Daily Interests Left: ${dailyUsage.remaining ?? 3}/3</span>
             </div>
         </div>
 
-        <!-- SECTION 2: ✅ WHAT YOU GET WITH ₹199 PASS (₹૧૯૯ પાસ એક્ટિવ કરવાથી શું મળશે?) -->
         <div class="section-label" style="display:flex;align-items:center;gap:6px;color:#15803D;font-size:13px;font-weight:800;margin:18px 0 10px;">
-            <i class="fa-solid fa-circle-check"></i> What You Get with ₹199 Pass / ₹૧૯૯ પાસ એક્ટિવ કરવાથી શું મળશે?
+            <i class="fa-solid fa-circle-check"></i> Unlocked Benefits / તમારી અનલૉક સુવિધાઓ
         </div>
-        <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;">
-            <div style="background:#fff;border:1.2px solid #DCFCE7;border-left:4px solid #16A34A;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,0.03);">
-                <div style="font-weight:700;font-size:13.5px;color:#14532D;display:flex;align-items:center;gap:8px;">
-                    <i class="fa-solid fa-heart-circle-check" style="color:#16A34A;"></i> 3 Daily Interest Requests
-                </div>
-                <div style="font-size:12px;font-weight:600;color:#15803D;margin-top:1px;padding-left:22px;">
-                    દરરોજ ૩ ઇન્ટરેસ્ટ રિક્વેસ્ટ
-                </div>
-                <div style="font-size:12px;color:#374151;margin-top:4px;padding-left:22px;line-height:1.4;">
-                    Send up to 3 interest requests every 24 hours to connect with suitable brides (up to 90 total).
-                </div>
-                <div style="font-size:11.5px;color:#6B7280;margin-top:3px;padding-left:22px;line-height:1.4;">
-                    ૩૦ દિવસ સુધી દરરોજ ૩ મનપસંદ પાત્રોને કનેક્ટ થવા માટે રિક્વેસ્ટ મોકલો (કુલ ૯૦ સુધી).
-                </div>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:22px;">
+            <div style="background:#fff;border:1.2px solid #DCFCE7;border-left:4px solid #16A34A;border-radius:10px;padding:12px 14px;">
+                <div style="font-weight:700;font-size:13.5px;color:#14532D;"><i class="fa-solid fa-eye" style="color:#16A34A;margin-right:6px;"></i> Unlimited Profile Views</div>
+                <div style="font-size:12px;color:#374151;margin-top:4px;line-height:1.4;">Browse all verified community profiles with photos without any membership charges.</div>
             </div>
-
-            <div style="background:#fff;border:1.2px solid #DCFCE7;border-left:4px solid #16A34A;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,0.03);">
-                <div style="font-weight:700;font-size:13.5px;color:#14532D;display:flex;align-items:center;gap:8px;">
-                    <i class="fa-solid fa-comments" style="color:#16A34A;"></i> Direct 1-on-1 Safe Chat
-                </div>
-                <div style="font-size:12px;font-weight:600;color:#15803D;margin-top:1px;padding-left:22px;">
-                    ડાયરેક્ટ ૧-ટુ-૧ સુરક્ષિત ચેટ
-                </div>
-                <div style="font-size:12px;color:#374151;margin-top:4px;padding-left:22px;line-height:1.4;">
-                    Chat securely in the app as soon as your interest request is accepted, and ask about education, work, or family directly.
-                </div>
-                <div style="font-size:11.5px;color:#6B7280;margin-top:3px;padding-left:22px;line-height:1.4;">
-                    રિક્વેસ્ટ સ્વીકારાય એટલે તરત જ સીધી વાતચીત શરૂ કરો અને ચેટમાં જ બધી વિગતો પૂછી શકો.
-                </div>
+            <div style="background:#fff;border:1.2px solid #DCFCE7;border-left:4px solid #16A34A;border-radius:10px;padding:12px 14px;">
+                <div style="font-weight:700;font-size:13.5px;color:#14532D;"><i class="fa-solid fa-heart-circle-check" style="color:#16A34A;margin-right:6px;"></i> 3 Daily Interest Requests</div>
+                <div style="font-size:12px;color:#374151;margin-top:4px;line-height:1.4;">Send up to 3 genuine interest requests every 24 hours — completely free.</div>
             </div>
-
-            <div style="background:#fff;border:1.2px solid #DCFCE7;border-left:4px solid #16A34A;border-radius:10px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,0.03);">
-                <div style="font-weight:700;font-size:13.5px;color:#14532D;display:flex;align-items:center;gap:8px;">
-                    <i class="fa-solid fa-calendar-check" style="color:#16A34A;"></i> Full 30-Day Validity
-                </div>
-                <div style="font-size:12px;font-weight:600;color:#15803D;margin-top:1px;padding-left:22px;">
-                    ૩૦ દિવસની સંપૂર્ણ માન્યતા
-                </div>
-                <div style="font-size:12px;color:#374151;margin-top:4px;padding-left:22px;line-height:1.4;">
-                    Enjoy uninterrupted access for 30 full days with no recurring or hidden fees.
-                </div>
-                <div style="font-size:11.5px;color:#6B7280;margin-top:3px;padding-left:22px;line-height:1.4;">
-                    કોઈ છુપા ચાર્જ વગર સંપૂર્ણ ૩૦ દિવસ સુધી અનલિમિટેડ એક્સેસ મળે છે.
-                </div>
+            <div style="background:#fff;border:1.2px solid #DCFCE7;border-left:4px solid #16A34A;border-radius:10px;padding:12px 14px;">
+                <div style="font-weight:700;font-size:13.5px;color:#14532D;"><i class="fa-solid fa-comments" style="color:#16A34A;margin-right:6px;"></i> Safe 1-on-1 In-App Chat</div>
+                <div style="font-size:12px;color:#374151;margin-top:4px;line-height:1.4;">As soon as an interest is accepted, chat safely inside the app. No phone numbers or full addresses are ever exposed.</div>
             </div>
         </div>
 
-        <!-- SECTION 3: ACTION BUTTONS (બટનો) -->
-        <div style="display:flex;flex-direction:column;gap:12px;">
-            <!-- 1. Pay ₹199 via UPI Button -->
-            <button type="button" class="btn" onclick="openPaymentCheckout('plan_page')"
-                style="background:linear-gradient(135deg,var(--primary),#9D4EDD);color:#fff;width:100%;padding:14px;font-size:15px;font-weight:800;border:none;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 4px 14px rgba(123,44,191,0.28);">
-                <i class="fa-solid fa-bolt" style="color:#FCD34D;"></i> Pay ₹199 via UPI (પાસ એક્ટિવ કરો)
-            </button>
-
-            <!-- 2. Send Payment Screenshot on WhatsApp -->
-            <button type="button" class="btn" onclick="sendPaymentScreenshotWhatsApp()"
-                style="background:#E7F5EC;color:#1D7A44;border:1.5px solid #A3E6B4;width:100%;padding:12px 14px;font-size:13.5px;font-weight:800;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,0.04);">
-                <i class="fa-brands fa-whatsapp" style="font-size:18px;color:#1D7A44;"></i> 📲 Send Payment Screenshot on WhatsApp (પેમેન્ટ સ્ક્રીનશોટ મોકલો)
-            </button>
-
-            <!-- Helper Note -->
-            <div style="background:#F9FAFB;border:1px dashed #D1D5DB;border-radius:10px;padding:10px 14px;font-size:11.5px;color:#4B5563;line-height:1.45;text-align:left;">
-                <div>💡 <b>Already Paid?</b> If you made payment via GPay / PhonePe / Paytm and closed the window, click the WhatsApp button above to send your transaction screenshot.</div>
-                <div style="color:#6B7280;margin-top:4px;border-top:1px dashed #E5E7EB;padding-top:4px;">
-                    💡 <b>પેમેન્ટ કરી દીધું છે?</b> જો તમે પેમેન્ટ કર્યા પછી સ્ક્રીન ભૂલથી બંધ કરી દીધી હોય, તો ઉપરના WhatsApp બટન પર ક્લિક કરીને સીધો સ્ક્રીનશોટ મોકલી આપો.
-                </div>
-            </div>
-
-            <!-- 3. View Payment History -->
-            <button type="button" class="btn btn-outline" onclick="openPaymentHistoryModal()"
-                style="margin-top:2px;border:1.2px solid #E5E7EB;color:#4B5563;font-size:12.5px;padding:10px;border-radius:10px;">
-                <i class="fa-solid fa-receipt"></i> View Payment History (પેમેન્ટ હિસ્ટ્રી જુઓ)
-            </button>
-        </div>
+        <button type="button" class="btn btn-primary" onclick="go('scr-browse')" style="width:100%;padding:14px;font-size:15px;font-weight:800;border-radius:12px;margin-bottom:10px;">
+            <i class="fa-solid fa-magnifying-glass"></i> Browse Profiles (પ્રોફાઇલ્સ જુઓ)
+        </button>
+        <button type="button" class="btn btn-outline" onclick="openPaymentHistoryModal()" style="width:100%;padding:11px;font-size:12.5px;border-radius:10px;">
+            <i class="fa-solid fa-receipt"></i> View Past Payment History
+        </button>
     `;
 }
 window.updateMembershipScreen = updateMembershipScreen;
@@ -1454,42 +994,7 @@ function setInterestBtnState(btn, pid) {
     const secTitle = document.getElementById('profileActionsSectionTitle');
     const secDesc = document.getElementById('profileActionsSectionDesc');
 
-    // Unpaid / Expired Boy Teaser Guard: prompt pass modal
-    const isViewerBoy = state.currentUser && (typeof isBoyGender === 'function' ? isBoyGender(state.currentUser.gender) : (state.currentUser.gender === 'Boy' || state.currentUser.gender === 'boy'));
-    const passStatus = (typeof checkBoyPassStatus === 'function' && state.currentUser) ? checkBoyPassStatus(state.currentUser) : { active: false };
-    const isViewerUnpaidBoy = isViewerBoy && (!passStatus.active);
-    const isExpired = passStatus.reason === 'expired' || (state.currentUser && state.currentUser.paymentStatus === 'Expired');
-
-    if (isViewerUnpaidBoy) {
-        if (status === 'accepted') {
-            if (secTitle) secTitle.innerHTML = '<i class="fa-solid fa-lock" style="color:var(--primary);margin-right:6px;"></i> Match Connected (પાસ જરૂરી છે)';
-            if (secDesc) secDesc.textContent = isExpired 
-                ? 'તમારો ૩૦ દિવસનો પાસ પૂર્ણ થઈ ગયો છે. આગળ ચેટ કરવા અને વિગતો જોવા માટે ₹૧૯૯ પાસ રીન્યૂ કરો.'
-                : 'દીકરી સાથે ચેટ કરવા અને વિગતો જોવા માટે ₹૧૯૯ નો પાસ સક્રિય કરો.';
-            btn.innerHTML = '<i class="fa-solid fa-lock"></i> Chat / Message (₹૧૯૯ પાસ)';
-            btn.className = 'btn btn-gold btn-grow';
-            btn.disabled = false;
-            btn.onclick = () => {
-                if (typeof openPaymentModal === 'function') openPaymentModal('chat');
-                else if (typeof openModal === 'function') openModal('modalPaywall');
-                if (typeof showToast === 'function') showToast(isExpired ? '🔒 તમારો પાસ પૂર્ણ થઈ ગયો છે. ચેટિંગ કરવા માટે ₹૧૯૯ પાસ રીન્યૂ કરો.' : '🔒 દીકરી સાથે ચેટ કરવા માટે ₹૧૯૯ પાસ જરૂરી છે.');
-            };
-            return;
-        }
-        if (secTitle) secTitle.textContent = 'Interested? (ઇન્ટરેસ્ટ મોકલો)';
-        if (secDesc) secDesc.textContent = isExpired
-            ? 'તમારો ૩૦ દિવસનો પાસ પૂર્ણ થઈ ગયો છે. દીકરીઓને ઇન્ટરેસ્ટ મોકલવા માટે ₹૧૯૯ પાસ રીન્યૂ કરો.'
-            : 'Send an interest request — if accepted, safe 1-on-1 text chat unlocks directly.';
-        btn.innerHTML = isExpired ? '<i class="fa-solid fa-bolt"></i> Renew Pass (₹૧૯૯ પાસ)' : '<i class="fa-solid fa-lock"></i> I\'m interested (₹૧૯૯ પાસ)';
-        btn.className = 'btn btn-gold btn-grow';
-        btn.disabled = false;
-        btn.onclick = () => {
-            if (typeof openPaymentModal === 'function') openPaymentModal('interest');
-            else if (typeof openModal === 'function') openModal('modalPaywall');
-            if (typeof showToast === 'function') showToast(isExpired ? '🔒 તમારો પાસ પૂર્ણ થઈ ગયો છે. ઇન્ટરેસ્ટ મોકલવા માટે ₹૧૯૯ પાસ રીન્યૂ કરો.' : '🔒 દીકરીઓને ઇન્ટરેસ્ટ મોકલવા માટે ₹૧૯૯ પાસ જરૂરી છે.');
-        };
-        return;
-    }
+    // 100% Free Ad-Supported Access for all verified members (no payment gate)
 
     if (status === 'accepted') {
         if (secTitle) secTitle.innerHTML = '<i class="fa-solid fa-shield-heart" style="color:var(--primary);margin-right:6px;"></i> Connected Match (જોડાયેલ સંબંધ)';
@@ -1541,19 +1046,6 @@ function sendInterest(id) {
         if (typeof showToast === 'function') showToast('You cannot send interest to your own profile');
         return;
     }
-    const isViewerBoy = state.currentUser && (typeof isBoyGender === 'function' ? isBoyGender(state.currentUser.gender) : (state.currentUser.gender === 'Boy' || state.currentUser.gender === 'boy'));
-    const isViewerUnpaidBoy = isViewerBoy && (typeof checkBoyPassStatus === 'function' ? !checkBoyPassStatus(state.currentUser).active : (state.currentUser.paymentStatus !== 'Active' && state.currentUser.paymentStatus !== 'paid'));
-    if (isViewerUnpaidBoy) {
-        if (typeof openPaymentModal === 'function') {
-            openPaymentModal('interest');
-        } else if (typeof openModal === 'function') {
-            openModal('modalPaywall');
-        }
-        if (typeof showToast === 'function') {
-            showToast('🔒 દીકરીઓને ઇન્ટરેસ્ટ મોકલવા માટે ₹૧૯૯ પાસ જરૂરી છે.');
-        }
-        return;
-    }
     if (typeof getDailyInterestUsage === 'function') {
         const usage = getDailyInterestUsage();
         if (usage && usage.isLimitReached) {
@@ -1581,12 +1073,7 @@ function isProfileDetailsUnlocked(p) {
                     (typeof window !== 'undefined' && window.location && window.location.pathname && (window.location.pathname.includes('admin') || window.location.pathname.includes('mangalsetu1180')));
     if (isAdmin) return true;
 
-    // Unpaid Boy Guard: can NEVER unlock family details or direct contacts
-    const isViewerBoy = state.currentUser && (typeof isBoyGender === 'function' ? isBoyGender(state.currentUser.gender) : (state.currentUser.gender === 'Boy' || state.currentUser.gender === 'boy'));
-    const isViewerUnpaidBoy = isViewerBoy && (typeof checkBoyPassStatus === 'function' ? !checkBoyPassStatus(state.currentUser).active : (state.currentUser.paymentStatus !== 'Active' && state.currentUser.paymentStatus !== 'paid'));
-    if (isViewerUnpaidBoy) return false;
-
-    // Fast cache check
+    // Fast cache check (100% Free Ad-Supported for all verified members)
     if (typeof window !== 'undefined' && window.AUTHORIZED_CONTACT_CACHE && window.AUTHORIZED_CONTACT_CACHE.has(Number(p.id))) {
         const cached = window.AUTHORIZED_CONTACT_CACHE.get(Number(p.id));
         if (cached && cached.authorized) return true;
@@ -2043,7 +1530,7 @@ async function openPaymentHistoryModal() {
                 <i class="fa-solid fa-receipt" style="font-size:28px;color:var(--text-faint,#9ca3af);margin-bottom:8px;"></i>
                 <div style="font-weight:700;font-size:14px;color:var(--text,#333);margin-bottom:4px;">No Transactions Yet</div>
                 <p style="font-size:12px;color:var(--text-muted,#666);margin:0;line-height:1.5;">
-                    ${passCheck.active ? 'Your 30-Day Pass is currently active.' : (isPending ? 'Your payment screenshot is pending admin approval.' : 'Pay ₹199 via UPI to activate your 30-Day Full Access Pass.')}
+                    Mangal Setu is now 100% Lifetime Free for both girls and boys. No payment is required.
                 </p>
             </div>
         `;
@@ -2083,7 +1570,6 @@ if (typeof openProfile !== 'undefined') window.openProfile = openProfile;
 if (typeof populateEditProfile !== 'undefined') window.populateEditProfile = populateEditProfile;
 if (typeof updateMembershipScreen !== 'undefined') window.updateMembershipScreen = updateMembershipScreen;
 if (typeof submitProfileCompletion !== 'undefined') window.submitProfileCompletion = submitProfileCompletion;
-if (typeof openRazorpayCheckout !== 'undefined') window.openRazorpayCheckout = openRazorpayCheckout;
 if (typeof openPaymentHistoryModal !== 'undefined') window.openPaymentHistoryModal = openPaymentHistoryModal;
 if (typeof openPhotoCarousel !== 'undefined') window.openPhotoCarousel = openPhotoCarousel;
 if (typeof closePhotoCarousel !== 'undefined') window.closePhotoCarousel = closePhotoCarousel;

@@ -3,7 +3,7 @@
    Strategy: Network-First with Fallback Cache (Ensures instant updates)
    ============================================================ */
 
-const CACHE_NAME = 'mangal-setu-v10.0';
+const CACHE_NAME = 'mangal-setu-v10.2';
 
 // Core assets to pre-cache on install
 const PRECACHE_ASSETS = [
@@ -72,13 +72,17 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Bypass dynamic APIs & external services (Supabase, EmailJS, Cloudinary, Razorpay, CDN scripts)
+    // Bypass dynamic APIs, AdSense & external services (Supabase, EmailJS, Cloudinary, Google Ads)
     if (
         url.hostname.includes('supabase.co') ||
         url.hostname.includes('emailjs.com') ||
         url.hostname.includes('cloudinary.com') ||
-        url.hostname.includes('razorpay.com') ||
         url.hostname.includes('unsplash.com') ||
+        url.hostname.includes('googlesyndication.com') ||
+        url.hostname.includes('doubleclick.net') ||
+        url.hostname.includes('googleadservices.com') ||
+        url.hostname.includes('adtrafficquality.google') ||
+        url.pathname === '/ads.txt' ||
         url.pathname.includes('/rest/v1/') ||
         url.pathname.includes('/auth/v1/')
     ) {

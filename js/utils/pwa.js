@@ -1,11 +1,10 @@
 /* ============================================================
    MANGAL SETU — PWA (PROGRESSIVE WEB APP) MANAGER
    Features:
-   - Service worker registration with instant update check
-   - Auto-install prompt ONLY for newly registered accounts
-   - Never repeatedly prompt on login/logout
+   - Immediate Service Worker registration so install prompt is ready early
+   - Native 1-tap install prompt on "Continue with Google" (Login & Register)
+   - Smart post-Google-Auth install fallback (Android/Desktop & iOS Safari)
    - Manual install trigger from Menu/Settings for existing users
-   - iOS Safari "Add to Home Screen" guidance modal
    - Standalone app detection
    ============================================================ */
 
@@ -13,6 +12,8 @@
     'use strict';
 
     window.deferredPwaPrompt = null;
+    const AUTO_INSTALL_AUTH_KEY = 'mangalSetu_autoInstallOnAuth';
+    const AUTO_INSTALL_WINDOW_MS = 15 * 60 * 1000;
 
     // Detect if running in standalone mode (already installed & opened from home screen)
     function isRunningStandalone() {
@@ -25,13 +26,57 @@
 
     // Detect iOS devices
     function isIosDevice() {
-        return /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+        return /iphone|ipad|ipod/i.test(window.navigator.userAgent || '');
     }
 
-    // 1. REGISTER SERVICE WORKER
+    // Detect in-app browsers (WhatsApp, Instagram, Facebook) where Chrome PWA install is hidden
+    function isInAppWebView() {
+        const ua = window.navigator.userAgent || '';
+        return /FBAN|FBAV|Instagram|WhatsApp|Line\/|Twitter|Snapchat|\bwv\b/i.test(ua);
+    }
+
+    function markAppInstalled() {
+        window.deferredPwaPrompt = null;
+        try {
+            localStorage.setItem('mangalSetu_pwa_dismissed', 'true');
+            localStorage.setItem('mangalSetu_pwa_installed', 'true');
+            localStorage.removeItem(AUTO_INSTALL_AUTH_KEY);
+            sessionStorage.removeItem('mangalSetu_just_registered');
+        } catch (_) {}
+        updatePwaMenuUI();
+    }
+
+    function resetManualHintBox() {
+        const hint = document.getElementById('pwaManualHintBox');
+        if (hint) {
+            hint.style.display = 'none';
+            hint.innerHTML = '';
+        }
+    }
+
+    function showManualInstallHint() {
+        const hint = document.getElementById('pwaManualHintBox');
+        let htmlMsg = '';
+        if (isInAppWebView()) {
+            htmlMsg = '<b>તમે WhatsApp / Instagram બ્રાઉઝરમાં છો:</b> ઉપર જમણી બાજુ <b>⋮ (3 dots)</b> પર ક્લિક કરીને <b>"Open in Chrome"</b> પસંદ કરો અને પછી એપ ઇન્સ્ટોલ કરો.';
+        } else {
+            htmlMsg = '<b>ઇન્સ્ટોલ કરવાની સરળ રીત:</b> બ્રાઉઝરના ઉપર જમણા ખૂણે <b>⋮ (Menu)</b> પર ક્લિક કરો અને <b>"Add to Home screen"</b> અથવા <b>"Install app"</b> પર ક્લિક કરો.';
+        }
+        if (hint) {
+            hint.innerHTML = `<i class="fa-solid fa-circle-info" style="margin-right:6px;"></i>${htmlMsg}`;
+            hint.style.display = 'block';
+        }
+        if (typeof showToast === 'function') {
+            showToast(isInAppWebView()
+                ? 'બ્રાઉઝર મેનૂ (⋮) માંથી "Open in Chrome" કરીને એપ ઇન્સ્ટોલ કરો'
+                : 'બ્રાઉઝર મેનૂ (⋮) → "Add to Home screen / Install app" પર ક્લિક કરો', 4500);
+        }
+    }
+
+    // 1. REGISTER SERVICE WORKER IMMEDIATELY (do not wait for full page load so beforeinstallprompt fires early)
     if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./sw.js?v=1.5')
+        try {
+            navigator.serviceWorker.register('./sw.js?v=10.2')
                 .then((reg) => {
                     console.log('[PWA] Service Worker registered with scope:', reg.scope);
 
@@ -49,7 +94,9 @@
                 .catch((err) => {
                     console.warn('[PWA] Service Worker registration failed:', err);
                 });
-        });
+        } catch (swErr) {
+            console.warn('[PWA] Service Worker init note:', swErr);
+        }
     }
 
     // 2. CAPTURE INSTALL PROMPT
@@ -62,18 +109,15 @@
         // Update menu item visibility or state
         updatePwaMenuUI();
 
-        // Check if a newly registered user is ready for auto prompt
-        checkNewUserAutoPrompt();
+        // Trigger post-auth or new-user install prompt if pending
+        checkPostAuthPwaInstallPrompt();
     });
 
     // 3. LISTEN FOR SUCCESSFUL INSTALLATION
     window.addEventListener('appinstalled', () => {
         console.log('[PWA] App successfully installed to Home Screen / App Drawer.');
-        window.deferredPwaPrompt = null;
-        try {
-            localStorage.setItem('mangalSetu_pwa_dismissed', 'true');
-            localStorage.setItem('mangalSetu_pwa_installed', 'true');
-        } catch (_) {}
+        markAppInstalled();
+        resetManualHintBox();
 
         if (typeof closeModal === 'function') {
             closeModal('modalPwaInstall');
@@ -81,41 +125,126 @@
         }
 
         if (typeof showToast === 'function') {
-            showToast('✓ Mangal Setu app successfully added to your home screen!');
+            showToast('✓ Mangal Setu app successfully added to your phone!');
         }
-
-        updatePwaMenuUI();
     });
 
-    // 4. CHECK IF NEW USER SHOULD SEE AUTO PROMPT
-    // RULE: Only triggers if user JUST created an account and hasn't dismissed yet.
-    // NEVER triggers on normal login or logout!
-    function checkNewUserAutoPrompt() {
-        if (isRunningStandalone()) return;
-
-        let dismissed = false;
-        let isJustRegistered = false;
-
+    // 4. SYNCHRONOUS INSTALL PROMPT WHEN CLICKING "CONTINUE WITH GOOGLE" (Login & Registration)
+    // IMPORTANT: prompt() MUST be called synchronously before any await inside the click gesture!
+    window.triggerNativePwaInstallDuringClick = function () {
+        if (isRunningStandalone()) {
+            return Promise.resolve({ handled: false, reason: 'standalone' });
+        }
         try {
-            dismissed = localStorage.getItem('mangalSetu_pwa_dismissed') === 'true';
-            isJustRegistered = sessionStorage.getItem('mangalSetu_just_registered') === 'true';
+            if (localStorage.getItem('mangalSetu_pwa_installed') === 'true') {
+                return Promise.resolve({ handled: false, reason: 'already_installed' });
+            }
+            // Mark that user clicked Continue with Google so post-OAuth return can prompt if needed
+            localStorage.setItem(AUTO_INSTALL_AUTH_KEY, String(Date.now()));
         } catch (_) {}
 
-        // Strictly verify this is a new registration
-        if (isJustRegistered && !dismissed) {
-            // Give the user 1.5 seconds to settle into the screen before showing the prompt
-            setTimeout(() => {
-                if (!isRunningStandalone() && typeof openModal === 'function') {
-                    openModal('modalPwaInstall');
-                    try {
-                        sessionStorage.removeItem('mangalSetu_just_registered');
-                    } catch (_) {}
-                }
-            }, 1500);
+        const promptEvt = window.deferredPwaPrompt;
+        if (!promptEvt) {
+            return Promise.resolve({ handled: false, reason: 'prompt_not_ready' });
         }
+
+        try {
+            window.deferredPwaPrompt = null;
+            promptEvt.prompt();
+
+            if (typeof showToast === 'function') {
+                showToast('ફોનમાં એપ ઇન્સ્ટોલ કરવા "Install" પર ક્લિક કરો, પછી Google લોગિન ચાલુ થશે 📲', 4500);
+            }
+
+            const choicePromise = Promise.resolve(promptEvt.userChoice)
+                .then((choiceResult) => {
+                    if (choiceResult && choiceResult.outcome === 'accepted') {
+                        console.log('[PWA] User accepted native install during Continue with Google click.');
+                        markAppInstalled();
+                        return new Promise((resolve) => {
+                            setTimeout(() => resolve({ handled: true, outcome: 'accepted' }), 250);
+                        });
+                    }
+                    console.log('[PWA] User dismissed native install during Continue with Google click.');
+                    try {
+                        sessionStorage.setItem('mangalSetu_postAuthPromptShown', 'true');
+                        localStorage.removeItem(AUTO_INSTALL_AUTH_KEY);
+                    } catch (_) {}
+                    updatePwaMenuUI();
+                    return { handled: true, outcome: choiceResult ? choiceResult.outcome : 'dismissed' };
+                })
+                .catch(() => ({ handled: false, reason: 'choice_error' }));
+
+            const safetyPromise = new Promise((resolve) => {
+                setTimeout(() => resolve({ handled: true, outcome: 'timeout' }), 20000);
+            });
+
+            return Promise.race([choicePromise, safetyPromise]);
+        } catch (err) {
+            console.warn('[PWA] Native install prompt during click note:', err);
+            return Promise.resolve({ handled: false, reason: 'prompt_exception' });
+        }
+    };
+
+    // 5. POST-GOOGLE-AUTH / NEW REGISTRATION AUTO-INSTALL PROMPT
+    // Handles cases where user came back from Google OAuth (Login or Register) or on iOS Safari
+    let _postAuthPromptTimer = null;
+    function checkPostAuthPwaInstallPrompt() {
+        if (isRunningStandalone()) return;
+        if (typeof state !== 'undefined' && (!state.currentUser || !state.currentUser.email)) return;
+
+        let isInstalled = false;
+        let autoInstallTs = 0;
+        let isJustRegistered = false;
+        let alreadyShownThisSession = false;
+
+        try {
+            isInstalled = localStorage.getItem('mangalSetu_pwa_installed') === 'true';
+            autoInstallTs = Number(localStorage.getItem(AUTO_INSTALL_AUTH_KEY) || 0);
+            isJustRegistered = sessionStorage.getItem('mangalSetu_just_registered') === 'true';
+            alreadyShownThisSession = sessionStorage.getItem('mangalSetu_postAuthPromptShown') === 'true';
+        } catch (_) {}
+
+        if (isInstalled) return;
+
+        const hasRecentGoogleIntent = autoInstallTs > 0 && ((Date.now() - autoInstallTs) <= AUTO_INSTALL_WINDOW_MS);
+        if (!hasRecentGoogleIntent && !isJustRegistered) return;
+        if (alreadyShownThisSession && !isJustRegistered) return;
+
+        // Wait until either native prompt is ready, or device is iOS/WebView
+        const canPromptNow = Boolean(window.deferredPwaPrompt) || isIosDevice() || isInAppWebView();
+        if (!canPromptNow) {
+            return;
+        }
+
+        if (_postAuthPromptTimer) clearTimeout(_postAuthPromptTimer);
+        _postAuthPromptTimer = setTimeout(() => {
+            if (isRunningStandalone()) return;
+            try {
+                if (localStorage.getItem('mangalSetu_pwa_installed') === 'true') return;
+                sessionStorage.setItem('mangalSetu_postAuthPromptShown', 'true');
+                sessionStorage.removeItem('mangalSetu_just_registered');
+                localStorage.removeItem(AUTO_INSTALL_AUTH_KEY);
+            } catch (_) {}
+
+            resetManualHintBox();
+            if (isIosDevice()) {
+                if (typeof openModal === 'function') openModal('modalIosInstallGuide');
+            } else if (typeof openModal === 'function') {
+                openModal('modalPwaInstall');
+                if (!window.deferredPwaPrompt && isInAppWebView()) {
+                    showManualInstallHint();
+                }
+            }
+        }, 900);
     }
 
-    // 5. MANUAL TRIGGER FROM MENU / SETTINGS (FOR OLD & EXISTING USERS)
+    // Preserve legacy helper name for existing callers
+    function checkNewUserAutoPrompt() {
+        checkPostAuthPwaInstallPrompt();
+    }
+
+    // 6. MANUAL TRIGGER FROM MENU / MODAL BUTTON
     window.triggerPwaInstall = function () {
         if (isRunningStandalone()) {
             if (typeof showToast === 'function') {
@@ -131,51 +260,60 @@
 
         // If native beforeinstallprompt is ready
         if (window.deferredPwaPrompt) {
-            window.deferredPwaPrompt.prompt();
-            window.deferredPwaPrompt.userChoice.then((choiceResult) => {
-                if (choiceResult.outcome === 'accepted') {
+            const promptEvt = window.deferredPwaPrompt;
+            window.deferredPwaPrompt = null;
+            resetManualHintBox();
+            promptEvt.prompt();
+            Promise.resolve(promptEvt.userChoice).then((choiceResult) => {
+                if (choiceResult && choiceResult.outcome === 'accepted') {
                     console.log('[PWA] User accepted the install prompt.');
-                    try {
-                        localStorage.setItem('mangalSetu_pwa_dismissed', 'true');
-                        localStorage.setItem('mangalSetu_pwa_installed', 'true');
-                    } catch (_) {}
+                    markAppInstalled();
+                    if (typeof closeModal === 'function') {
+                        closeModal('modalPwaInstall');
+                    }
                 } else {
                     console.log('[PWA] User dismissed the install prompt.');
                 }
-                window.deferredPwaPrompt = null;
                 updatePwaMenuUI();
-            });
+            }).catch(() => {});
             return;
         }
 
         // If iOS device (Safari doesn't support beforeinstallprompt)
         if (isIosDevice()) {
-            if (typeof openModal === 'function') {
-                openModal('modalIosInstallGuide');
-            }
+            if (typeof closeModal === 'function') closeModal('modalPwaInstall');
+            if (typeof openModal === 'function') openModal('modalIosInstallGuide');
             return;
         }
 
-        // Otherwise open the custom Mangal Setu Install modal with instructions
-        if (typeof openModal === 'function') {
+        // If modalPwaInstall is already open (user clicked "Install App Now" without deferredPrompt), display clear instructions
+        const modal = document.getElementById('modalPwaInstall');
+        const isModalAlreadyOpen = modal && modal.classList.contains('open');
+        if (!isModalAlreadyOpen && typeof openModal === 'function') {
             openModal('modalPwaInstall');
         }
+        showManualInstallHint();
     };
 
-    // 6. DISMISS INSTALL PROMPT
+    // 7. DISMISS INSTALL PROMPT
     window.dismissPwaInstall = function () {
+        resetManualHintBox();
         try {
-            localStorage.setItem('mangalSetu_pwa_dismissed', 'true');
+            sessionStorage.setItem('mangalSetu_postAuthPromptShown', 'true');
             sessionStorage.removeItem('mangalSetu_just_registered');
+            localStorage.removeItem(AUTO_INSTALL_AUTH_KEY);
         } catch (_) {}
         if (typeof closeModal === 'function') {
             closeModal('modalPwaInstall');
         }
     };
 
-    // 7. SYNC MENU UI (UPDATE TEXT IF INSTALLED)
+    // 8. SYNC MENU UI (UPDATE TEXT IF INSTALLED)
     function updatePwaMenuUI() {
-        const isInstalled = isRunningStandalone() || localStorage.getItem('mangalSetu_pwa_installed') === 'true';
+        let isInstalled = isRunningStandalone();
+        try {
+            isInstalled = isInstalled || localStorage.getItem('mangalSetu_pwa_installed') === 'true';
+        } catch (_) {}
 
         // Mobile menu item
         const menuItem = document.getElementById('menuItemInstallApp');
@@ -203,6 +341,7 @@
 
     // Expose functions globally
     window.checkNewUserAutoPrompt = checkNewUserAutoPrompt;
+    window.checkPostAuthPwaInstallPrompt = checkPostAuthPwaInstallPrompt;
     window.updatePwaMenuUI = updatePwaMenuUI;
     window.isRunningStandalone = isRunningStandalone;
 

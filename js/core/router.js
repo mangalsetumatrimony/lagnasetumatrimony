@@ -116,51 +116,10 @@ function go(id, replace = false) {
         }
     }
 
-    // Strict Girl Lifetime Free Pass: Guaranteed 100% Free Lifetime for Girls
-    const isGirlUser = state.currentUser && (typeof isGirlGender === 'function' ? isGirlGender(state.currentUser.gender) : (state.currentUser.gender === 'Girl' || state.currentUser.gender === 'girl' || state.currentUser.gender === 'girls'));
-    if (isGirlUser) {
+    // 100% Free Ad-Supported Access for All Members (Both Girls & Boys)
+    if (state.currentUser) {
         state.membershipPaid = true;
-        if (state.currentUser) state.currentUser.paymentStatus = 'Free';
-        // Note: Girls CAN view scr-membership to see their 100% Lifetime Free badge & benefits
-    }
-
-    // Boys Paywall Gatekeeper (Smart Teaser Preview: Unpaid boys can browse Home & Browse, but Chat & Contacts are strictly locked)
-    const isBoyUser = state.currentUser && (typeof isBoyGender === 'function' ? isBoyGender(state.currentUser.gender) : (state.currentUser.gender === 'Boy' || state.currentUser.gender === 'boy'));
-    if (isBoyUser) {
-        const passCheck = typeof checkBoyPassStatus === 'function' 
-            ? checkBoyPassStatus(state.currentUser) 
-            : { active: state.currentUser.paymentStatus === 'Active' };
-
-        if (!passCheck.active) {
-            state.membershipPaid = false;
-            state.currentUser.paymentStatus = (passCheck.reason === 'expired') ? 'Expired' : 'Unpaid';
-            
-            // Strictly guard direct 1-to-1 chat for unpaid boys
-            if (id === 'scr-chat') {
-                if (typeof openPaymentModal === 'function') {
-                    openPaymentModal();
-                } else if (typeof openModal === 'function') {
-                    openModal('modalPaywall');
-                }
-                if (typeof showToast === 'function') {
-                    showToast('🔒 દીકરીઓ સાથે ચેટ કરવા માટે ₹૧૯૯ પાસ જરૂરી છે.');
-                }
-                return;
-            }
-
-            const UNPAID_ALLOWED = new Set([
-                'scr-home', 'scr-browse', 'scr-profile', 'scr-inbox', 'scr-favorites', 'scr-notifs',
-                'scr-membership', 'scr-welcome', 'scr-login', 'scr-howitworks', 'scr-help', 
-                'scr-editprofile', 'scr-splash', 'scr-reg1', 'scr-reg-caste', 
-                'scr-reg2'
-            ]);
-            if (!UNPAID_ALLOWED.has(id)) {
-                if (id !== 'scr-home') {
-                    go('scr-home', true);
-                    return;
-                }
-            }
-        }
+        state.currentUser.paymentStatus = 'Free';
     }
 
     // Update URL hash for clean page identification & bookmarking

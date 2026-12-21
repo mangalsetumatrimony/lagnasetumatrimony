@@ -618,15 +618,7 @@ function openInterestModal(id) {
     const p = findProfile(id);
     if (!p) return;
 
-    // Security Gatekeeper 0: Unpaid boy must purchase ₹199 Pass
-    const isViewerBoy = state.currentUser && (typeof isBoyGender === 'function' ? isBoyGender(state.currentUser.gender) : (state.currentUser.gender === 'Boy' || state.currentUser.gender === 'boy'));
-    const isViewerUnpaidBoy = isViewerBoy && (typeof checkBoyPassStatus === 'function' ? !checkBoyPassStatus(state.currentUser).active : (state.currentUser.paymentStatus !== 'Active' && state.currentUser.paymentStatus !== 'paid'));
-    if (isViewerUnpaidBoy) {
-        if (typeof openPaymentModal === 'function') openPaymentModal('interest');
-        else if (typeof openModal === 'function') openModal('modalPaywall');
-        if (typeof showToast === 'function') showToast('🔒 દીકરીઓને ઇન્ટરેસ્ટ મોકલવા માટે ₹૧૯૯ પાસ જરૂરી છે.');
-        return;
-    }
+    // 100% Free Ad-Supported Access for all verified members (no ₹199 gate)
 
     // Security Gatekeeper 1: Prevent sending interest to own profile
     if (typeof isSelfProfile === 'function' && isSelfProfile(p)) {
@@ -679,16 +671,7 @@ async function confirmSendInterest() {
         return;
     }
 
-    // Security Gatekeeper 0: Unpaid boy cannot send interest
-    const isViewerBoy = currentUsr && (typeof isBoyGender === 'function' ? isBoyGender(currentUsr.gender) : (currentUsr.gender === 'Boy' || currentUsr.gender === 'boy'));
-    const isViewerUnpaidBoy = isViewerBoy && (typeof checkBoyPassStatus === 'function' ? !checkBoyPassStatus(currentUsr).active : (currentUsr.paymentStatus !== 'Active' && currentUsr.paymentStatus !== 'paid'));
-    if (isViewerUnpaidBoy) {
-        closeModal('modalInterest');
-        if (typeof openPaymentModal === 'function') openPaymentModal('interest');
-        else if (typeof openModal === 'function') openModal('modalPaywall');
-        if (typeof showToast === 'function') showToast('🔒 દીકરીઓને ઇન્ટરેસ્ટ મોકલવા માટે ₹૧૯૯ પાસ જરૂરી છે.');
-        return;
-    }
+    // 100% Free Ad-Supported Access for all verified members (no ₹199 gate)
 
     // Security Gatekeeper 1: Prevent sending interest to own profile
     if (typeof isSelfProfile === 'function' && isSelfProfile(p)) {
@@ -1676,16 +1659,9 @@ function requestCard(r, kind) {
     }
 
     let actionContent = '';
-    const isViewerBoy = state.currentUser && (typeof isBoyGender === 'function' ? isBoyGender(state.currentUser.gender) : (state.currentUser.gender === 'Boy' || state.currentUser.gender === 'boy'));
-    const isViewerUnpaidBoy = isViewerBoy && (typeof checkBoyPassStatus === 'function' ? !checkBoyPassStatus(state.currentUser).active : (state.currentUser.paymentStatus !== 'Active' && state.currentUser.paymentStatus !== 'paid'));
-
     if (kind === 'received') {
         if (r.status === 'accepted') {
-            if (isViewerUnpaidBoy) {
-                actionContent = `<button class="btn btn-sm" onclick="event.stopPropagation();openPaymentCheckout('chat')" style="background:#FFFBEB;color:#92400E;border:1.2px solid #FCD34D;padding:6px 12px;font-size:11.5px;font-weight:700;flex-shrink:0;border-radius:8px;"><i class="fa-solid fa-lock" style="color:#D97706;"></i> Chat (₹૧૯૯)</button>`;
-            } else {
-                actionContent = `<button class="btn btn-sm btn-primary" onclick="event.stopPropagation();openChatFor(${pid})" style="padding:6px 12px;font-size:11.5px;flex-shrink:0;"><i class="fa-solid fa-comment-dots"></i> Chat</button>`;
-            }
+            actionContent = `<button class="btn btn-sm btn-primary" onclick="event.stopPropagation();openChatFor(${pid})" style="padding:6px 12px;font-size:11.5px;flex-shrink:0;"><i class="fa-solid fa-comment-dots"></i> Chat</button>`;
         } else if (r.status === 'declined') {
             actionContent = `<span style="font-size:11px;font-weight:700;color:var(--error);flex-shrink:0;"><i class="fa-solid fa-xmark"></i> Declined</span>`;
         } else if (r.status === 'disconnected') {
@@ -1699,11 +1675,7 @@ function requestCard(r, kind) {
         }
     } else {
         if (r.status === 'accepted') {
-            if (isViewerUnpaidBoy) {
-                actionContent = `<button class="btn btn-sm" onclick="event.stopPropagation();openPaymentCheckout('chat')" style="background:#FFFBEB;color:#92400E;border:1.2px solid #FCD34D;padding:6px 12px;font-size:11.5px;font-weight:700;flex-shrink:0;border-radius:8px;"><i class="fa-solid fa-lock" style="color:#D97706;"></i> Chat (₹૧૯૯)</button>`;
-            } else {
-                actionContent = `<button class="btn btn-sm btn-primary" onclick="event.stopPropagation();openChatFor(${pid})" style="padding:6px 12px;font-size:11.5px;flex-shrink:0;"><i class="fa-solid fa-comment-dots"></i> Chat</button>`;
-            }
+            actionContent = `<button class="btn btn-sm btn-primary" onclick="event.stopPropagation();openChatFor(${pid})" style="padding:6px 12px;font-size:11.5px;flex-shrink:0;"><i class="fa-solid fa-comment-dots"></i> Chat</button>`;
         } else if (r.status === 'declined') {
             actionContent = `<span style="font-size:11px;font-weight:700;color:var(--error);flex-shrink:0;"><i class="fa-solid fa-xmark"></i> Declined</span>`;
         } else if (r.status === 'disconnected') {
@@ -1850,15 +1822,7 @@ function chatThreadCard(t) {
 async function acceptRequest(profileId) {
     const pid = Number(profileId);
 
-    // Unpaid Boy Gatekeeper: incoming interest accept is locked until ₹199 pass is active
-    const isViewerBoy = state.currentUser && (typeof isBoyGender === 'function' ? isBoyGender(state.currentUser.gender) : (state.currentUser.gender === 'Boy' || state.currentUser.gender === 'boy'));
-    const isViewerUnpaidBoy = isViewerBoy && (typeof checkBoyPassStatus === 'function' ? !checkBoyPassStatus(state.currentUser).active : (state.currentUser.paymentStatus !== 'Active' && state.currentUser.paymentStatus !== 'paid'));
-    if (isViewerUnpaidBoy) {
-        if (typeof openPaymentModal === 'function') openPaymentModal('accept');
-        else if (typeof openModal === 'function') openModal('modalPaywall');
-        if (typeof showToast === 'function') showToast('🔒 રિક્વેસ્ટ સ્વીકારવા અને દીકરી સાથે ચેટ કરવા માટે ₹૧૯૯ પાસ જરૂરી છે.');
-        return;
-    }
+    // 100% Free Ad-Supported Access for all verified members
 
     const r = INCOMING_REQUESTS.find(x => Number(x.profileId) === pid || Number(x.senderId) === pid);
     if (!r || r.status === 'accepted') {
@@ -1950,15 +1914,7 @@ async function acceptRequest(profileId) {
 async function declineRequest(profileId) {
     const pid = Number(profileId);
 
-    // Unpaid Boy Gatekeeper: incoming interest response is locked until ₹199 pass is active
-    const isViewerBoy = state.currentUser && (typeof isBoyGender === 'function' ? isBoyGender(state.currentUser.gender) : (state.currentUser.gender === 'Boy' || state.currentUser.gender === 'boy'));
-    const isViewerUnpaidBoy = isViewerBoy && (typeof checkBoyPassStatus === 'function' ? !checkBoyPassStatus(state.currentUser).active : (state.currentUser.paymentStatus !== 'Active' && state.currentUser.paymentStatus !== 'paid'));
-    if (isViewerUnpaidBoy) {
-        if (typeof openPaymentModal === 'function') openPaymentModal('decline');
-        else if (typeof openModal === 'function') openModal('modalPaywall');
-        if (typeof showToast === 'function') showToast('🔒 રિક્વેસ્ટ મેનેજ કરવા માટે ₹૧૯૯ પાસ જરૂરી છે.');
-        return;
-    }
+    // 100% Free Ad-Supported Access for all verified members
 
     const r = INCOMING_REQUESTS.find(x => Number(x.profileId) === pid || Number(x.senderId) === pid);
     if (!r || r.status === 'declined') {
@@ -2057,15 +2013,6 @@ function openChatFor(profileId) {
 
     if (!state.profileComplete) {
         if (typeof openModal === 'function') openModal('modalCompleteProfile');
-        return;
-    }
-
-    const isViewerBoy = state.currentUser && (typeof isBoyGender === 'function' ? isBoyGender(state.currentUser.gender) : (state.currentUser.gender === 'Boy' || state.currentUser.gender === 'boy'));
-    const isViewerUnpaidBoy = isViewerBoy && (typeof checkBoyPassStatus === 'function' ? !checkBoyPassStatus(state.currentUser).active : (state.currentUser.paymentStatus !== 'Active' && state.currentUser.paymentStatus !== 'paid'));
-    if (isViewerUnpaidBoy) {
-        if (typeof openPaymentModal === 'function') openPaymentModal('chat');
-        else if (typeof openModal === 'function') openModal('modalPaywall');
-        if (typeof showToast === 'function') showToast('🔒 દીકરીઓ સાથે ચેટ કરવા માટે ₹૧૯૯ પાસ જરૂરી છે.');
         return;
     }
 
@@ -2930,15 +2877,7 @@ function sendChatMessage() {
     }
     if (!state.profileComplete) { openModal('modalCompleteProfile'); return; }
 
-    // Gatekeeper: Unpaid or Expired Boy cannot send messages
-    const isViewerBoy = state.currentUser && (typeof isBoyGender === 'function' ? isBoyGender(state.currentUser.gender) : (state.currentUser.gender === 'Boy' || state.currentUser.gender === 'boy'));
-    const isViewerUnpaidBoy = isViewerBoy && (typeof checkBoyPassStatus === 'function' ? !checkBoyPassStatus(state.currentUser).active : (state.currentUser.paymentStatus !== 'Active' && state.currentUser.paymentStatus !== 'paid'));
-    if (isViewerUnpaidBoy) {
-        if (typeof openPaymentModal === 'function') openPaymentModal('chat');
-        else if (typeof openModal === 'function') openModal('modalPaywall');
-        if (typeof showToast === 'function') showToast('🔒 તમારો પાસ પૂર્ણ થઈ ગયો છે. ચેટિંગ કરવા માટે ₹૧૯૯ પાસ રીન્યૂ કરો.');
-        return;
-    }
+    // 100% Free Ad-Supported Access for all verified members
 
     const activePid = state.activeChatId;
     let thread = findChatThread(activePid);

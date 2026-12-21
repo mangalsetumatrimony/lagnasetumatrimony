@@ -18,7 +18,7 @@ var state = {
     activeReportId: null,
     activeProfileId: null,
     profileComplete: false, // false until member submits profile
-    membershipPaid: false,  // false for boys before paying ₹199 pass
+    membershipPaid: true,   // 100% Free Ad-Supported for both Girls & Boys
     filters: {
         gender: 'all',
         caste: 'All', // Default: show all communities, no restriction
@@ -232,7 +232,15 @@ function saveSessionState() {
                 localStorage.removeItem('mangalSetu_activeScreen');
             }
         } catch (_) {}
-        sessionStorage.setItem('mangalSetu_favorites', JSON.stringify(Array.from(state.favorites)));
+        const favsJson = JSON.stringify(Array.from(state.favorites));
+        sessionStorage.setItem('mangalSetu_favorites', favsJson);
+        try {
+            if (state.currentUser) {
+                localStorage.setItem('mangalSetu_favorites', favsJson);
+            } else {
+                localStorage.removeItem('mangalSetu_favorites');
+            }
+        } catch (_) {}
         sessionStorage.setItem('mangalSetu_profiles', JSON.stringify(PROFILES));
         sessionStorage.setItem('mangalSetu_chatThreads', JSON.stringify(CHAT_THREADS));
         sessionStorage.setItem('mangalSetu_incomingRequests', JSON.stringify(typeof INCOMING_REQUESTS !== 'undefined' ? INCOMING_REQUESTS : []));
@@ -271,31 +279,13 @@ function loadSessionState() {
                 parsed.forEach(p => PROFILES.push(p));
             }
         }
-        // Strict 10-minute session validation:
-        // Check whether more than 10 minutes have elapsed since last active timestamp
-        const TEN_MINUTES_MS = 10 * 60 * 1000;
-        const lastActive = Number(localStorage.getItem('mangalSetu_lastActiveTimestamp') || 0);
+        // Persistent Session Restoration:
+        // Users stay logged in across tabs, browser restarts, and PWA launches until they manually log out.
         const lsUser = localStorage.getItem('mangalSetu_activeUser');
         const sessionUser = sessionStorage.getItem('mangalSetu_currentUser');
 
-        let savedUser = null;
-        if (lastActive > 0 && (Date.now() - lastActive > TEN_MINUTES_MS)) {
-            // More than 10 minutes have elapsed since last activity -> Session expired!
-            console.warn(`[Session] Expired due to 10 minutes inactivity (${Date.now() - lastActive}ms). Clearing session.`);
-            sessionStorage.removeItem('mangalSetu_currentUser');
-            sessionStorage.removeItem('mangalSetu_user');
-            try {
-                localStorage.removeItem('mangalSetu_activeUser');
-                localStorage.removeItem('mangalSetu_lastActiveTimestamp');
-                localStorage.removeItem('mangalSetu_profileComplete');
-                localStorage.removeItem('mangalSetu_membershipPaid');
-                localStorage.removeItem('mangalSetu_activeScreen');
-            } catch (_) {}
-            state.currentUser = null;
-            window._sessionTimedOutOnBoot = true;
-        } else if (sessionUser || lsUser) {
-            // Within 10 minutes: session is valid!
-            savedUser = sessionUser || lsUser;
+        let savedUser = sessionUser || lsUser || null;
+        if (savedUser) {
             sessionStorage.setItem('mangalSetu_currentUser', savedUser);
             try {
                 localStorage.setItem('mangalSetu_activeUser', savedUser);
@@ -372,27 +362,14 @@ function loadSessionState() {
             } catch (_) {}
         }
 
-        // Payment status derivation
+        // 100% Free Ad-Supported Access for all completed profiles
         if (state.currentUser && profileDone) {
-            const isGirl = (typeof isGirlGender === 'function') 
-                ? isGirlGender(state.currentUser.gender) 
-                : (state.currentUser.gender === 'Girl');
-            if (isGirl) {
-                state.currentUser.paymentStatus = 'Free';
-                state.membershipPaid = true;
-            } else {
-                const passCheck = (typeof checkBoyPassStatus === 'function') 
-                    ? checkBoyPassStatus(state.currentUser) 
-                    : { active: state.currentUser.paymentStatus === 'Active' };
-                state.membershipPaid = passCheck.active;
-                if (!passCheck.active && state.currentUser.paymentStatus === 'Active') {
-                    state.currentUser.paymentStatus = (passCheck.reason === 'expired') ? 'Expired' : 'Unpaid';
-                }
-            }
+            state.currentUser.paymentStatus = 'Free';
+            state.membershipPaid = true;
         } else {
-            state.membershipPaid = false;
+            state.membershipPaid = true;
         }
-        const savedFavs = sessionStorage.getItem('mangalSetu_favorites');
+        const savedFavs = sessionStorage.getItem('mangalSetu_favorites') || localStorage.getItem('mangalSetu_favorites');
         if (savedFavs) {
             state.favorites = new Set(JSON.parse(savedFavs));
         }

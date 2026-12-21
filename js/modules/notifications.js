@@ -200,34 +200,18 @@ function syncUserNotificationsFromData() {
             });
             existingIds.add(memNotifId);
         } else {
-            const isPaid = state.currentUser.paymentStatus === 'Paid' || state.currentUser.paymentStatus === 'Active' || state.membershipPaid;
-            if (isPaid) {
-                newItems.push({
-                    id: memNotifId,
-                    icon: 'fa-crown',
-                    title: '30-Day Pass Active (₹199)',
-                    desc: 'Full access unlocked: 3 daily interests & unlimited safe in-app chat.',
-                    time: 'Active',
-                    timestamp: Date.now() - 172800000,
-                    unread: false,
-                    actionType: 'screen',
-                    actionTarget: 'scr-membership'
-                });
-                existingIds.add(memNotifId);
-            } else {
-                newItems.push({
-                    id: memNotifId,
-                    icon: 'fa-bolt',
-                    title: 'Activate Boys 30-Day Pass (₹199)',
-                    desc: 'Send interest requests & unlock safe 1-on-1 live chat with accepted brides.',
-                    time: 'Action required',
-                    timestamp: Date.now() - 3600000,
-                    unread: true,
-                    actionType: 'screen',
-                    actionTarget: 'scr-membership'
-                });
-                existingIds.add(memNotifId);
-            }
+            newItems.push({
+                id: memNotifId,
+                icon: 'fa-gift',
+                title: '100% Lifetime Free Access',
+                desc: 'Enjoy free browsing, up to 3 daily interests & safe in-app chat with accepted matches.',
+                time: 'Active',
+                timestamp: Date.now() - 172800000,
+                unread: false,
+                actionType: 'screen',
+                actionTarget: 'scr-home'
+            });
+            existingIds.add(memNotifId);
         }
     }
 
@@ -306,21 +290,7 @@ function handleUserNotifClick(notifId) {
         renderUserNotifs();
     }
 
-    // Trigger target action
-    // Unpaid Boy Gatekeeper: Clicking ANY notification item prompts ₹199 pass modal
-    const isViewerBoy = (typeof state !== 'undefined' && state.currentUser) && (typeof isBoyGender === 'function' ? isBoyGender(state.currentUser.gender) : (state.currentUser.gender === 'Boy' || state.currentUser.gender === 'boy'));
-    const isViewerUnpaidBoy = isViewerBoy && (typeof checkBoyPassStatus === 'function' ? !checkBoyPassStatus(state.currentUser).active : (state.currentUser.paymentStatus !== 'Active' && state.currentUser.paymentStatus !== 'paid'));
-    if (isViewerUnpaidBoy) {
-        if (typeof openPaymentModal === 'function') {
-            openPaymentModal('notification');
-        } else if (typeof openModal === 'function') {
-            openModal('modalPaywall');
-        }
-        if (typeof showToast === 'function') {
-            showToast('🔒 વિગતો જોવા અને આગળ વધવા માટે ₹૧૯૯ પાસ જરૂરી છે.');
-        }
-        return;
-    }
+    // Trigger target action (100% Free for everyone — no payment gate)
 
     if (target.actionType === 'chat' && target.actionTarget) {
         if (typeof openChatWithProfile === 'function') {

@@ -2,22 +2,13 @@
 
 function initApp() {
     loadSessionState();
-
-    if (window._sessionTimedOutOnBoot) {
-        window._sessionTimedOutOnBoot = false;
-        setTimeout(() => {
-            if (typeof showToast === 'function') {
-                showToast('Logged out due to 10 minutes of inactivity.');
-            }
-        }, 500);
-    }
+    window._sessionTimedOutOnBoot = false;
 
     if (typeof restoreRememberedLogin === 'function') {
         restoreRememberedLogin();
     }
 
-    // Clean up any legacy payment redirect query parameters without auto-activating pass
-    // Security: ₹199 Boys Pass is activated exclusively via manual UPI verification in Admin Panel
+    // Clean up any legacy payment redirect query parameters (platform is now 100% Free for everyone)
     try {
         const urlParams = new URLSearchParams(window.location.search);
         const paymentStatus = urlParams.get('payment_status') || urlParams.get('payment') || urlParams.get('status');
@@ -26,24 +17,9 @@ function initApp() {
             const cleanUrl = window.location.origin + window.location.pathname + (window.location.hash || '');
             try { window.history.replaceState({}, document.title, cleanUrl); } catch (_) {}
             try { localStorage.removeItem('mangalSetu_pendingPaymentUser'); } catch (_) {}
-
-            if (paymentStatus === 'Credit' || paymentStatus === 'success' || paymentStatus === 'successful') {
-                console.warn('[Security Guard] Blocked unverified URL payment_status auto-activation.');
-                setTimeout(() => {
-                    if (typeof showToast === 'function') {
-                        showToast('₹199 પાસ એડમિન દ્વારા UPI પેમેન્ટ વેરિફાય કર્યા પછી જ એક્ટિવ થશે.');
-                    }
-                }, 300);
-            } else if (paymentStatus === 'Failed' || paymentStatus === 'failure') {
-                setTimeout(() => {
-                    if (typeof showToast === 'function') {
-                        showToast('Payment was not completed. You can try again anytime.');
-                    }
-                }, 300);
-            }
         }
     } catch (e) {
-        console.warn('[Init] Payment query cleanup note:', e);
+        console.warn('[Init] Query cleanup note:', e);
     }
 
     if (typeof syncAndPruneDeletedAccounts === 'function') {
@@ -102,7 +78,7 @@ function initApp() {
         try { updateUserNotifBadge(); } catch (e) {}
     }
 
-    // Start live sync, real-time chat listener, presence tracking & 10-min inactivity timer for active user session
+    // Start live sync, real-time chat listener & presence tracking (no auto-logout timeout)
     if (state.currentUser && state.currentUser.email) {
         if (typeof syncUserChatAndInterests === 'function') {
             syncUserChatAndInterests();
@@ -112,9 +88,6 @@ function initApp() {
         }
         if (typeof supabaseInitPresence === 'function') {
             supabaseInitPresence(state.currentUser);
-        }
-        if (typeof initInactivityTimer === 'function') {
-            initInactivityTimer();
         }
     }
 
@@ -181,6 +154,12 @@ function initApp() {
                 const hashScr = 'scr-' + rawHash;
                 if (document.getElementById(hashScr)) targetScreen = hashScr;
             }
+            if (targetScreen === 'scr-profile' && !state.activeProfileId) {
+                targetScreen = 'scr-home';
+            }
+            if (targetScreen === 'scr-chat' && !state.activeChatId) {
+                targetScreen = 'scr-inbox';
+            }
             if (!targetScreen || !document.getElementById(targetScreen) || targetScreen === 'scr-splash' || targetScreen === 'scr-welcome' || targetScreen === 'scr-login') {
                 targetScreen = 'scr-home';
             }
@@ -218,30 +197,10 @@ function initApp() {
                     if (typeof closeModal === 'function') closeModal('modalCompleteProfile');
                 }
             }
-            // Route Guard B: Boy 30-Day Pass Paywall Check (ONLY FOR BOYS, GIRLS ARE 100% FREE)
-            // Freemium Teaser Mode: Unpaid boys can freely explore Home, Browse, Profiles, Inbox, and Notifications!
-            // Direct chat & contact reveals are protected behind ₹199 pass.
-            else if (typeof isBoyGender === 'function' ? isBoyGender(state.currentUser.gender) : (state.currentUser.gender === 'Boy' || state.currentUser.gender === 'boy' || state.currentUser.gender === 'boys')) {
-                const passStatus = typeof checkBoyPassStatus === 'function' 
-                    ? checkBoyPassStatus(state.currentUser) 
-                    : { active: state.currentUser.paymentStatus === 'Active' };
-                if (!passStatus.active) {
-                    const UNPAID_ALLOWED = new Set([
-                        'scr-home', 'scr-browse', 'scr-profile', 'scr-inbox', 'scr-favorites', 'scr-notifs',
-                        'scr-membership', 'scr-welcome', 'scr-login', 'scr-howitworks', 'scr-help', 
-                        'scr-editprofile', 'scr-splash', 'scr-reg1', 'scr-reg-caste', 
-                        'scr-reg2', 'scr-reg3', 'scr-reg4'
-                    ]);
-                    if (!UNPAID_ALLOWED.has(targetScreen)) {
-                        targetScreen = 'scr-home';
-                    }
-                }
-            } else if (typeof isGirlGender === 'function' ? isGirlGender(state.currentUser.gender) : (state.currentUser.gender === 'Girl' || state.currentUser.gender === 'girls')) {
-                // Guaranteed 100% Free Lifetime for Girls
-                state.currentUser.gender = 'Girl';
+            // 100% Free Ad-Supported Access for all verified members (both Girls & Boys)
+            else {
                 state.currentUser.paymentStatus = 'Free';
                 state.membershipPaid = true;
-                // Girls can also freely view scr-membership
             }
         }
 
@@ -376,29 +335,7 @@ async function bootstrapApp() {
                 }
             });
         }
-        // Auto-Activation Watcher for Unpaid Boys:
-        // When tab regains focus or every 15s, check if Admin approved their ₹199 pass
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') {
-                const u = (typeof state !== 'undefined' && state.currentUser) ? state.currentUser : null;
-                const isBoy = u && (typeof isBoyGender === 'function' ? isBoyGender(u.gender) : (u.gender === 'Boy' || u.gender === 'boy' || u.gender === 'boys'));
-                if (isBoy && u.paymentStatus !== 'Active') {
-                    if (typeof checkAndUpdatePaymentStatus === 'function') {
-                        checkAndUpdatePaymentStatus(true);
-                    }
-                }
-            }
-        });
-
-        setInterval(() => {
-            const u = (typeof state !== 'undefined' && state.currentUser) ? state.currentUser : null;
-            const isBoy = u && (typeof isBoyGender === 'function' ? isBoyGender(u.gender) : (u.gender === 'Boy' || u.gender === 'boy' || u.gender === 'boys'));
-            if (isBoy && u.paymentStatus !== 'Active') {
-                if (typeof checkAndUpdatePaymentStatus === 'function') {
-                    checkAndUpdatePaymentStatus(true);
-                }
-            }
-        }, 15000);
+        // Platform is now 100% Free for everyone (ad-supported); no payment polling required.
     } finally {
         if (typeof hideGlobalLoader === 'function') hideGlobalLoader(true);
     }
