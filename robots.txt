@@ -3,6 +3,8 @@ User-agent: *
 Allow: /
 Allow: /index.html
 Allow: /app.html
+Allow: /about.html
+Allow: /guides/
 Allow: /favicon.ico
 Allow: /legal/
 Allow: /images/
