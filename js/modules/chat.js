@@ -451,24 +451,17 @@ function interestStatusFor(profileId) {
     return null;
 }
 
-/* ============================================================ DAILY INTEREST LIMIT (BOYS: 2 / DAY, GIRLS: 3 / DAY) ============================================================ */
-const DAILY_INTEREST_LIMIT = 3; // Girls default
-const DAILY_INTEREST_LIMIT_BOYS = 2;
+/* ============================================================ DAILY INTEREST LIMIT (2 / DAY FOR ALL MEMBERS) ============================================================ */
+const DAILY_INTEREST_LIMIT = 2; // Both Girls & Boys
 
-function getDailyInterestLimit(user) {
-    const u = user || ((typeof state !== 'undefined' && state.currentUser) ? state.currentUser : null);
-    if (!u) return DAILY_INTEREST_LIMIT_BOYS;
-    const g = String(u.gender || '').toLowerCase().trim();
-    const isGirl = (typeof isGirlGender === 'function')
-        ? isGirlGender(u.gender)
-        : (g === 'girl' || g === 'girls' || g === 'female' || g === 'bride');
-    return isGirl ? DAILY_INTEREST_LIMIT : DAILY_INTEREST_LIMIT_BOYS;
+function getDailyInterestLimit() {
+    return DAILY_INTEREST_LIMIT;
 }
 window.getDailyInterestLimit = getDailyInterestLimit;
 
 /**
  * Get daily interest usage for the current user
- * Enforces Boys: max 2 requests / 24 hours, Girls: max 3 requests / 24 hours
+ * Enforces a maximum limit of 2 requests per 24 hours for both girls and boys
  */
 function getDailyInterestUsage() {
     const curUser = (typeof state !== 'undefined' && state.currentUser) ? state.currentUser : null;
@@ -595,7 +588,7 @@ function formatRemainingTime(ms) {
 window.formatRemainingTime = formatRemainingTime;
 
 /**
- * Returns clean single toast message based on the user's daily quota (Boys: 2, Girls: 3)
+ * Returns clean single toast message based on the user's daily quota (2 / day for all)
  */
 function getDailyInterestLimitMessage(usage) {
     const u = usage || (typeof getDailyInterestUsage === 'function' ? getDailyInterestUsage() : null);
@@ -651,7 +644,7 @@ function openInterestModal(id) {
         return;
     }
 
-    // Strict Anti-Spam: Daily Limit (Boys: 2 / day, Girls: 3 / day)
+    // Strict Anti-Spam: Daily Limit (2 / day for both girls and boys)
     const usage = getDailyInterestUsage();
     const userLimit = usage.limit || getDailyInterestLimit();
     if (usage.isLimitReached) {
@@ -714,7 +707,7 @@ async function confirmSendInterest() {
         return;
     }
 
-    // Strict Anti-Spam: Check daily interest requests limit (Boys: 2 / day, Girls: 3 / day)
+    // Strict Anti-Spam: Check daily interest requests limit (2 / day for both girls and boys)
     const usage = getDailyInterestUsage();
     if (usage.isLimitReached) {
         closeModal('modalInterest');

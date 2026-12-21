@@ -2174,14 +2174,10 @@ async function supabaseSendInterest(senderProfile, receiverProfile) {
         updated_at: new Date().toISOString()
     };
 
-    // 1. Supabase Persistence & Strict Daily Limit Guard (Boys: 2 / 24h, Girls: 3 / 24h)
+    // 1. Supabase Persistence & Strict Daily Limit Guard (2 / 24h for both Girls & Boys)
     if (client) {
         try {
-            const senderGenderLower = String(senderProfile.gender || '').toLowerCase().trim();
-            const isSenderGirl = (typeof isGirlGender === 'function')
-                ? isGirlGender(senderProfile.gender)
-                : (senderGenderLower === 'girl' || senderGenderLower === 'girls' || senderGenderLower === 'female' || senderGenderLower === 'bride');
-            const maxDailyLimit = isSenderGirl ? 3 : 2;
+            const maxDailyLimit = 2;
             const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
             const { count: recentSentCount, error: countErr } = await client
                 .from('interests')

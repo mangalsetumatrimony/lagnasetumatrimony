@@ -10,7 +10,7 @@
         // Help data - editable
         let FAQS = [
             ['How do I register?', 'Sign in with Google in 1 click, select your community (Step 1), upload up to 3 photos, fill basic details & Village/District (Step 2) — your profile goes live!'],
-            ['Is Mangal Setu free for everyone?', 'Yes! Mangal Setu is 100% Lifetime Free for both girls and boys to browse profiles, send daily interest requests (Boys: 2/day, Girls: 3/day), and chat safely inside the app (supported by minimal ads).'],
+            ['Is Mangal Setu free for everyone?', 'Yes! Mangal Setu is 100% Lifetime Free for both girls and boys to browse profiles, send up to 2 daily interests, and chat safely inside the app (supported by minimal ads).'],
             ['Are there any membership charges?', 'No! There are zero membership fees, zero broker commissions, and zero renewal charges for either boys or girls.'],
             ['How do members contact each other?', 'Once a mutual interest request is accepted, both members unlock safe in-app text chat where they can respectfully exchange additional details as desired.'],
             ['Are phone numbers or personal details collected?', 'No. For member safety and privacy, mobile numbers, full addresses, education, income, and family details are not collected on profiles.'],
@@ -23,7 +23,7 @@
             { title: 'Photos & basic details (Step 2)', desc: 'Upload up to 3 photos, enter Gender, Full Name, DOB, Physical Status, Marital Status & Village/District.' },
             { title: '100% Free for Everyone', desc: 'Both girls and boys enjoy 100% free lifetime access to browse profiles, send interests, and chat — supported by minimal, safe ads.' },
             { title: 'Explore verified profiles', desc: 'Browse genuine eligible brides and grooms from your community.' },
-            { title: 'Send interest (daily limit)', desc: 'Boys can send up to 2 interest requests per day and girls up to 3 per day to maintain genuine, spam-free connections.' },
+            { title: 'Send interest (2 daily limit)', desc: 'Both girls and boys can send up to 2 interest requests per day to maintain genuine, spam-free connections.' },
             { title: 'Safe in-app chat', desc: 'Once interest is accepted, talk safely inside in-app chat and ask other personal or family details respectfully.' }
         ];
 
@@ -2458,7 +2458,7 @@ function loadAdminData() {
         // In-memory defaults as initial fallback before Supabase fetch completes
         FAQS = [
             ['How do I register?', 'Sign in with Google in 1 click, select your community (Step 1), upload up to 3 photos, fill basic details & Village/District (Step 2) — your profile goes live!'],
-            ['Is Mangal Setu free for everyone?', 'Yes! Mangal Setu is 100% Lifetime Free for both girls and boys to browse profiles, send daily interest requests (Boys: 2/day, Girls: 3/day), and chat safely inside the app (supported by minimal ads).'],
+            ['Is Mangal Setu free for everyone?', 'Yes! Mangal Setu is 100% Lifetime Free for both girls and boys to browse profiles, send up to 2 daily interests, and chat safely inside the app (supported by minimal ads).'],
             ['Are there any membership charges?', 'No! There are zero membership fees, zero broker commissions, and zero renewal charges for either boys or girls.'],
             ['How do members contact each other?', 'Once a mutual interest request is accepted, both members unlock safe in-app text chat where they can respectfully exchange additional details as desired.'],
             ['Are phone numbers or personal details collected?', 'No. For member safety and privacy, mobile numbers, full addresses, education, income, and family details are not collected on profiles.'],

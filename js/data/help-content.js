@@ -6,7 +6,7 @@ const DEFAULT_HOW_IT_WORKS = [
     { title: '100% Safety-First Privacy', desc: 'For member safety, mobile numbers, full home address, job, income, and family details are never collected at signup.' },
     { title: '100% Free for Everyone', desc: 'Both girls and boys enjoy 100% free lifetime access to browse profiles, send interests, and chat — supported by minimal, safe community advertisements.' },
     { title: 'Explore verified profiles', desc: 'Browse genuine eligible brides and grooms from your community.' },
-    { title: 'Send interest (daily limit)', desc: 'Boys can send up to 2 interest requests per day and girls up to 3 per day to keep connections genuine and spam-free.' },
+    { title: 'Send interest (2 daily limit)', desc: 'Both girls and boys can send up to 2 interest requests per day to keep connections genuine and spam-free.' },
     { title: 'Safe 1-on-1 In-App Chat', desc: 'Once interest is accepted, start safe text-only chat inside the app and politely ask each other about education, work, or family.' }
 ];
 
@@ -16,14 +16,14 @@ const DEFAULT_FAQS = [
     ['Why are mobile number, full address, education, job & family details not asked during signup?', 'For complete safety, privacy, and easy registration (especially for village families and women), sensitive personal and family details are not collected at signup. Once an interest is accepted, members can politely ask each other inside safe text chat.'],
     ['Is Mangal Setu free for everyone?', 'Yes! Mangal Setu is 100% Lifetime Free for both girls (brides) and boys (grooms) to create profiles, browse matches, send interests, and use safe in-app chat. Our platform is supported by minimal, non-intrusive advertisements instead of subscription fees.'],
     ['Are there any hidden charges or renewal fees?', 'No! There are zero membership fees, zero broker commissions, and zero renewal charges for either boys or girls.'],
-    ['How many interest requests can I send per day?', 'To maintain privacy, prevent mass spamming, and ensure serious matrimonial connections, boys can send up to 2 interest requests per 24 hours and girls can send up to 3 interest requests per 24 hours.'],
-    ['Can I use all features without paying?', 'Yes! Every registered member (both boys and girls) gets full free lifetime access to browse profiles, send daily interest requests (Boys: 2/day, Girls: 3/day), and chat safely once accepted.'],
+    ['How many interest requests can I send per day?', 'To maintain privacy, prevent mass spamming, and ensure serious matrimonial connections, every member (both girls and boys) can send a maximum of 2 interest requests per 24 hours.'],
+    ['Can I use all features without paying?', 'Yes! Every registered member (both boys and girls) gets full free lifetime access to browse profiles, send up to 2 interest requests per 24 hours, and chat safely once accepted.'],
     ['How do members contact each other?', 'Send an in-app interest request. Once the candidate accepts, safe 1-on-1 text chat inside the app unlocks automatically.'],
     ['Is a member\'s phone number or full address public?', 'No! Phone numbers and full home addresses are never collected or displayed publicly on Mangal Setu.'],
     ['How do multi-photo profiles work?', 'Members can upload up to 3 high-resolution photos. Verified members can view all photos in the photo gallery carousel.'],
     ['How can I contact official Admin support?', 'You can reach our Jasdan administrative cell via WhatsApp or Phone at +91 97263 62863 or email mangalsetu.in@gmail.com.'],
     ['Can I disconnect or end a match if I don\'t wish to proceed?', 'Yes, absolutely. Either member can tap "Disconnect Match" at any time. This immediately closes the match and permanently deletes all chat messages between the two members from database servers for complete privacy.'],
-    ['Can I send an interest again after disconnecting?', 'Yes. If families reconsider in the future, you can send an interest request again using the "Re-connect" button. It follows the daily request limit (Boys: 2/day, Girls: 3/day) and requires fresh acceptance from the other party.'],
+    ['Can I send an interest again after disconnecting?', 'Yes. If families reconsider in the future, you can send an interest request again using the "Re-connect" button. It follows the 2 daily requests limit and requires fresh acceptance from the other party.'],
     ['What happens when I delete my account?', 'Under our DPDP-compliant zero-trace policy, deleting your account permanently wipes your login credentials, profile, photos, chat history, and interests from our servers with 100% zero residual data left behind.']
 ];
 

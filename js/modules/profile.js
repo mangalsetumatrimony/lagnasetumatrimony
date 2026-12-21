@@ -338,7 +338,7 @@ function updateMembershipScreen() {
     if (!memWrap) return;
     const fallbackLimit = (typeof getDailyInterestLimit === 'function')
         ? getDailyInterestLimit()
-        : ((typeof state !== 'undefined' && state.currentUser && typeof isGirlGender === 'function' && isGirlGender(state.currentUser.gender)) ? 3 : 2);
+        : 2;
     const dailyUsage = (typeof getDailyInterestUsage === 'function')
         ? getDailyInterestUsage()
         : { count: 0, limit: fallbackLimit, remaining: fallbackLimit, limitReached: false };
