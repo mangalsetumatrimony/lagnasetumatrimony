@@ -3789,48 +3789,109 @@ function supabaseSubscribeAdminRealtime(callbacks = {}) {
 
 /**
  * Save user favorites list to Supabase PostgreSQL database
+ * Matches profile by id, user_id, or email; verifies update errors instead of silent success.
  */
 async function supabaseSaveUserFavorites(userId, userEmail, favorites) {
     const client = getSupabaseClient();
-    if (!client || !userEmail) return { success: false };
-    const normEmail = String(userEmail).trim().toLowerCase();
-    const favArray = Array.isArray(favorites) ? favorites : [];
+    if (!client) return { success: false, reason: 'no_client' };
+    const normEmail = userEmail ? String(userEmail).trim().toLowerCase() : '';
+    const normUid = userId !== undefined && userId !== null ? String(userId).trim() : '';
+    if (!normEmail && !normUid) return { success: false, reason: 'no_identity' };
+
+    const favArray = Array.isArray(favorites)
+        ? Array.from(new Set(favorites.filter(x => x !== null && x !== undefined && String(x).trim() !== '').map(x => String(x).trim())))
+        : [];
 
     try {
-        // Update raw_data in profiles table (single source of truth for full profile data)
-        const { data: p } = await client.from('profiles').select('id, raw_data').ilike('email', normEmail).maybeSingle();
-        if (p) {
-            const raw = (p.raw_data && typeof p.raw_data === 'object') ? p.raw_data : {};
-            raw.favorites = favArray;
-            await client.from('profiles').update({ raw_data: raw, updated_at: new Date().toISOString() }).eq('id', p.id);
+        let p = null;
+        // 1. Try email match first (most reliable for Google Auth users)
+        if (normEmail) {
+            const { data } = await client.from('profiles').select('id, raw_data').ilike('email', normEmail).maybeSingle();
+            if (data) p = data;
+        }
+        // 2. Fallback to user_id match
+        if (!p && normUid) {
+            const { data } = await client.from('profiles').select('id, raw_data').eq('user_id', normUid).maybeSingle();
+            if (data) p = data;
+        }
+        // 3. Fallback to numeric profile id match
+        if (!p && /^\d+$/.test(normUid)) {
+            const { data } = await client.from('profiles').select('id, raw_data').eq('id', Number(normUid)).maybeSingle();
+            if (data) p = data;
         }
 
-        console.info('[Supabase] Favorites successfully synced to database for:', normEmail, favArray.length);
-        return { success: true };
-    } catch(err) {
-        console.warn('[Supabase] Save favorites notice:', err);
+        if (!p) {
+            console.warn('[Supabase] Save favorites: profile row not found for', normEmail || normUid);
+            return { success: false, reason: 'profile_not_found' };
+        }
+
+        const raw = (p.raw_data && typeof p.raw_data === 'object') ? { ...p.raw_data } : {};
+        raw.favorites = favArray;
+
+        const { error: updErr } = await client
+            .from('profiles')
+            .update({ raw_data: raw, updated_at: new Date().toISOString() })
+            .eq('id', p.id);
+
+        if (updErr) {
+            console.warn('[Supabase] Save favorites update error:', updErr.message || updErr);
+            return { success: false, error: updErr };
+        }
+
+        console.info('[Supabase] Favorites synced to database:', normEmail || normUid, 'count=', favArray.length);
+        return { success: true, count: favArray.length };
+    } catch (err) {
+        console.warn('[Supabase] Save favorites exception:', err);
         return { success: false, error: err };
     }
 }
 
 /**
  * Fetch user favorites list from Supabase PostgreSQL database
+ * Returns structured object so callers can distinguish empty [] from network failure.
  */
 async function supabaseFetchUserFavorites(userId, userEmail) {
     const client = getSupabaseClient();
-    if (!client || !userEmail) return [];
-    const normEmail = String(userEmail).trim().toLowerCase();
+    if (!client) return { success: false, found: false, favorites: [] };
+    const normEmail = userEmail ? String(userEmail).trim().toLowerCase() : '';
+    const normUid = userId !== undefined && userId !== null ? String(userId).trim() : '';
+    if (!normEmail && !normUid) return { success: false, found: false, favorites: [] };
 
     try {
-        // Query profiles table which contains the raw_data JSONB store
-        const { data: p, error } = await client.from('profiles').select('raw_data').ilike('email', normEmail).maybeSingle();
-        if (!error && p && p.raw_data && Array.isArray(p.raw_data.favorites)) {
-            return p.raw_data.favorites;
+        let p = null;
+        let queryError = null;
+        if (normEmail) {
+            const { data, error } = await client.from('profiles').select('id, raw_data').ilike('email', normEmail).maybeSingle();
+            if (data) p = data;
+            if (error) queryError = error;
         }
-        return [];
-    } catch(err) {
+        if (!p && normUid) {
+            const { data, error } = await client.from('profiles').select('id, raw_data').eq('user_id', normUid).maybeSingle();
+            if (data) p = data;
+            if (error && !queryError) queryError = error;
+        }
+        if (!p && /^\d+$/.test(normUid)) {
+            const { data, error } = await client.from('profiles').select('id, raw_data').eq('id', Number(normUid)).maybeSingle();
+            if (data) p = data;
+            if (error && !queryError) queryError = error;
+        }
+
+        if (queryError && !p) {
+            console.warn('[Supabase] Fetch favorites query error:', queryError.message || queryError);
+            return { success: false, found: false, favorites: [] };
+        }
+        if (p && p.raw_data && Array.isArray(p.raw_data.favorites)) {
+            const normalized = Array.from(new Set(
+                p.raw_data.favorites
+                    .filter(x => x !== null && x !== undefined && String(x).trim() !== '')
+                    .map(x => String(x).trim())
+            ));
+            return { success: true, found: true, favorites: normalized };
+        }
+        return { success: true, found: false, favorites: [] };
+    } catch (err) {
         console.warn('[Supabase] Fetch favorites notice:', err);
-        return [];
+        return { success: false, found: false, favorites: [] };
     }
 }
 

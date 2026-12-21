@@ -708,7 +708,9 @@ function openProfile(id) {
     state.activeProfileId = p.id;
     window.currentViewingProfileId = p.id;
     saveSessionState();
-    const isFav = state.favorites.has(p.id);
+    const isFav = (typeof isProfileFavorited === 'function')
+        ? isProfileFavorited(p.id)
+        : state.favorites.has(String(p.id).trim());
     const photos = (p.photos && p.photos.length > 0) ? p.photos.filter(Boolean) : [p.img || p.photo].filter(Boolean);
     const fallbackImg = isProfileGirl ? 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=800&auto=format&fit=crop' : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=800&auto=format&fit=crop';
     const mainImg = photos[0] || p.img || p.photo || fallbackImg;
@@ -729,7 +731,7 @@ function openProfile(id) {
             <div class="grad"></div>
             <div class="fh-top">
                 <button class="icon-btn" onclick="event.stopPropagation();goBack()"><i class="fa-solid fa-arrow-left"></i></button>
-                <button class="icon-btn" id="fullFavBtn" data-pid="${safePidAttr}" onclick="event.stopPropagation();toggleFullFav((v=>/^\d+$/.test(v)?Number(v):v)(this.dataset.pid))" style="color:${isFav ? '#D64545' : 'var(--primary)'};"><i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i></button>
+                <button class="icon-btn" id="fullFavBtn" data-pid="${safePidAttr}" onclick="event.stopPropagation();toggleFullFav(this.dataset.pid)" style="color:${isFav ? '#D64545' : 'var(--primary)'};" aria-pressed="${isFav ? 'true' : 'false'}"><i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i></button>
             </div>
             <div class="fh-bottom">
                 <div class="fname">${escapeHtml(p.name || '')}, ${safeAge}</div>
@@ -776,9 +778,14 @@ function openProfile(id) {
 }
 
 function toggleFullFav(id) {
+    if (typeof toggleFav === 'function') {
+        toggleFav(id, null);
+        return;
+    }
+    const normId = String(id).trim();
     const btn = document.getElementById('fullFavBtn');
-    if (state.favorites.has(id)) {
-        state.favorites.delete(id);
+    if (state.favorites.has(normId)) {
+        state.favorites.delete(normId);
         if (btn) {
             btn.style.color = 'var(--primary)';
             const icon = btn.querySelector('i');
@@ -786,7 +793,7 @@ function toggleFullFav(id) {
         }
         showToast('Removed from favorites');
     } else {
-        state.favorites.add(id);
+        state.favorites.add(normId);
         if (btn) {
             btn.style.color = '#D64545';
             const icon = btn.querySelector('i');
@@ -794,14 +801,8 @@ function toggleFullFav(id) {
         }
         showToast('Added to favorites ❤️');
     }
-    const favCountHome = document.getElementById('favCountHome');
-    if (favCountHome) {
-        favCountHome.textContent = state.favorites.size;
-    }
     saveSessionState();
-    if (typeof syncFavoritesToDatabase === 'function') {
-        syncFavoritesToDatabase();
-    }
+    if (typeof syncFavoritesToDatabase === 'function') syncFavoritesToDatabase();
 }
 function openContact() {
     if (typeof go === 'function') go('scr-help');

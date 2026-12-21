@@ -854,6 +854,9 @@ function enterHome() {
         state.currentUser.paymentStatus = 'Free';
     }
     
+    if (typeof restoreUserFavorites === 'function' && state.currentUser && state.currentUser.email) {
+        restoreUserFavorites(state.currentUser.email, state.currentUser.id);
+    }
     if (typeof syncUserChatAndInterests === 'function') {
         syncUserChatAndInterests();
     } else if (typeof syncUserInterests === 'function') {

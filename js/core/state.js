@@ -232,11 +232,17 @@ function saveSessionState() {
                 localStorage.removeItem('mangalSetu_activeScreen');
             }
         } catch (_) {}
-        const favsJson = JSON.stringify(Array.from(state.favorites));
+        const favArr = Array.from(new Set(
+            Array.from(state.favorites || [])
+                .filter(x => x !== null && x !== undefined && String(x).trim() !== '')
+                .map(x => String(x).trim())
+        ));
+        const favsJson = JSON.stringify(favArr);
         sessionStorage.setItem('mangalSetu_favorites', favsJson);
         try {
-            if (state.currentUser) {
+            if (state.currentUser && state.currentUser.email) {
                 localStorage.setItem('mangalSetu_favorites', favsJson);
+                localStorage.setItem('LS_USER_FAVORITES_' + state.currentUser.email.toLowerCase().trim(), favsJson);
             } else {
                 localStorage.removeItem('mangalSetu_favorites');
             }
@@ -369,9 +375,19 @@ function loadSessionState() {
         } else {
             state.membershipPaid = true;
         }
-        const savedFavs = sessionStorage.getItem('mangalSetu_favorites') || localStorage.getItem('mangalSetu_favorites');
+        const curEmailKey = (state.currentUser && state.currentUser.email) ? ('LS_USER_FAVORITES_' + state.currentUser.email.toLowerCase().trim()) : null;
+        const savedFavs = sessionStorage.getItem('mangalSetu_favorites')
+            || localStorage.getItem('mangalSetu_favorites')
+            || (curEmailKey ? localStorage.getItem(curEmailKey) : null);
         if (savedFavs) {
-            state.favorites = new Set(JSON.parse(savedFavs));
+            const parsedFavs = JSON.parse(savedFavs);
+            if (Array.isArray(parsedFavs)) {
+                state.favorites = new Set(
+                    parsedFavs
+                        .filter(x => x !== null && x !== undefined && String(x).trim() !== '')
+                        .map(x => String(x).trim())
+                );
+            }
         }
         const savedChat = sessionStorage.getItem('mangalSetu_chatThreads');
         if (savedChat) {

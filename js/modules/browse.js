@@ -854,8 +854,8 @@ function updateHomeStats() {
     if (bc && !bc.textContent) bc.textContent = 'Matches in your community';
 
     const favEl = document.getElementById('favCountHome');
-    if (favEl && state.favorites) {
-        favEl.textContent = state.favorites.size;
+    if (favEl) {
+        favEl.textContent = (typeof getValidFavoriteCount === 'function') ? getValidFavoriteCount() : (state.favorites ? state.favorites.size : 0);
     }
 
     const planEl = document.getElementById('homePlanStatus');
@@ -961,7 +961,7 @@ function renderHome() {
     }
     buildTabbar('tabbarHome', 'home');
     const favCountEl = document.getElementById('favCountHome');
-    if (favCountEl) favCountEl.textContent = state.favorites.size;
+    if (favCountEl) favCountEl.textContent = (typeof getValidFavoriteCount === 'function') ? getValidFavoriteCount() : state.favorites.size;
     const banner = document.getElementById('profileIncompleteBanner');
     if (banner) {
         banner.style.display = (state.currentUser && !state.profileComplete) ? 'block' : 'none';
@@ -1518,7 +1518,7 @@ function renderBrowse(query) {
 function profileCard(p) {
     const card = document.createElement('div');
     card.className = 'profile-card';
-    const isFav = state.favorites.has(p.id);
+    const isFav = isProfileFavorited(p.id);
     const isGirl = typeof isGirlGender === 'function' ? isGirlGender(p.gender) : (p.gender === 'girls' || p.gender === 'Girl');
     const fallbackImg = isGirl ? 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=800&auto=format&fit=crop' : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=800&auto=format&fit=crop';
     const photos = (p.photos && p.photos.length > 0) ? p.photos.filter(Boolean) : [p.img || p.photo].filter(Boolean);
@@ -1545,7 +1545,7 @@ function profileCard(p) {
                   <div class="pname">${escapeHtml(p.name || '')}, ${safeAge}</div>
                   <div class="ploc"><i class="fa-solid fa-location-dot"></i> <span>${escapeHtml(p.city || p.village || '')}${p.district ? ', ' + escapeHtml(p.district) : ''}</span></div>
                 </div>
-                <button class="fav-btn ${isFav ? 'active' : ''}" data-pid="${safePidAttr}" onclick="event.stopPropagation();toggleFav((v=>/^\d+$/.test(v)?Number(v):v)(this.dataset.pid),this)" aria-label="Save to favorites"><i class="fa-regular fa-heart"></i></button>
+                <button type="button" class="fav-btn ${isFav ? 'active' : ''}" data-pid="${safePidAttr}" onclick="event.stopPropagation();toggleFav(this.dataset.pid,this)" aria-label="${isFav ? 'Remove from favorites' : 'Save to favorites'}" aria-pressed="${isFav ? 'true' : 'false'}"><i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i></button>
               </div>
               <div class="pmeta-grid">
                 <div class="m"><i class="fa-solid fa-users"></i> <span>${escapeHtml(p.community || p.caste || 'Hindu')}</span></div>
@@ -1562,6 +1562,107 @@ function profileCard(p) {
     return card;
 }
 
+/* ============================================================ FAVORITES (CANONICAL ID + RACE-SAFE SYNC) ============================================================ */
+let _favMutationSeq = 0;
+let _favSyncInFlight = false;
+let _favSyncDirty = false;
+
+function normalizeFavId(id) {
+    if (id === null || id === undefined) return '';
+    return String(id).trim();
+}
+window.normalizeFavId = normalizeFavId;
+
+function ensureNormalizedFavoritesSet() {
+    const out = new Set();
+    const raw = (typeof state !== 'undefined' && state.favorites) ? state.favorites : [];
+    const iter = (raw instanceof Set || Array.isArray(raw)) ? Array.from(raw) : [];
+    iter.forEach(item => {
+        const k = normalizeFavId(item);
+        if (k) out.add(k);
+    });
+    if (typeof state !== 'undefined') state.favorites = out;
+    return out;
+}
+window.ensureNormalizedFavoritesSet = ensureNormalizedFavoritesSet;
+
+function isProfileFavorited(id) {
+    const norm = normalizeFavId(id);
+    if (!norm) return false;
+    return ensureNormalizedFavoritesSet().has(norm);
+}
+window.isProfileFavorited = isProfileFavorited;
+
+function getFavoriteProfilesList() {
+    const favSet = ensureNormalizedFavoritesSet();
+    if (!Array.isArray(PROFILES) || PROFILES.length === 0) return [];
+    const userGender = (state.currentUser && state.currentUser.gender) ||
+        (state.regData && state.regData.gender) || '';
+    const isUserBoy = typeof isBoyGender === 'function' ? isBoyGender(userGender) : (userGender === 'Boy' || userGender === 'boy');
+    const isUserGirl = typeof isGirlGender === 'function' ? isGirlGender(userGender) : (userGender === 'Girl' || userGender === 'girl');
+    const checkBoy = typeof isBoyGender === 'function' ? isBoyGender : g => (g === 'boys' || g === 'Boy' || g === 'boy');
+    const checkGirl = typeof isGirlGender === 'function' ? isGirlGender : g => (g === 'girls' || g === 'Girl' || g === 'girl');
+
+    return PROFILES.filter(p => {
+        if (!p || p.accountStatus === 'deleted' || p.account_status === 'deleted' || p.name === '[Deleted Account]' || p.visible === false || p.visible === 'false') return false;
+        if (typeof isUserPurged === 'function' && isUserPurged(p)) return false;
+        if (!favSet.has(normalizeFavId(p.id))) return false;
+        if (isUserBoy && !checkGirl(p.gender)) return false;
+        if (isUserGirl && !checkBoy(p.gender)) return false;
+        return true;
+    });
+}
+
+function getValidFavoriteCount() {
+    const favSet = ensureNormalizedFavoritesSet();
+    if (!Array.isArray(PROFILES) || PROFILES.length === 0) return favSet.size;
+    return getFavoriteProfilesList().length;
+}
+window.getValidFavoriteCount = getValidFavoriteCount;
+
+function syncAllFavUI(specificId = null) {
+    const favSet = ensureNormalizedFavoritesSet();
+    const specNorm = specificId !== null ? normalizeFavId(specificId) : '';
+
+    // 1. Update every card heart button across Home, Browse, Favorites
+    document.querySelectorAll('.fav-btn[data-pid]').forEach(btn => {
+        const bid = normalizeFavId(btn.getAttribute('data-pid'));
+        if (specNorm && bid !== specNorm) return;
+        const active = favSet.has(bid);
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.setAttribute('aria-label', active ? 'Remove from favorites' : 'Save to favorites');
+        const icon = btn.querySelector('i');
+        if (icon) icon.className = active ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+    });
+
+    // 2. Update full profile heart button if visible
+    const fullBtn = document.getElementById('fullFavBtn');
+    if (fullBtn) {
+        const fid = normalizeFavId(fullBtn.getAttribute('data-pid') || state.activeProfileId);
+        if (!specNorm || fid === specNorm) {
+            const active = favSet.has(fid);
+            fullBtn.style.color = active ? '#D64545' : 'var(--primary)';
+            fullBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            const icon = fullBtn.querySelector('i');
+            if (icon) icon.className = active ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+        }
+    }
+
+    // 3. Update Home favorites counter
+    const favCountEl = document.getElementById('favCountHome');
+    if (favCountEl) {
+        favCountEl.textContent = getValidFavoriteCount();
+    }
+
+    // 4. Immediately re-render Favorites screen list if active
+    const favScreenActive = Boolean(document.querySelector('#scr-favorites.active'));
+    if (favScreenActive && document.getElementById('favContent') && typeof renderFavorites === 'function') {
+        renderFavorites();
+    }
+}
+window.syncAllFavUI = syncAllFavUI;
+
 function toggleFav(id, btn) {
     if (!state.currentUser || !state.currentUser.email) {
         showToast('Please log in or register to save favorites');
@@ -1569,62 +1670,111 @@ function toggleFav(id, btn) {
         return;
     }
     if (!state.profileComplete) { openModal('modalCompleteProfile'); return; }
-    if (state.favorites.has(id)) {
-        state.favorites.delete(id);
-        if (btn) btn.classList.remove('active');
+
+    const normId = normalizeFavId(id);
+    if (!normId) return;
+
+    const favSet = ensureNormalizedFavoritesSet();
+    _favMutationSeq++;
+
+    let nowFav = false;
+    if (favSet.has(normId)) {
+        favSet.delete(normId);
+        nowFav = false;
         showToast('Removed from favorites');
     } else {
-        state.favorites.add(id);
-        if (btn) btn.classList.add('active');
-        showToast('Added to favorites');
+        favSet.add(normId);
+        nowFav = true;
+        showToast('Added to favorites ❤️');
     }
-    if (document.getElementById('favCountHome')) {
-        document.getElementById('favCountHome').textContent = state.favorites.size;
+
+    // Immediate visual sync on tapped button + across all screens
+    if (btn) {
+        btn.classList.toggle('active', nowFav);
+        const icon = btn.querySelector('i');
+        if (icon) icon.className = nowFav ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
     }
+    syncAllFavUI(normId);
     saveSessionState();
-    if (typeof syncFavoritesToDatabase === 'function') {
-        syncFavoritesToDatabase();
-    }
+    syncFavoritesToDatabase();
 }
 
 async function syncFavoritesToDatabase() {
-    if (!state.currentUser || !state.currentUser.email) return;
-    const email = state.currentUser.email.toLowerCase().trim();
-    const favArray = Array.from(state.favorites || []);
-    
-    // Purge any legacy localStorage cache
+    if (!state.currentUser || (!state.currentUser.email && !state.currentUser.id)) return;
+    if (_favSyncInFlight) {
+        _favSyncDirty = true;
+        return;
+    }
+    _favSyncInFlight = true;
     try {
-        localStorage.removeItem('LS_USER_FAVORITES_' + email);
-        localStorage.removeItem('LS_FAVORITES_' + email);
-    } catch(e) {}
-
-    // Cloud persistence via Supabase Single Source of Truth
-    if (typeof supabaseSaveUserFavorites === 'function') {
-        const uid = state.currentUser.id || state.currentUser.userId;
-        supabaseSaveUserFavorites(uid, email, favArray).catch(e => console.warn('[Supabase] Fav save note:', e));
+        do {
+            _favSyncDirty = false;
+            const email = (state.currentUser.email || '').toLowerCase().trim();
+            const uid = state.currentUser.id || state.currentUser.userId || '';
+            const favArray = Array.from(ensureNormalizedFavoritesSet());
+            try {
+                if (email) {
+                    localStorage.setItem('LS_USER_FAVORITES_' + email, JSON.stringify(favArray));
+                }
+            } catch (_) {}
+            if (typeof supabaseSaveUserFavorites === 'function') {
+                await supabaseSaveUserFavorites(uid, email, favArray);
+            }
+        } while (_favSyncDirty);
+    } catch (e) {
+        console.warn('[Supabase] Fav save note:', e);
+    } finally {
+        _favSyncInFlight = false;
     }
 }
 window.syncFavoritesToDatabase = syncFavoritesToDatabase;
 
 async function restoreUserFavorites(email, uid) {
-    if (!email) return;
-    const normEmail = email.toLowerCase().trim();
-    
-    // Cloud restore directly from Supabase
-    if (typeof supabaseFetchUserFavorites === 'function') {
+    if (!email && !uid) return;
+    const normEmail = email ? String(email).toLowerCase().trim() : '';
+    const seqAtStart = _favMutationSeq;
+
+    // 1. Fast local restore (if state.favorites is empty after fresh login)
+    if (normEmail && ensureNormalizedFavoritesSet().size === 0) {
         try {
-            const cloudFavs = await supabaseFetchUserFavorites(uid, normEmail);
-            if (Array.isArray(cloudFavs) && cloudFavs.length > 0) {
-                cloudFavs.forEach(id => state.favorites.add(id));
-                saveSessionState();
-                if (typeof updateHomeStats === 'function') updateHomeStats();
-                const favEl = document.getElementById('favCountHome');
-                if (favEl) favEl.textContent = state.favorites.size;
-                if (document.getElementById('favContent') && document.querySelector('#scr-favorites.active')) {
-                    if (typeof renderFavorites === 'function') renderFavorites();
+            const localRaw = localStorage.getItem('LS_USER_FAVORITES_' + normEmail);
+            if (localRaw) {
+                const parsed = JSON.parse(localRaw);
+                if (Array.isArray(parsed)) {
+                    const favSet = ensureNormalizedFavoritesSet();
+                    parsed.forEach(item => {
+                        const k = normalizeFavId(item);
+                        if (k) favSet.add(k);
+                    });
+                    syncAllFavUI();
                 }
             }
-        } catch(e) {
+        } catch (_) {}
+    }
+
+    // 2. Authoritative cloud restore from Supabase (handles both additions AND removals!)
+    if (typeof supabaseFetchUserFavorites === 'function') {
+        try {
+            const res = await supabaseFetchUserFavorites(uid, normEmail);
+            if (_favMutationSeq !== seqAtStart) {
+                // User tapped a heart while cloud fetch was in-flight; keep newer local state & push it.
+                return;
+            }
+            if (res && res.success && res.found && Array.isArray(res.favorites)) {
+                const fresh = new Set();
+                res.favorites.forEach(item => {
+                    const k = normalizeFavId(item);
+                    if (k) fresh.add(k);
+                });
+                state.favorites = fresh;
+                try {
+                    if (normEmail) localStorage.setItem('LS_USER_FAVORITES_' + normEmail, JSON.stringify(Array.from(fresh)));
+                } catch (_) {}
+                saveSessionState();
+                syncAllFavUI();
+                if (typeof updateHomeStats === 'function') updateHomeStats();
+            }
+        } catch (e) {
             console.warn('[Favorites] Cloud restore note:', e);
         }
     }
@@ -1648,29 +1798,18 @@ function buildTabbar(elId, active) {
 
 function renderFavorites() {
     const wrap = document.getElementById('favContent');
+    if (!wrap) return;
     buildTabbar('tabbarFav', 'fav');
 
-    const userGender = (state.currentUser && state.currentUser.gender) ||
-        (state.regData && state.regData.gender) || '';
-    const isUserBoy = typeof isBoyGender === 'function' ? isBoyGender(userGender) : (userGender === 'Boy' || userGender === 'boy');
-    const isUserGirl = typeof isGirlGender === 'function' ? isGirlGender(userGender) : (userGender === 'Girl' || userGender === 'girl');
-    const checkBoy = typeof isBoyGender === 'function' ? isBoyGender : g => (g === 'boys' || g === 'Boy' || g === 'boy');
-    const checkGirl = typeof isGirlGender === 'function' ? isGirlGender : g => (g === 'girls' || g === 'Girl' || g === 'girl');
-
-    const list = PROFILES.filter(p => {
-        if (!p || p.accountStatus === 'deleted' || p.account_status === 'deleted' || p.name === '[Deleted Account]' || p.visible === false || p.visible === 'false') return false;
-        if (typeof isUserPurged === 'function' && isUserPurged(p)) return false;
-        if (!state.favorites.has(p.id)) return false;
-        if (isUserBoy && !checkGirl(p.gender)) return false;
-        if (isUserGirl && !checkBoy(p.gender)) return false;
-        return true;
-    });
+    const list = getFavoriteProfilesList();
     if (list.length === 0) {
         wrap.innerHTML = `<div class="empty-state"><i class="fa-solid fa-heart-crack"></i><h3>No favorites yet</h3><p>Tap the heart icon on any profile to save it here.</p><button class="btn btn-primary btn-sm" style="width:auto;padding-left:22px;padding-right:22px;margin:26px auto 0px auto;" onclick="go('scr-browse')">Browse profiles</button></div>`;
     } else {
         wrap.innerHTML = '';
         list.forEach(p => wrap.appendChild(profileCard(p)));
     }
+    const favCountEl = document.getElementById('favCountHome');
+    if (favCountEl) favCountEl.textContent = list.length;
 }
 
 function openShareModal() {
