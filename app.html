@@ -274,8 +274,6 @@
                     id="dsInboxBadge" style="display:none;">0</span></button>
             <button class="ds-item" data-nav="scr-favorites" onclick="go('scr-favorites')"><i
                     class="fa-solid fa-heart"></i><span>Saved</span></button>
-            <button class="ds-item" data-nav="scr-membership" onclick="go('scr-membership')"><i
-                    class="fa-solid fa-crown"></i><span>Plan</span></button>
             <button class="ds-item" data-nav="scr-notifs" onclick="go('scr-notifs')"><i
                     class="fa-solid fa-bell"></i><span>Alerts</span><span class="ds-badge" id="dsNotifBadge"
                     style="display:none;">0</span></button>
@@ -828,10 +826,8 @@
                                 class="fa-solid fa-circle-check"></i> 100%</b><small>VERIFIED</small></div>
                     <div class="s" onclick="go('scr-favorites')" style="cursor:pointer;" title="Saved Profiles"><b
                             id="favCountHome">0</b><small>FAVORITES</small></div>
-                    <div class="s" onclick="go('scr-membership')" style="cursor:pointer;" title="View Membership Plan">
-                        <b id="homePlanStatus">Free</b><small
-                            style="display:flex;align-items:center;justify-content:center;gap:3px;">PLAN <i
-                                class="fa-solid fa-chevron-right" style="font-size:8px;opacity:0.7;"></i></small>
+                    <div class="s" title="100% Free for Everyone">
+                        <b id="homePlanStatus" style="color:var(--success);">Free</b><small>LIFETIME</small>
                     </div>
                 </div>
 
@@ -1110,24 +1106,6 @@
                 <button class="btn btn-primary" onclick="saveEditProfile()"><i class="fa-solid fa-floppy-disk"></i> Save
                     changes</button>
 
-                <!-- Membership Plan Shortcut -->
-                <div onclick="go('scr-membership')"
-                    style="margin-top: 18px; padding: 14px 16px; border-radius: 14px; background: #FAF5FF; border: 1.2px solid #E9D5FF; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 1px 4px rgba(123,44,191,0.06);">
-                    <div style="display:flex;align-items:center;gap:12px;">
-                        <div
-                            style="width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--primary),#9D4EDD);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;">
-                            <i class="fa-solid fa-crown"></i>
-                        </div>
-                        <div>
-                            <div style="font-weight:750;font-size:13.5px;color:#581C87;">Membership Plan (સદસ્યતા પ્લાન)
-                            </div>
-                            <div style="font-size:11.5px;color:#7E22CE;margin-top:2px;">Check validity, benefits &amp;
-                                pass details</div>
-                        </div>
-                    </div>
-                    <i class="fa-solid fa-chevron-right" style="color:#A855F7;font-size:13px;"></i>
-                </div>
-
                 <!-- Danger Zone / Delete Account Option -->
                 <div
                     style="margin-top: 32px; padding: 18px 16px; border-radius: 18px; background: rgba(214, 69, 69, 0.05); border: 1px dashed rgba(214, 69, 69, 0.28);">
@@ -1229,8 +1207,6 @@
                 <div style="margin-top:24px;">
                     <button class="btn btn-primary" onclick="go('scr-browse')"><i
                             class="fa-solid fa-magnifying-glass"></i> Browse Profiles (પ્રોફાઇલ્સ જુઓ)</button>
-                    <button class="btn btn-outline" style="margin-top:10px;" onclick="openPaymentHistoryModal()"><i
-                            class="fa-solid fa-receipt"></i> View past payment history</button>
                     <div class="center-txt p-muted" style="margin-top:18px;font-size:13px;">
                         Want to sign out? <span class="link-txt" onclick="doLogout()">Log out</span>
                     </div>
@@ -1458,21 +1434,6 @@
             </div>
         </div>
 
-        <!-- Payment success -->
-        <div class="modal-backdrop modal-center" id="modalPaySuccess">
-            <div class="modal-card">
-                <div class="modal-icon-circle"
-                    style="background:var(--success-bg);color:var(--success);font-size:34px;"><i
-                        class="fa-solid fa-check"></i></div>
-                <div class="h-display h-lg">Payment successful</div>
-                <p class="p-muted" style="margin-top:8px;">Your membership is now active. Start exploring verified
-                    profiles.</p>
-                <button class="btn btn-primary" style="margin-top:20px;"
-                    onclick="closeModal('modalPaySuccess'); enterHome();"><i class="fa-solid fa-house"></i> Go to
-                    home</button>
-            </div>
-        </div>
-
         <!-- Interest sent confirm -->
         <div class="modal-backdrop modal-center" id="modalInterest">
             <div class="modal-card">
@@ -1633,17 +1594,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- Legacy Paywall Modal Stub (kept hidden; platform is now 100% Free Ad-Supported) -->
-        <div class="modal-backdrop modal-center" id="modalPaywall" style="display:none;" aria-hidden="true">
-            <div class="modal-card" style="text-align:center;padding:24px;">
-                <div class="h-display h-lg">100% Free Access</div>
-                <p class="p-muted" style="margin-top:8px;">No payment is required. Mangal Setu is free for both girls and boys.</p>
-                <button class="btn btn-primary" style="margin-top:16px;" onclick="closeModal('modalPaywall')">Continue</button>
-            </div>
-        </div>
-
-
 
         <!-- ============================================================ PHOTO CAROUSEL MODAL ============================================================ -->
         <div class="carousel-overlay" id="modalPhotoCarousel" onclick="closeCarouselOnBackdrop(event)">
@@ -1880,10 +1830,6 @@
                     <div class="menu-item" onclick="closeModal('modalMenu'); go('scr-favorites')">
                         <div class="micon"><i class="fa-solid fa-heart"></i></div>
                         <div class="mtxt">Favorites</div><i class="fa-solid fa-chevron-right chev"></i>
-                    </div>
-                    <div class="menu-item" onclick="closeModal('modalMenu'); go('scr-membership')">
-                        <div class="micon"><i class="fa-solid fa-crown"></i></div>
-                        <div class="mtxt">Membership</div><i class="fa-solid fa-chevron-right chev"></i>
                     </div>
                     <div class="menu-item" onclick="closeModal('modalMenu'); go('scr-notifs')">
                         <div class="micon"><i class="fa-solid fa-bell"></i></div>
@@ -2242,8 +2188,6 @@
             </div>
         </div>
 
-        <!-- ============================================================ PAYMENT & PASS HISTORY MODAL ============================================================ -->
-
         <!-- ============================================================ DISCONNECT / REMOVE CONNECTION MODAL ============================================================ -->
         <div class="modal-backdrop modal-center" id="modalDisconnectMatch" style="z-index: 1055;">
             <div class="modal-card" style="max-width:380px;text-align:center;">
@@ -2278,27 +2222,6 @@
                         onclick="confirmDisconnectConnection()"><i class="fa-solid fa-link-slash"></i> Confirm
                         Disconnect</button>
                 </div>
-            </div>
-        </div>
-
-        <div class="modal-backdrop modal-center" id="modalPaymentHistory" style="z-index: 1040;">
-            <div class="modal-card" style="max-width:390px;width:92%;">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-                    <div style="display:flex;align-items:center;gap:10px;">
-                        <div class="modal-icon-circle"
-                            style="width:40px;height:40px;background:rgba(217,119,6,0.12);color:var(--secondary);font-size:18px;margin:0;">
-                            <i class="fa-solid fa-receipt"></i>
-                        </div>
-                        <div class="h-display h-md">Payment history</div>
-                    </div>
-                    <button class="icon-btn modal-close-btn" onclick="closeModal('modalPaymentHistory')"
-                        title="Close"><i class="fa-solid fa-xmark"></i></button>
-                </div>
-                <p class="p-muted" style="font-size:12.5px;margin-bottom:14px;">Your UPI transaction receipts and
-                    membership pass records.</p>
-                <div id="paymentHistoryList" style="max-height:300px;overflow-y:auto;padding-right:4px;"></div>
-                <button class="btn btn-outline" style="margin-top:16px;"
-                    onclick="closeModal('modalPaymentHistory')">Close</button>
             </div>
         </div>
 
@@ -2478,7 +2401,7 @@
     <script src="js/modules/auth.js?v=10.2"></script>
     <script src="js/modules/browse.js?v=10.2"></script>
     <script src="js/modules/chat.js?v=10.2"></script>
-    <script src="js/modules/profile.js?v=10.2"></script>
+    <script src="js/modules/profile.js?v=10.3"></script>
     <script src="js/modules/notifications.js?v=10.2"></script>
     <!-- Application Entrypoint -->
     <script src="js/app.js?v=10.2"></script>

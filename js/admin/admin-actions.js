@@ -115,38 +115,9 @@ window.escapeHtml = escapeHtmlAdmin;
             const isExpired = !isGirl && Boolean(u.planExpiry && (Date.now() > new Date(u.planExpiry).setHours(23, 59, 59, 999)));
             const isRejected = !isGirl && (String(u.paymentStatus || u.payment_status || '').toLowerCase() === 'rejected');
 
-            let payBadge = '';
-            let quickActionsHtml = '';
-
             const safeUidAttr = escapeHtmlAdmin(String(u.id));
-            if (isGirl) {
-                payBadge = '<span class="status-badge paid"><i class="fa-solid fa-heart"></i> Free</span>';
-            } else if (isPaid) {
-                payBadge = '<span class="status-badge paid"><i class="fa-solid fa-crown"></i> Paid ₹199</span>';
-            } else if (isExpired) {
-                payBadge = '<span class="status-badge" style="background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;font-weight:700;"><i class="fa-solid fa-clock-rotate-left"></i> Expired ₹199</span>';
-                quickActionsHtml = `
-                    <button class="btn btn-sm" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:3px 8px;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(5,150,105,0.25);" data-uid="${safeUidAttr}" onclick="event.stopPropagation();adminApproveBoyPass(this.dataset.uid)" title="Renew / Approve ₹199 Pass">
-                        <i class="fa-solid fa-rotate"></i> Renew
-                    </button>`;
-            } else if (isRejected) {
-                payBadge = '<span class="status-badge" style="background:#FEE2E2;color:#DC2626;border:1px solid #FCA5A5;font-weight:700;" title="Reason: ' + escapeHtmlAdmin(u.rejectReason || '') + '"><i class="fa-solid fa-ban"></i> Rejected ₹199</span>';
-                quickActionsHtml = `
-                    <button class="btn btn-sm" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:3px 8px;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(5,150,105,0.25);" data-uid="${safeUidAttr}" onclick="event.stopPropagation();adminApproveBoyPass(this.dataset.uid)" title="Re-Approve Pass">
-                        <i class="fa-solid fa-circle-check"></i> Re-Approve
-                    </button>`;
-            } else {
-                payBadge = '<span class="status-badge pending" style="background:#FFFBEB;color:#B45309;border:1px solid #FCD34D;font-weight:700;"><i class="fa-solid fa-clock"></i> Pending ₹199</span>';
-                quickActionsHtml = `
-                    <div style="display:inline-flex;gap:4px;align-items:center;">
-                        <button class="btn btn-sm" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:3px 8px;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(5,150,105,0.25);" data-uid="${safeUidAttr}" onclick="event.stopPropagation();adminApproveBoyPass(this.dataset.uid)" title="Approve WhatsApp Payment">
-                            <i class="fa-solid fa-circle-check"></i> Approve
-                        </button>
-                        <button class="btn btn-sm" style="background:#DC2626;color:#fff;border:none;border-radius:6px;padding:3px 8px;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;gap:3px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(220,38,38,0.2);" data-uid="${safeUidAttr}" onclick="event.stopPropagation();openRejectPassModal(this.dataset.uid)" title="Reject Pass with Note">
-                            <i class="fa-solid fa-circle-xmark"></i> Reject
-                        </button>
-                    </div>`;
-            }
+            const payBadge = '<span class="status-badge paid"><i class="fa-solid fa-heart"></i> Free</span>';
+            const quickActionsHtml = '';
 
             const isSuspended = (u.accountStatus || u.account_status || u.status || '').toLowerCase() === 'suspended';
             const statusBadge = isSuspended
@@ -240,7 +211,7 @@ window.escapeHtml = escapeHtmlAdmin;
             const isPaid = isUserPaidInAdmin(u);
             const isExpired = !isGirl && Boolean(u.planExpiry && (Date.now() > new Date(u.planExpiry).setHours(23, 59, 59, 999)));
             const isRejected = !isGirl && (String(u.paymentStatus || u.payment_status || '').toLowerCase() === 'rejected');
-            const payText = isGirl ? '<span class="status-badge paid"><i class="fa-solid fa-heart"></i> 100% Free (Girls)</span>' : (isPaid ? '<span class="status-badge paid"><i class="fa-solid fa-crown"></i> Paid ₹199 / 30 Days</span>' : (isExpired ? '<span class="status-badge expired" style="background:#FEF3C7;color:#92400E;border:1px solid #FCD34D;"><i class="fa-solid fa-clock-rotate-left"></i> Pass Expired</span>' : (isRejected ? '<span class="status-badge rejected"><i class="fa-solid fa-circle-xmark"></i> Pass Rejected</span>' : '<span class="status-badge pending">Unpaid</span>')));
+            const payText = '<span class="status-badge paid"><i class="fa-solid fa-heart"></i> 100% Free</span>';
             const isSuspended = (u.accountStatus || u.account_status || u.status || '').toLowerCase() === 'suspended';
             const statusBadge = isSuspended
                 ? '<span class="status-badge rejected"><i class="fa-solid fa-ban"></i> Suspended Account</span>'
@@ -277,74 +248,6 @@ window.escapeHtml = escapeHtmlAdmin;
     <div class="card" style="margin-top:14px;background:var(--error-bg);border:1px solid rgba(217,4,41,0.2);padding:12px 14px;">
       <div style="color:var(--error);font-weight:800;font-size:13px;display:flex;align-items:center;gap:8px;"><i class="fa-solid fa-circle-exclamation"></i> This account is currently Suspended</div>
       <p style="font-size:12px;color:var(--text);margin-top:4px;">This profile is hidden from the community. You can reactivate it below anytime.</p>
-    </div>` : ''}
-
-    ${(!isGirl && isPaid) ? `
-    <div class="card" style="margin-top:14px;background:#EEF2FF;border:1.2px solid #C7D2FE;border-radius:14px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-      <div>
-        <div style="font-weight:800;color:#3730A3;font-size:13px;display:flex;align-items:center;gap:6px;">
-          <i class="fa-solid fa-crown" style="color:#F59E0B;"></i> 30-Day Pass Active (વેરિફાઈડ પેઇડ એકાઉન્ટ)
-        </div>
-        <div style="font-size:11.5px;color:#4F46E5;margin-top:2px;">
-          Valid until: <b>${escapeHtmlAdmin(u.planExpiry || 'Active 30 Days')}</b>
-        </div>
-      </div>
-      <span class="status-badge paid" style="background:#E0E7FF;color:#4338CA;border:1px solid #A5B4FC;font-weight:800;font-size:11px;padding:4px 10px;">
-        ✓ Pass Active
-      </span>
-    </div>` : ''}
-
-    ${(!isGirl && isExpired) ? `
-    <div class="card" style="margin-top:14px;background:#FFFBEB;border:1.5px solid #FCD34D;border-radius:14px;padding:14px 16px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-        <div style="color:#92400E;font-weight:800;font-size:14px;display:flex;align-items:center;gap:6px;">
-          <i class="fa-solid fa-clock-rotate-left" style="color:#D97706;"></i> 30-Day Pass Expired (પાસ સમાપ્ત થયો છે)
-        </div>
-        <span style="font-size:11px;font-weight:800;background:rgba(217,119,6,0.15);color:#92400E;padding:2px 8px;border-radius:8px;">Expired on ${escapeHtmlAdmin(u.planExpiry || '')}</span>
-      </div>
-      <p style="font-size:12px;color:#78350F;line-height:1.45;margin:0 0 12px;">
-        આ ઉમેદવારનો ૩૦ દિવસનો પાસ પૂરો થઈ ગયો છે. જો તેમણે ફરી ₹199 નું રીન્યુઅલ પેમેન્ટ કર્યું હોય, તો નીચે ક્લિક કરીને ફરીથી ૩૦ દિવસ માટે એક્ટિવ કરો.
-      </p>
-      <button class="btn" style="background:#059669;color:#fff;border:none;border-radius:10px;padding:11px 16px;font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:8px;cursor:pointer;width:100%;justify-content:center;box-shadow:0 3px 12px rgba(5,150,105,0.3);" data-uid="${safeDetailUidAttr}" onclick="adminApproveBoyPass(this.dataset.uid)">
-        <i class="fa-solid fa-rotate"></i> Renew ₹199 Pass (નવો ૩૦ દિવસનો પાસ શરૂ કરો)
-      </button>
-    </div>` : ''}
-
-    ${(!isGirl && isRejected) ? `
-    <div class="card" style="margin-top:14px;background:#FFF5F5;border:1.5px solid #FCA5A5;border-radius:14px;padding:14px 16px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-        <div style="color:#991B1B;font-weight:800;font-size:14px;display:flex;align-items:center;gap:6px;">
-          <i class="fa-solid fa-circle-xmark" style="color:#DC2626;"></i> 30-Day Pass Rejected (પેમેન્ટ અસ્વીકાર થયેલ)
-        </div>
-        <span style="font-size:11px;font-weight:800;background:rgba(220,38,38,0.12);color:#991B1B;padding:2px 8px;border-radius:8px;">Rejected</span>
-      </div>
-      <div style="background:#fff;border:1px solid #FECACA;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#7F1D1D;line-height:1.5;margin-bottom:12px;">
-        <b>રિજેક્શન કારણ / Reason:</b> ${escapeHtmlAdmin(u.rejectReason || 'અમાન્ય અથવા અસ્પષ્ટ સ્ક્રીનશોટ')}
-      </div>
-      <button class="btn" style="background:#059669;color:#fff;border:none;border-radius:10px;padding:11px 16px;font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:8px;cursor:pointer;width:100%;justify-content:center;box-shadow:0 3px 12px rgba(5,150,105,0.3);" data-uid="${safeDetailUidAttr}" onclick="adminApproveBoyPass(this.dataset.uid)">
-        <i class="fa-solid fa-circle-check"></i> Re-Approve ₹199 Pass (જો ફરી સાચું પેમેન્ટ મોકલ્યું હોય)
-      </button>
-    </div>` : ''}
-
-    ${(!isGirl && !isPaid && !isExpired && !isRejected) ? `
-    <div class="card" style="margin-top:14px;background:linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);border:1.5px solid #FCD34D;border-radius:14px;padding:14px 16px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-        <div style="color:#92400E;font-weight:800;font-size:14px;display:flex;align-items:center;gap:6px;">
-          <i class="fa-solid fa-clock" style="color:#D97706;"></i> 30-Day Pass Approval Pending (વોટ્સએપ સ્ક્રીનશોટ મંજૂરી)
-        </div>
-        <span style="font-size:11px;font-weight:800;background:rgba(217,119,6,0.15);color:#92400E;padding:2px 8px;border-radius:8px;">₹199 Plan</span>
-      </div>
-      <p style="font-size:12px;color:#78350F;line-height:1.45;margin:0 0 12px;">
-        જો આ ઉમેદવારે WhatsApp પર ₹199 નો UPI પેમેન્ટ સ્ક્રીનશોટ મોકલ્યો હોય, તો નીચેથી Approve કરો અથવા જો સ્ક્રીનશોટ ખોટો હોય તો Reject કરો.
-      </p>
-      <div style="display:flex;gap:10px;">
-        <button class="btn" style="background:#059669;color:#fff;border:none;border-radius:10px;padding:11px 16px;font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;justify-content:center;box-shadow:0 3px 12px rgba(5,150,105,0.3);" data-uid="${safeDetailUidAttr}" onclick="adminApproveBoyPass(this.dataset.uid)">
-          <i class="fa-solid fa-circle-check"></i> ✓ Approve ₹199 Pass
-        </button>
-        <button class="btn" style="background:#DC2626;color:#fff;border:none;border-radius:10px;padding:11px 16px;font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;justify-content:center;box-shadow:0 3px 12px rgba(220,38,38,0.25);" data-uid="${safeDetailUidAttr}" onclick="openRejectPassModal(this.dataset.uid)">
-          <i class="fa-solid fa-circle-xmark"></i> ✕ Reject Pass
-        </button>
-      </div>
     </div>` : ''}
 
     <div class="section-label">Admin Controls & Actions</div>
@@ -824,25 +727,21 @@ window.escapeHtml = escapeHtmlAdmin;
 
             let allActive = USERS.filter(u => u && u.accountStatus !== 'suspended' && (u.accountStatus || u.account_status) !== 'deleted' && (typeof isUserPurged !== 'function' || !isUserPurged(u)));
             
-            // Tab counter calculations
+            // Tab counter calculations (All, Girls, Boys — 100% Free)
             const totalCount = allActive.length;
             const girlsCount = allActive.filter(u => checkGirl(u.gender)).length;
-            const paidBoysCount = allActive.filter(u => isPaidBoy(u)).length;
-            const unpaidBoysCount = allActive.filter(u => checkBoy(u.gender) && !isPaidBoy(u)).length;
+            const boysCount = allActive.filter(u => checkBoy(u.gender)).length;
 
             if (document.getElementById('pCountAll')) document.getElementById('pCountAll').textContent = totalCount;
             if (document.getElementById('pCountGirls')) document.getElementById('pCountGirls').textContent = girlsCount;
-            if (document.getElementById('pCountPaidBoys')) document.getElementById('pCountPaidBoys').textContent = paidBoysCount;
-            if (document.getElementById('pCountUnpaidBoys')) document.getElementById('pCountUnpaidBoys').textContent = unpaidBoysCount;
+            if (document.getElementById('pCountBoys')) document.getElementById('pCountBoys').textContent = boysCount;
 
             // Filter list by selected tab
             let list = allActive.slice();
             if (currentProfileMgmtTab === 'girls') {
                 list = list.filter(u => checkGirl(u.gender));
-            } else if (currentProfileMgmtTab === 'paid_boys') {
-                list = list.filter(u => isPaidBoy(u));
-            } else if (currentProfileMgmtTab === 'unpaid_boys') {
-                list = list.filter(u => checkBoy(u.gender) && !isPaidBoy(u));
+            } else if (currentProfileMgmtTab === 'boys') {
+                list = list.filter(u => checkBoy(u.gender));
             }
 
             // Search filter
@@ -902,41 +801,10 @@ window.escapeHtml = escapeHtmlAdmin;
                 const photo = sanitizeSafeImageUrlAdmin(u.img, fallbackPhoto);
                 const safeUidAttr = escapeHtmlAdmin(String(u.id));
 
-                let badgeHtml = '';
-                if (isGirl) {
-                    badgeHtml = `<span style="font-size:11px;font-weight:700;background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;padding:2px 8px;border-radius:10px;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-person-dress"></i> Girls Free</span>`;
-                } else if (isPaid) {
-                    badgeHtml = `<span style="font-size:11px;font-weight:700;background:#EEF2FF;color:#4338CA;border:1px solid #C7D2FE;padding:2px 8px;border-radius:10px;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-crown" style="color:#F59E0B;"></i> Active Pass (${u.planExpiry ? 'Till ' + escapeHtmlAdmin(u.planExpiry) : '30-Day'})</span>`;
-                } else if (isExpired) {
-                    badgeHtml = `<span style="font-size:11px;font-weight:700;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;padding:2px 8px;border-radius:10px;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-clock-rotate-left"></i> Expired ₹199</span>`;
-                } else if (isRejected) {
-                    badgeHtml = `<span style="font-size:11px;font-weight:700;background:#FEE2E2;color:#DC2626;border:1px solid #FCA5A5;padding:2px 8px;border-radius:10px;display:inline-flex;align-items:center;gap:4px;" title="Reason: ${escapeHtmlAdmin(u.rejectReason || '')}"><i class="fa-solid fa-ban"></i> Rejected ₹199</span>`;
-                } else {
-                    badgeHtml = `<span style="font-size:11px;font-weight:700;background:#FFFBEB;color:#B45309;border:1px solid #FDE68A;padding:2px 8px;border-radius:10px;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-clock" style="color:#D97706;"></i> Unpaid / Pending ₹199</span>`;
-                }
-
-                let passActionsHtml = '';
-                if (isUnpaidBoy || (!isGirl && !isPaid && !isExpired && !isRejected)) {
-                    passActionsHtml = `
-                        <div style="display:inline-flex;gap:6px;align-items:center;" onclick="event.stopPropagation()">
-                            <button class="btn btn-sm" style="background:#059669;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:4px;cursor:pointer;box-shadow:0 2px 6px rgba(5,150,105,0.25);white-space:nowrap;" data-uid="${safeUidAttr}" onclick="event.stopPropagation();adminApproveBoyPass(this.dataset.uid)" title="Approve ₹199 Pass">
-                                <i class="fa-solid fa-circle-check"></i> Approve ₹199 Pass
-                            </button>
-                            <button class="btn btn-sm" style="background:#DC2626;color:#fff;border:none;border-radius:8px;padding:6px 11px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:4px;cursor:pointer;box-shadow:0 2px 6px rgba(220,38,38,0.2);white-space:nowrap;" data-uid="${safeUidAttr}" onclick="event.stopPropagation();openRejectPassModal(this.dataset.uid)" title="Reject Pass with Note">
-                                <i class="fa-solid fa-circle-xmark"></i> Reject
-                            </button>
-                        </div>`;
-                } else if (isRejected) {
-                    passActionsHtml = `
-                        <button class="btn btn-sm" style="background:#059669;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:4px;cursor:pointer;box-shadow:0 2px 6px rgba(5,150,105,0.25);white-space:nowrap;" data-uid="${safeUidAttr}" onclick="event.stopPropagation();adminApproveBoyPass(this.dataset.uid)" title="Re-Approve Pass">
-                            <i class="fa-solid fa-circle-check"></i> Re-Approve Pass
-                        </button>`;
-                } else if (isExpired) {
-                    passActionsHtml = `
-                        <button class="btn btn-sm" style="background:#059669;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:4px;cursor:pointer;box-shadow:0 2px 6px rgba(5,150,105,0.25);white-space:nowrap;" data-uid="${safeUidAttr}" onclick="event.stopPropagation();adminApproveBoyPass(this.dataset.uid)" title="Renew ₹199 Pass">
-                            <i class="fa-solid fa-rotate"></i> Renew Pass
-                        </button>`;
-                }
+                const badgeHtml = isGirl
+                    ? `<span style="font-size:11px;font-weight:700;background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;padding:2px 8px;border-radius:10px;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-person-dress"></i> Girl • Free</span>`
+                    : `<span style="font-size:11px;font-weight:700;background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;padding:2px 8px;border-radius:10px;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-person"></i> Boy • Free</span>`;
+                const passActionsHtml = '';
 
                 row.innerHTML = `
                     <img class="ravatar" src="${photo}" alt="${escapeHtmlAdmin(u.name || '')}" style="width:48px;height:48px;border-radius:10px;object-fit:cover;" onerror="this.onerror=null;this.src='images/default_avatar.png';">
@@ -2157,7 +2025,7 @@ async function savePlatformSettings() {
     const boysFeeInput = document.getElementById('settingsBoysFee');
 
     const emailNotifsOn = emailNotifsToggle ? emailNotifsToggle.classList.contains('on') : true;
-    const boysFee = boysFeeInput ? (parseInt(boysFeeInput.value) || 199) : 199;
+    const boysFee = 0;
 
     const platformSettings = {
         email_notifications: emailNotifsOn,
@@ -2166,10 +2034,10 @@ async function savePlatformSettings() {
     };
 
     const membershipPricing = {
-        boys_fee: boysFee,
+        boys_fee: 0,
         girls_fee: 0,
+        model: 'free_ad_supported',
         currency: 'INR',
-        duration_days: 30,
         updated_at: new Date().toISOString()
     };
 

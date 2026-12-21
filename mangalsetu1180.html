@@ -135,8 +135,6 @@
                     class="fa-solid fa-users"></i><span>Users</span></button>
             <button class="ds-item" data-nav="scr-interests" onclick="go('scr-interests')"><i
                     class="fa-solid fa-heart-circle-check"></i><span>Matches</span></button>
-            <button class="ds-item" data-nav="scr-payments" onclick="go('scr-payments')"><i
-                    class="fa-solid fa-credit-card"></i><span>Payments</span></button>
             <button class="ds-item" data-nav="scr-analytics" onclick="go('scr-analytics')"><i
                     class="fa-solid fa-chart-line"></i><span>Analytics</span></button>
             <button class="ds-item" data-nav="scr-profiles" onclick="go('scr-profiles')"><i
@@ -352,8 +350,6 @@
                             Users</span></button>
                     <button class="qbtn" onclick="go('scr-castes')"><i
                             class="fa-solid fa-layer-group"></i><span>Castes</span></button>
-                    <button class="qbtn" onclick="setPayTab('all');go('scr-payments')"><i
-                            class="fa-solid fa-credit-card"></i><span>Payments</span></button>
                     <button class="qbtn" onclick="setInterestTab('pending');go('scr-interests')"><i
                             class="fa-solid fa-heart-circle-check"></i><span>Matches</span></button>
                     <button class="qbtn" onclick="go('scr-reports')"><i
@@ -376,7 +372,7 @@
             <div class="topbar" style="padding-top:18px;">
                 <div>
                     <div class="h-display h-lg">Analytics</div>
-                    <div class="p-muted" style="font-size:12px;margin-top:2px;">Registrations &amp; Revenue — filter
+                    <div class="p-muted" style="font-size:12px;margin-top:2px;">Member Registrations &amp; Growth — filter
                         by period</div>
                 </div>
                 <div class="topbar-spacer"></div>
@@ -513,27 +509,22 @@
                 <h1>Manage profiles</h1>
             </div>
             <div class="screen-pad no-tab panel-wrap">
-                <p class="p-muted">Control profile visibility, feature top profiles, and approve ₹199 passes for boys.
+                <p class="p-muted">Control profile visibility and manage verified members (100% Free for both Girls &amp; Boys).
                 </p>
 
-                <!-- 4 Filter Tabs -->
+                <!-- 3 Filter Tabs -->
                 <div class="tab-scroll" style="display:flex;gap:8px;margin-top:14px;overflow-x:auto;padding-bottom:4px;"
                     id="profileMgmtTabs">
                     <button class="filter-pill active" id="pTabAll" onclick="setProfileMgmtTab('all', this)">
                         All (<span id="pCountAll">0</span>)
                     </button>
                     <button class="filter-pill" id="pTabGirls" onclick="setProfileMgmtTab('girls', this)">
-                        <i class="fa-solid fa-person-dress" style="color:var(--success);"></i> Girls Free (<span
+                        <i class="fa-solid fa-person-dress" style="color:var(--success);"></i> Girls (<span
                             id="pCountGirls">0</span>)
                     </button>
-                    <button class="filter-pill" id="pTabPaidBoys" onclick="setProfileMgmtTab('paid_boys', this)">
-                        <i class="fa-solid fa-crown" style="color:#D97706;"></i> Boys with Pass (<span
-                            id="pCountPaidBoys">0</span>)
-                    </button>
-                    <button class="filter-pill" id="pTabUnpaidBoys" onclick="setProfileMgmtTab('unpaid_boys', this)"
-                        style="border-color:#FCD34D;color:#B45309;font-weight:700;">
-                        <i class="fa-solid fa-clock" style="color:#D97706;"></i> Boys Pending Pass / WhatsApp (<span
-                            id="pCountUnpaidBoys">0</span>)
+                    <button class="filter-pill" id="pTabBoys" onclick="setProfileMgmtTab('boys', this)">
+                        <i class="fa-solid fa-person" style="color:var(--primary);"></i> Boys (<span
+                            id="pCountBoys">0</span>)
                     </button>
                 </div>
 
@@ -741,10 +732,11 @@
                     <button class="toggle" id="toggleMaintenance" onclick="toggleMaintenanceMode(this)"></button>
                 </div>
 
-                <div class="section-label">Membership pricing</div>
+                <div class="section-label">Membership pricing (Ad-Supported)</div>
                 <div class="row-2">
-                    <div class="field"><label>Boys fee (₹) / 30 Days</label><input class="input" id="settingsBoysFee"
-                            type="number" value="199"></div>
+                    <div class="field"><label>Boys fee (₹)</label><input class="input" type="text"
+                            value="0 (100% Free)" readonly
+                            style="background:var(--bg-card);color:var(--success);font-weight:700;"></div>
                     <div class="field"><label>Girls fee (₹)</label><input class="input" type="text"
                             value="0 (100% Free)" readonly
                             style="background:var(--bg-card);color:var(--success);font-weight:700;"></div>
@@ -1597,15 +1589,15 @@
         <!-- Admin Modular Scripts -->
         <script src="js/core/supabase-client.js?v=9.7"></script>
         <script src="js/admin/admin-security.js?v=9.9"></script>
-        <script src="js/admin/admin-data.js?v=9.8"></script>
-        <script src="js/admin/admin-charts.js?v=9.9"></script>
-        <script src="js/admin/admin-actions.js?v=9.9"></script>
+        <script src="js/admin/admin-data.js?v=10.3"></script>
+        <script src="js/admin/admin-charts.js?v=10.3"></script>
+        <script src="js/admin/admin-actions.js?v=10.3"></script>
         <script src="js/admin/admin-analytics.js?v=9.9"></script>
         <!-- EmailJS SDK (for account deletion email notification) -->
         <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
         <!-- Email Notification Service -->
         <script src="js/services/email-service.js?v=9.7"></script>
-        <script src="js/admin/admin-ui.js?v=9.9"></script>
+        <script src="js/admin/admin-ui.js?v=10.3"></script>
 
 </body>
 

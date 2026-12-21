@@ -517,17 +517,17 @@
             const girls = activeUsers.filter(u => isGirlGender(u.gender) && u.accountStatus !== 'suspended').length;
             const suspended = activeUsers.filter(u => u.accountStatus === 'suspended').length;
             const activeCount = activeUsers.filter(u => u.accountStatus === 'active' || !u.accountStatus).length;
-            const revenue = PAYMENTS.filter(p => p.status === 'success').reduce((s, p) => s + (Number(p.amount) || 0), 0);
             const matches = INTERESTS.filter(i => i.status === 'accepted').length;
+            const castesCount = (typeof CASTES !== 'undefined' && Array.isArray(CASTES)) ? CASTES.length : 0;
 
             const grid = document.getElementById('dashStatsGrid');
             grid.innerHTML = `
     <div class="stat-card"><div class="sc-top"><div class="sc-icon" style="background:var(--primary-light);color:var(--primary-dark);"><i class="fa-solid fa-users"></i></div><div class="sc-delta up"><i class="fa-solid fa-arrow-up"></i> Total</div></div><div class="sc-num">${total}</div><div class="sc-label">Total members</div></div>
-    <div class="stat-card"><div class="sc-top"><div class="sc-icon" style="background:#EBF3FF;color:#2B6CB0;"><i class="fa-solid fa-mars"></i></div><div class="sc-delta up">Boys</div></div><div class="sc-num">${boys}</div><div class="sc-label">Boys (₹199 Pass)</div></div>
-    <div class="stat-card"><div class="sc-top"><div class="sc-icon" style="background:#FFF0F6;color:#D53F8C;"><i class="fa-solid fa-venus"></i></div><div class="sc-delta up">Girls</div></div><div class="sc-num">${girls}</div><div class="sc-label">Girls (Free Lifetime)</div></div>
+    <div class="stat-card"><div class="sc-top"><div class="sc-icon" style="background:#EBF3FF;color:#2B6CB0;"><i class="fa-solid fa-mars"></i></div><div class="sc-delta up">Free</div></div><div class="sc-num">${boys}</div><div class="sc-label">Boys (100% Free)</div></div>
+    <div class="stat-card"><div class="sc-top"><div class="sc-icon" style="background:#FFF0F6;color:#D53F8C;"><i class="fa-solid fa-venus"></i></div><div class="sc-delta up">Free</div></div><div class="sc-num">${girls}</div><div class="sc-label">Girls (100% Free)</div></div>
     <div class="stat-card"><div class="sc-top"><div class="sc-icon" style="background:var(--success-bg);color:var(--success);"><i class="fa-solid fa-user-check"></i></div><div class="sc-delta up">Active</div></div><div class="sc-num">${activeCount}</div><div class="sc-label">Active Profiles</div></div>
-    <div class="stat-card"><div class="sc-top"><div class="sc-icon" style="background:var(--grad-gold);color:#3B2A00;"><i class="fa-solid fa-sack-dollar"></i></div><div class="sc-delta up"><i class="fa-solid fa-arrow-up"></i> ₹</div></div><div class="sc-num">₹${revenue}</div><div class="sc-label">Total revenue</div></div>
-    <div class="stat-card"><div class="sc-top"><div class="sc-icon" style="background:var(--info-bg);color:var(--info);"><i class="fa-solid fa-heart-circle-check"></i></div><div class="sc-delta up"><i class="fa-solid fa-arrow-up"></i> Match</div></div><div class="sc-num">${matches}</div><div class="sc-label">Matches made</div></div>`;
+    <div class="stat-card"><div class="sc-top"><div class="sc-icon" style="background:var(--info-bg);color:var(--info);"><i class="fa-solid fa-heart-circle-check"></i></div><div class="sc-delta up"><i class="fa-solid fa-arrow-up"></i> Match</div></div><div class="sc-num">${matches}</div><div class="sc-label">Matches made</div></div>
+    <div class="stat-card"><div class="sc-top"><div class="sc-icon" style="background:#FEF3C7;color:#B45309;"><i class="fa-solid fa-layer-group"></i></div><div class="sc-delta up">Active</div></div><div class="sc-num">${suspended}</div><div class="sc-label">Suspended</div></div>`;
 
             const act = document.getElementById('dashActivity');
             act.innerHTML = '';

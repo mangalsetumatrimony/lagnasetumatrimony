@@ -432,13 +432,10 @@ function renderMembersAnalyticsView(container) {
 
     container.innerHTML = `
         <div class="analytics-card">
-            <!-- Mode Selector Tabs -->
+            <!-- Mode Selector Tabs (Free Ad-Supported Platform) -->
             <div class="analytics-mode-tabs">
                 <button class="mode-tab active" onclick="setAnalyticsMode('members')">
                     <i class="fa-solid fa-users"></i> Member Registrations
-                </button>
-                <button class="mode-tab" onclick="setAnalyticsMode('revenue')">
-                    <i class="fa-solid fa-sack-dollar"></i> Revenue &amp; Collections (₹)
                 </button>
             </div>
 
