@@ -3,7 +3,7 @@
    Strategy: Network-First with Fallback Cache (Ensures instant updates)
    ============================================================ */
 
-const CACHE_NAME = 'mangal-setu-v10.6';
+const CACHE_NAME = 'mangal-setu-v10.7';
 
 // Core assets to pre-cache on install
 const PRECACHE_ASSETS = [
@@ -13,8 +13,11 @@ const PRECACHE_ASSETS = [
     './manifest.json',
     './images/mangal_setu_logo.png',
     './images/mangal_setu-welcome_banner.png',
+    './images/apple-touch-icon.png',
     './images/icon-192.png',
     './images/icon-512.png',
+    './images/icon-192-maskable.png',
+    './images/icon-512-maskable.png',
     './css/tokens.css',
     './css/base.css',
     './css/components.css?v=10.0',
