@@ -336,9 +336,13 @@ window.openPaymentCheckout = openPaymentCheckout;
 function updateMembershipScreen() {
     const memWrap = document.querySelector('#scr-membership .membership-wrap');
     if (!memWrap) return;
+    const fallbackLimit = (typeof getDailyInterestLimit === 'function')
+        ? getDailyInterestLimit()
+        : ((typeof state !== 'undefined' && state.currentUser && typeof isGirlGender === 'function' && isGirlGender(state.currentUser.gender)) ? 3 : 2);
     const dailyUsage = (typeof getDailyInterestUsage === 'function')
         ? getDailyInterestUsage()
-        : { count: 0, remaining: 3, limitReached: false };
+        : { count: 0, limit: fallbackLimit, remaining: fallbackLimit, limitReached: false };
+    const dailyLimit = dailyUsage.limit || fallbackLimit;
 
     memWrap.innerHTML = `
         <div class="card" style="background:linear-gradient(135deg, #059669, #7B2CBF);box-shadow:0 6px 20px rgba(123,44,191,0.22);color:#fff;border-radius:16px;padding:20px;margin-bottom:16px;">
@@ -355,7 +359,7 @@ function updateMembershipScreen() {
             </div>
             <div style="background:rgba(255,255,255,0.16);padding:10px 14px;border-radius:10px;margin-top:14px;font-size:12px;border:1px solid rgba(255,255,255,0.22);display:flex;align-items:center;gap:8px;">
                 <i class="fa-solid fa-circle-check" style="color:#FDE68A;"></i>
-                <span><b>Active Forever (આજીવન સક્રિય)</b> • Daily Interests Left: ${dailyUsage.remaining ?? 3}/3</span>
+                <span><b>Active Forever (આજીવન સક્રિય)</b> • Daily Interests Left: ${dailyUsage.remaining ?? dailyLimit}/${dailyLimit}</span>
             </div>
         </div>
 
@@ -368,8 +372,8 @@ function updateMembershipScreen() {
                 <div style="font-size:12px;color:#374151;margin-top:4px;line-height:1.4;">Browse all verified community profiles with photos without any membership charges.</div>
             </div>
             <div style="background:#fff;border:1.2px solid #DCFCE7;border-left:4px solid #16A34A;border-radius:10px;padding:12px 14px;">
-                <div style="font-weight:700;font-size:13.5px;color:#14532D;"><i class="fa-solid fa-heart-circle-check" style="color:#16A34A;margin-right:6px;"></i> 3 Daily Interest Requests</div>
-                <div style="font-size:12px;color:#374151;margin-top:4px;line-height:1.4;">Send up to 3 genuine interest requests every 24 hours — completely free.</div>
+                <div style="font-weight:700;font-size:13.5px;color:#14532D;"><i class="fa-solid fa-heart-circle-check" style="color:#16A34A;margin-right:6px;"></i> ${dailyLimit} Daily Interest Requests</div>
+                <div style="font-size:12px;color:#374151;margin-top:4px;line-height:1.4;">Send up to ${dailyLimit} genuine interest requests every 24 hours — completely free.</div>
             </div>
             <div style="background:#fff;border:1.2px solid #DCFCE7;border-left:4px solid #16A34A;border-radius:10px;padding:12px 14px;">
                 <div style="font-weight:700;font-size:13.5px;color:#14532D;"><i class="fa-solid fa-comments" style="color:#16A34A;margin-right:6px;"></i> Safe 1-on-1 In-App Chat</div>
@@ -588,9 +592,10 @@ function sendInterest(id) {
         const usage = getDailyInterestUsage();
         if (usage && usage.isLimitReached) {
             if (typeof showToast === 'function') {
+                const lim = usage.limit || ((typeof getDailyInterestLimit === 'function') ? getDailyInterestLimit() : 2);
                 const msg = (typeof getDailyInterestLimitMessage === 'function')
                     ? getDailyInterestLimitMessage(usage)
-                    : `Daily limit reached! Your daily credit of 3 interest requests is finished for today. You can send 3 more interest requests in ${usage.resetTimeText || '24 hours'}.`;
+                    : `Daily limit reached! Your daily credit of ${lim} interest requests is finished for today. You can send ${lim} more interest requests in ${usage.resetTimeText || '24 hours'}.`;
                 showToast(msg, 3500);
             }
             return;

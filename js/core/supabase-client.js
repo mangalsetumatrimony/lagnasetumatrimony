@@ -2174,10 +2174,14 @@ async function supabaseSendInterest(senderProfile, receiverProfile) {
         updated_at: new Date().toISOString()
     };
 
-    // 1. Supabase Persistence & Strict Daily Limit Guard
+    // 1. Supabase Persistence & Strict Daily Limit Guard (Boys: 2 / 24h, Girls: 3 / 24h)
     if (client) {
         try {
-            // Anti-Spam Check: Ensure user has not sent >= 3 requests in last 24 hours
+            const senderGenderLower = String(senderProfile.gender || '').toLowerCase().trim();
+            const isSenderGirl = (typeof isGirlGender === 'function')
+                ? isGirlGender(senderProfile.gender)
+                : (senderGenderLower === 'girl' || senderGenderLower === 'girls' || senderGenderLower === 'female' || senderGenderLower === 'bride');
+            const maxDailyLimit = isSenderGirl ? 3 : 2;
             const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
             const { count: recentSentCount, error: countErr } = await client
                 .from('interests')
@@ -2185,8 +2189,8 @@ async function supabaseSendInterest(senderProfile, receiverProfile) {
                 .or(`sender_id.eq.${senderId},sender_email.eq.${senderEmail}`)
                 .gte('created_at', twentyFourHoursAgo);
 
-            if (!countErr && typeof recentSentCount === 'number' && recentSentCount >= 3) {
-                console.warn('[Supabase] Daily limit exceeded on database:', recentSentCount);
+            if (!countErr && typeof recentSentCount === 'number' && recentSentCount >= maxDailyLimit) {
+                console.warn('[Supabase] Daily limit exceeded on database:', recentSentCount, 'Limit:', maxDailyLimit);
                 throw new Error('DAILY_LIMIT_EXCEEDED');
             }
 

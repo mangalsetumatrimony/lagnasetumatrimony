@@ -451,16 +451,29 @@ function interestStatusFor(profileId) {
     return null;
 }
 
-/* ============================================================ DAILY INTEREST LIMIT (3 / DAY) ============================================================ */
-const DAILY_INTEREST_LIMIT = 3;
+/* ============================================================ DAILY INTEREST LIMIT (BOYS: 2 / DAY, GIRLS: 3 / DAY) ============================================================ */
+const DAILY_INTEREST_LIMIT = 3; // Girls default
+const DAILY_INTEREST_LIMIT_BOYS = 2;
+
+function getDailyInterestLimit(user) {
+    const u = user || ((typeof state !== 'undefined' && state.currentUser) ? state.currentUser : null);
+    if (!u) return DAILY_INTEREST_LIMIT_BOYS;
+    const g = String(u.gender || '').toLowerCase().trim();
+    const isGirl = (typeof isGirlGender === 'function')
+        ? isGirlGender(u.gender)
+        : (g === 'girl' || g === 'girls' || g === 'female' || g === 'bride');
+    return isGirl ? DAILY_INTEREST_LIMIT : DAILY_INTEREST_LIMIT_BOYS;
+}
+window.getDailyInterestLimit = getDailyInterestLimit;
 
 /**
- * Get daily interest usage for the current user (female or male)
- * Enforces a maximum limit of 3 requests per 24 hours
+ * Get daily interest usage for the current user
+ * Enforces Boys: max 2 requests / 24 hours, Girls: max 3 requests / 24 hours
  */
 function getDailyInterestUsage() {
     const curUser = (typeof state !== 'undefined' && state.currentUser) ? state.currentUser : null;
-    if (!curUser) return { count: 0, remaining: DAILY_INTEREST_LIMIT, isLimitReached: false, resetInHours: 0, resetInMinutes: 0, timestamps: [] };
+    const userLimit = getDailyInterestLimit(curUser);
+    if (!curUser) return { count: 0, limit: userLimit, remaining: userLimit, isLimitReached: false, resetInHours: 0, resetInMinutes: 0, timestamps: [] };
 
     const normId = String(curUser.id || curUser.userId || '');
     const normEmail = (curUser.email || '').toLowerCase().trim();
@@ -526,8 +539,8 @@ function getDailyInterestUsage() {
     } catch (_) {}
 
     const count = validEntries.length;
-    const remaining = Math.max(0, DAILY_INTEREST_LIMIT - count);
-    const isLimitReached = count >= DAILY_INTEREST_LIMIT;
+    const remaining = Math.max(0, userLimit - count);
+    const isLimitReached = count >= userLimit;
 
     let resetInHours = 0;
     let resetInMinutes = 0;
@@ -546,6 +559,7 @@ function getDailyInterestUsage() {
 
     return {
         count,
+        limit: userLimit,
         remaining,
         isLimitReached,
         resetInHours,
@@ -581,13 +595,13 @@ function formatRemainingTime(ms) {
 window.formatRemainingTime = formatRemainingTime;
 
 /**
- * Returns clean single toast message based on the last (3rd) sent interest request
- * e.g., "Daily limit reached! Your daily credit of 3 interest requests is finished for today. You can send 3 more interest requests in 5 hours 48 mins."
+ * Returns clean single toast message based on the user's daily quota (Boys: 2, Girls: 3)
  */
 function getDailyInterestLimitMessage(usage) {
     const u = usage || (typeof getDailyInterestUsage === 'function' ? getDailyInterestUsage() : null);
+    const limit = (u && typeof u.limit === 'number') ? u.limit : getDailyInterestLimit();
     const timeText = (u && u.resetTimeText) ? u.resetTimeText : '24 hours';
-    return `Daily limit reached! Your daily credit of 3 interest requests is finished for today. You can send 3 more interest requests in ${timeText}.`;
+    return `Daily limit reached! Your daily credit of ${limit} interest requests is finished for today. You can send ${limit} more interest requests in ${timeText}.`;
 }
 window.getDailyInterestLimitMessage = getDailyInterestLimitMessage;
 
@@ -637,8 +651,9 @@ function openInterestModal(id) {
         return;
     }
 
-    // Strict Anti-Spam: Daily Limit of 3 Requests (for both girls and boys)
+    // Strict Anti-Spam: Daily Limit (Boys: 2 / day, Girls: 3 / day)
     const usage = getDailyInterestUsage();
+    const userLimit = usage.limit || getDailyInterestLimit();
     if (usage.isLimitReached) {
         showToast(getDailyInterestLimitMessage(usage), 3500);
         return;
@@ -651,7 +666,7 @@ function openInterestModal(id) {
         txtEl.innerHTML =
             `You're about to send an interest request to <b>${escapeHtml(p.name || 'this member')}</b>. They will receive an instant email notification on their registered email with your profile details. If they accept, <b>safe 1-on-1 text chat</b> will unlock immediately.<br><br>` +
             `<div style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;background:rgba(123,44,191,0.08);color:var(--primary,#7B2CBF);border:1px solid rgba(123,44,191,0.2);border-radius:20px;font-size:12px;font-weight:700;">` +
-            `<i class="fa-solid fa-clock-rotate-left"></i> Daily Limit: ${usage.remaining} of 3 interest requests left today${resetNote}</div>`;
+            `<i class="fa-solid fa-clock-rotate-left"></i> Daily Limit: ${usage.remaining} of ${userLimit} interest requests left today${resetNote}</div>`;
     }
     openModal('modalInterest');
 }
@@ -699,7 +714,7 @@ async function confirmSendInterest() {
         return;
     }
 
-    // Strict Anti-Spam: Check 3 daily interest requests limit
+    // Strict Anti-Spam: Check daily interest requests limit (Boys: 2 / day, Girls: 3 / day)
     const usage = getDailyInterestUsage();
     if (usage.isLimitReached) {
         closeModal('modalInterest');
@@ -766,9 +781,10 @@ async function confirmSendInterest() {
     recordDailyInterestSent(pid, nowTs);
     const newUsage = getDailyInterestUsage();
     const remainingCount = newUsage.remaining;
+    const newLimit = newUsage.limit || getDailyInterestLimit();
 
     closeModal('modalInterest');
-    showToast(`Interest request sent to ${p.name}! (${remainingCount} of 3 daily requests remaining) 💍`);
+    showToast(`Interest request sent to ${p.name}! (${remainingCount} of ${newLimit} daily requests remaining) 💍`);
     refreshProfileButtons();
     if (typeof window.refreshProfileContactState === 'function') {
         window.refreshProfileContactState(pid);
