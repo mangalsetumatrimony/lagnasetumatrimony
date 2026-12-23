@@ -460,10 +460,11 @@
   color: #FFFFFF;
 }
 
-.support-note {
-  margin-top: 14px;
-  font-size: 13px;
+.support-card .support-note {
+  margin: 22px auto 0;
+  font-size: 13.5px;
   color: var(--muted);
+  line-height: 1.5;
 }
 
 /* CTA Banner */
@@ -677,8 +678,15 @@
 }
 
 .guide-demo label {
-  margin: 10px 0 4px;
+  margin: 14px 0 5px;
   font-size: 14px;
+}
+
+.guide-demo input + small,
+.guide-demo .pick + small,
+.guide-demo .time-row + small {
+  margin-top: 6px;
+  line-height: 1.5;
 }
 
 .guide-demo input,
