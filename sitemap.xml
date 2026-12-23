@@ -100,7 +100,16 @@
     <loc>https://mangalsetu.in/biodata-maker/</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="en-IN" href="https://mangalsetu.in/biodata-maker/" />
+    <xhtml:link rel="alternate" hreflang="hi-IN" href="https://mangalsetu.in/biodata-maker/" />
+    <xhtml:link rel="alternate" hreflang="gu-IN" href="https://mangalsetu.in/biodata-maker/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mangalsetu.in/biodata-maker/" />
+    <image:image>
+      <image:loc>https://mangalsetu.in/images/mangal_setu-welcome_banner.png</image:loc>
+      <image:title>Mangal Setu Free Marriage Biodata Maker — English, Hindi &amp; Gujarati</image:title>
+      <image:caption>Create a modern, mobile-friendly digital marriage biodata in 6 easy steps with privacy-first ad-free share links</image:caption>
+    </image:image>
   </url>
 
   <url>

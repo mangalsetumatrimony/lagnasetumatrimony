@@ -153,6 +153,30 @@ window.Bio.views.landing = {
           </div>
         </section>
 
+        <section class="land-section" id="helpful-guides">
+          <div class="section-head">
+            <h2>${tr('Helpful Marriage Guides from Mangal Setu|मंगल सेतु की उपयोगी विवाह गाइड|મંગલ સેતુની ઉપયોગી લગ્ન ગાઇડ્સ')}</h2>
+            <p>${tr('Free expert checklists and safety guides for youth and families preparing for marriage.|युवाओं और परिवारों के लिए मुफ्त चेकलिस्ट और सुरक्षा गाइड।|યુવાનો અને પરિવારો માટે મફત ચેકલિસ્ટ અને સુરક્ષા ગાઇડ્સ.')}</p>
+          </div>
+          <div class="feature-grid">
+            <a class="feature-card" href="../guides/how-to-create-marriage-biodata.html" style="text-decoration:none;color:inherit;">
+              <span class="f-icon"><i class="fa-solid fa-file-lines"></i></span>
+              <h3>${tr('How to Write a Marriage Biodata|बायोडाटा कैसे लिखें|લગ્ન બાયોડેટા કેવી રીતે લખવો')}</h3>
+              <p>${tr('Format tips, common mistakes to avoid, and what families really look for first.|फॉर्मेट टिप्स और आम गलतियाँ जिनसे बचना चाहिए।|ફોર્મેટ ટિપ્સ અને પરિવારો સૌથી પહેલાં શું જુએ છે.')}</p>
+            </a>
+            <a class="feature-card" href="../guides/questions-to-ask-before-marriage.html" style="text-decoration:none;color:inherit;">
+              <span class="f-icon"><i class="fa-solid fa-comments"></i></span>
+              <h3>${tr('Questions to Ask Before Marriage|शादी से पहले पूछने योग्य सवाल|લગ્ન પહેલાં પૂછવાના મહત્વના પ્રશ્નો')}</h3>
+              <p>${tr('Respectful conversation topics covering family, career, lifestyle, and future goals.|परिवार, करियर, जीवनशैली और भविष्य पर जरूरी सवाल।|પરિવાર, કરિયર, જીવનશૈલી અને ભવિષ્ય અંગેના પ્રશ્નો.')}</p>
+            </a>
+            <a class="feature-card" href="../guides/safe-online-matrimony-tips.html" style="text-decoration:none;color:inherit;">
+              <span class="f-icon"><i class="fa-solid fa-shield-heart"></i></span>
+              <h3>${tr('Safe Online Matrimony Tips|सुरक्षित ऑनलाइन मैट्रिमोनी टिप्स|સુરક્ષિત ઓનલાઇન મેટ્રિમોની ટિપ્સ')}</h3>
+              <p>${tr('Protect your photos, privacy, and family from scams while searching online.|ऑनलाइन रिश्ता ढूंढते समय अपनी फोटो और प्राइवेसी सुरक्षित रखें।|ઓનલાઇન પાત્ર શોધતી વખતે ફોટા અને પ્રાઇવસી કેવી રીતે સાચવવી.')}</p>
+            </a>
+          </div>
+        </section>
+
         <section class="support-card" id="support">
           <span class="support-badge"><i class="fa-solid fa-headset"></i> ${tr('Need Help?|मदद चाहिए?|મદદ જોઈએ છે?')}</span>
           <h2>${tr('Having Trouble Creating Your Biodata?|बायोडाटा बनाने में कोई दिक्कत आ रही है?|બાયોડેટા બનાવતા ના આવડે કે કંઈ ન સમજાય?')}</h2>
