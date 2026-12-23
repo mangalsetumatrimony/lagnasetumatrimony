@@ -162,14 +162,14 @@ window.Bio.views.landing = {
             'જો તમને બાયોડેટા બનાવતા ન આવડે અથવા કોઈ પણ સ્ટેપમાં કંઈ ન સમજાય, તો સીધો અમારો સંપર્ક કરો — Mangal Setu ટીમ તમને તરત મદદ કરશે!'
           )}</p>
           <div class="support-actions">
-            <a class="support-btn wa" href="https://wa.me/919726362863?text=Hello%20Mangal%20Setu%20Team%2C%20I%20need%20help%20creating%20my%20marriage%20biodata" target="_blank" rel="noopener">
-              <i class="fa-brands fa-whatsapp"></i> WhatsApp: +91 97263 62863
+            <a class="support-btn wa" href="https://wa.me/919726362863?text=Hello%20Mangal%20Setu%20Team%2C%20I%20need%20help%20creating%20my%20marriage%20biodata" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
+              <i class="fa-brands fa-whatsapp"></i> ${tr('WhatsApp|WhatsApp करें|WhatsApp કરો')}
             </a>
-            <a class="support-btn call" href="tel:+919726362863">
-              <i class="fa-solid fa-phone"></i> ${tr('Call: +91 97263 62863|कॉल करें: +91 97263 62863|કૉલ કરો: +91 97263 62863')}
+            <a class="support-btn call" href="tel:+919726362863" aria-label="Call Support">
+              <i class="fa-solid fa-phone"></i> ${tr('Call Us|कॉल करें|કૉલ કરો')}
             </a>
-            <a class="support-btn" href="mailto:mangalsetu.in@gmail.com?subject=Help%20with%20Marriage%20Biodata%20Maker">
-              <i class="fa-solid fa-envelope"></i> mangalsetu.in@gmail.com
+            <a class="support-btn" href="mailto:mangalsetu.in@gmail.com?subject=Help%20with%20Marriage%20Biodata%20Maker" aria-label="Send Email">
+              <i class="fa-solid fa-envelope"></i> ${tr('Email Us|ईमेल करें|ઈમેઈલ કરો')}
             </a>
           </div>
           <p class="support-note">${tr('Support Hours: Monday – Saturday, 10:00 AM – 7:00 PM|सपोर्ट समय: सोमवार – शनिवार, सुबह 10:00 – शाम 7:00|સપોર્ટ સમય: સોમવાર – શનિવાર, સવારે 10:00 – સાંજે 7:00')}</p>
