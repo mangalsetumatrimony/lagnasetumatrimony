@@ -74,6 +74,11 @@ input:focus,
   outline: none;
 }
 
+input::placeholder {
+  color: #9A8CA8;
+  opacity: 1;
+}
+
 /* Comfortable breathing room for helper hint text directly below inputs & pickers */
 .app input + small,
 .app .pick + small,
@@ -239,8 +244,12 @@ input:focus,
   background: #FFFFFF;
   border: 1px solid var(--l);
   border-radius: 14px;
-  margin-top: 4px;
+  margin-top: 6px;
   box-shadow: var(--shadow-soft);
+}
+
+.dd:empty {
+  display: none;
 }
 
 .dd button {

@@ -52,15 +52,16 @@ window.Bio.views.stepForm = {
         <small>${isUnknown ? i18n.t('timeHidden') : i18n.t('time')}</small>`;
     }
 
+    const placeholderText = i18n.hint(label);
     return `${header}
-      <input id="${key}" data-f="${key}" value="${esc(store.data[key])}" maxlength="200" data-req="${optional ? '' : 1}" autocomplete="off" ${key === 'mobile' ? 'type="tel"' : ''}>
-      ${key === 'height' ? '<div class="dd" id="dd"></div>' : ''}
-      <small>${i18n.hint(label)}</small>`;
+      <input id="${key}" data-f="${key}" value="${esc(store.data[key])}" placeholder="${esc(placeholderText)}" maxlength="200" data-req="${optional ? '' : 1}" autocomplete="off" ${key === 'mobile' ? 'type="tel"' : ''}>
+      ${key === 'height' ? '<div class="dd" id="dd"></div>' : ''}`;
   },
 
   extraInput(listKey, index, prop, label, value) {
-    const { esc } = window.Bio.utils;
-    return `<label>${label}<input data-l="${listKey}" data-i="${index}" data-k="${prop}" value="${esc(value)}" maxlength="200"></label>`;
+    const { i18n, utils } = window.Bio;
+    const { esc } = utils;
+    return `<label>${label}<input data-l="${listKey}" data-i="${index}" data-k="${prop}" value="${esc(value)}" placeholder="${esc(i18n.hint(label))}" maxlength="200"></label>`;
   },
 
   renderExtras(listKey, labelA, labelB, hasPhoto, addLabel) {
@@ -86,7 +87,7 @@ window.Bio.views.stepForm = {
         ${this.photoSlot(photoKey, i18n.t('photo'))}
         ${[[nameKey, i18n.t('name')], [jobKey, i18n.t('about')]].map(([fieldKey, fieldLabel]) => `
           <label for="${fieldKey}">${fieldLabel}</label>
-          <input id="${fieldKey}" data-f="${fieldKey}" value="${esc(store.data[fieldKey])}" maxlength="200">
+          <input id="${fieldKey}" data-f="${fieldKey}" value="${esc(store.data[fieldKey])}" placeholder="${esc(i18n.hint(fieldLabel))}" maxlength="200">
         `).join('')}
       </div>
     `;
