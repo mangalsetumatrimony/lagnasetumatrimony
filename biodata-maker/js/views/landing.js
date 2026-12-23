@@ -153,6 +153,28 @@ window.Bio.views.landing = {
           </div>
         </section>
 
+        <section class="support-card" id="support">
+          <span class="support-badge"><i class="fa-solid fa-headset"></i> ${tr('Need Help?|मदद चाहिए?|મદદ જોઈએ છે?')}</span>
+          <h2>${tr('Having Trouble Creating Your Biodata?|बायोडाटा बनाने में कोई दिक्कत आ रही है?|બાયોડેટા બનાવતા ના આવડે કે કંઈ ન સમજાય?')}</h2>
+          <p>${tr(
+            'If you don\'t know how to create your biodata or have any confusion in any step, contact our Mangal Setu support team directly — we\'re happy to help you!',
+            'अगर आपको बायोडाटा बनाना नहीं आता या किसी स्टेप में कोई परेशानी हो, तो सीधे हमारी मंगल सेतु सपोर्ट टीम से संपर्क करें — हम आपकी मदद करेंगे!',
+            'જો તમને બાયોડેટા બનાવતા ન આવડે અથવા કોઈ પણ સ્ટેપમાં કંઈ ન સમજાય, તો સીધો અમારો સંપર્ક કરો — Mangal Setu ટીમ તમને તરત મદદ કરશે!'
+          )}</p>
+          <div class="support-actions">
+            <a class="support-btn wa" href="https://wa.me/919726362863?text=Hello%20Mangal%20Setu%20Team%2C%20I%20need%20help%20creating%20my%20marriage%20biodata" target="_blank" rel="noopener">
+              <i class="fa-brands fa-whatsapp"></i> WhatsApp: +91 97263 62863
+            </a>
+            <a class="support-btn call" href="tel:+919726362863">
+              <i class="fa-solid fa-phone"></i> ${tr('Call: +91 97263 62863|कॉल करें: +91 97263 62863|કૉલ કરો: +91 97263 62863')}
+            </a>
+            <a class="support-btn" href="mailto:mangalsetu.in@gmail.com?subject=Help%20with%20Marriage%20Biodata%20Maker">
+              <i class="fa-solid fa-envelope"></i> mangalsetu.in@gmail.com
+            </a>
+          </div>
+          <p class="support-note">${tr('Support Hours: Monday – Saturday, 10:00 AM – 7:00 PM|सपोर्ट समय: सोमवार – शनिवार, सुबह 10:00 – शाम 7:00|સપોર્ટ સમય: સોમવાર – શનિવાર, સવારે 10:00 – સાંજે 7:00')}</p>
+        </section>
+
         <section class="cta-banner">
           <h2>${tr('Ready to Create Your Marriage Biodata?|क्या आप अपना विवाह बायोडाटा बनाने के लिए तैयार हैं?|તમારો લગ્ન બાયોડેટા બનાવવા તૈયાર છો?')}</h2>
           <p>${tr('Select your biodata language on the next screen and build your modern profile in just a few minutes.|अगली स्क्रीन पर अपने बायोडाटा की भाषा चुनें और कुछ ही मिनटों में प्रोफ़ाइल तैयार करें।|આગળની સ્ક્રીન પર તમારા બાયોડેટાની ભાષા પસંદ કરો અને થોડી જ મિનિટોમાં તૈયાર કરો.')}</p>
