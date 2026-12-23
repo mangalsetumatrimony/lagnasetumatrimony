@@ -77,9 +77,31 @@ async function uploadToCloudinary(
   cloudName: string,
   apiKey: string,
   apiSecret: string,
+  uploadPreset: string,
 ): Promise<{ secureUrl: string; publicId: string }> {
+  // Primary: unsigned upload preset (same preset Mangal Setu uses — works even if API key has destroy-only scope)
+  if (uploadPreset) {
+    const presetForm = new FormData();
+    presetForm.append("file", dataUrl);
+    presetForm.append("upload_preset", uploadPreset);
+    presetForm.append("folder", folder);
+
+    const presetRes = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+      method: "POST",
+      body: presetForm,
+    });
+    const presetJson = await presetRes.json();
+    if (presetRes.ok && presetJson.secure_url && presetJson.public_id) {
+      return {
+        secureUrl: String(presetJson.secure_url),
+        publicId: String(presetJson.public_id),
+      };
+    }
+    console.warn("[biodata-api] Upload preset failed, trying signed upload:", presetJson?.error?.message || presetRes.status);
+  }
+
+  // Fallback: signed upload using API key + secret
   const timestamp = Math.floor(Date.now() / 1000);
-  // Cloudinary signed upload params must be sorted alphabetically
   const toSign = `folder=${folder}&public_id=${publicIdName}&timestamp=${timestamp}${apiSecret}`;
   const signature = await shaHex("SHA-1", toSign);
 
@@ -125,10 +147,12 @@ async function destroyCloudinaryImages(
       formData.append("timestamp", String(timestamp));
       formData.append("signature", signature);
 
-      await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/destroy`, {
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/destroy`, {
         method: "POST",
         body: formData,
       });
+      const json = await res.json().catch(() => ({}));
+      console.info("[biodata-api] Cloudinary destroy:", pid, res.status, json);
     } catch (err) {
       console.warn("[biodata-api] Cloudinary destroy warning:", pid, err);
     }
@@ -145,6 +169,7 @@ serve(async (req) => {
   const cloudName = Deno.env.get("CLOUDINARY_CLOUD_NAME") || "yohel4bd";
   const apiKey = Deno.env.get("CLOUDINARY_API_KEY") || "756338361798223";
   const apiSecret = Deno.env.get("CLOUDINARY_API_SECRET") || "";
+  const uploadPreset = Deno.env.get("CLOUDINARY_UPLOAD_PRESET") || "mangal_setu_profiles";
 
   if (!supabaseUrl || !serviceRoleKey) {
     return jsonResponse({ error: "Supabase service credentials missing" }, 500);
@@ -245,6 +270,7 @@ serve(async (req) => {
               cloudName,
               apiKey,
               apiSecret,
+              uploadPreset,
             );
             return { key, ...uploaded };
           })
