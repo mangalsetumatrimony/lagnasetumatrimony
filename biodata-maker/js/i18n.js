@@ -17,7 +17,7 @@ const BIO_TEXT = {
   sel: 'Tap to select|चुनने के लिए दबाएं|પસંદ કરવા દબાવો',
   ok: 'Done|ठीक है|બરાબર',
   clear: 'Remove|हटाएं|કાઢી નાખો',
-  time: 'Add only if you remember it, otherwise leave it empty.|याद हो तो ही डालें, वरना खाली छोड़ें।|યાદ હોય તો જ નાખો, નહીંતર ન નાખો.',
+  time: 'Add only if you remember it, otherwise click the "Don\'t know" button.|याद हो तो ही डालें, वरना "पता नहीं" बटन पर क्लिक कर दें।|યાદ હોય તો જ નાખો, નહીંતર "ખબર નથી" બટન પર ક્લિક કરી દો.',
   dontKnow: "Don't know|पता नहीं|ખબર નથી",
   timeHidden: 'Birth time will not be shown in the biodata.|जन्म समय बायोडाटा में नहीं दिखेगा।|જન્મ સમય બાયોડેટામાં નહીં દેખાય.',
   more: 'Add more|और जोड़ें|વધુ ઉમેરો',
