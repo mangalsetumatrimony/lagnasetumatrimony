@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="gu">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Marriage Biodata — Mangal Setu</title>
+  <!-- STRICT PRIVACY & ADSENSE SAFETY: Never index private shared biodata links & NEVER load AdSense on this page -->
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+  <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#7B2CBF">
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="css/base.css?v=10.9">
+  <link rel="stylesheet" href="css/biodata.css?v=10.9">
+</head>
+
+<body>
+  <div class="bg"><i></i><i></i><i></i><canvas id="fx"></canvas></div>
+
+  <div id="app">
+    <main class="view-main" style="padding:60px 16px;text-align:center;">
+      <p style="color:var(--muted);font-weight:600;">Loading biodata…</p>
+    </main>
+  </div>
+
+  <!-- All photos grid modal -->
+  <dialog id="all">
+    <div class="top">
+      <b id="all-title">All photos</b>
+      <button type="button" aria-label="Close" onclick="this.closest('dialog').close()">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div id="grid"></div>
+  </dialog>
+
+  <!-- Single photo lightbox modal -->
+  <dialog id="one">
+    <div class="top">
+      <b id="cnt"></b>
+      <button type="button" aria-label="Close" onclick="this.closest('dialog').close()">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <img id="big" alt="Photo">
+    <div class="nav">
+      <button type="button" id="bp" aria-label="Previous"><i class="fa-solid fa-chevron-left"></i></button>
+      <button type="button" id="bn" aria-label="Next"><i class="fa-solid fa-chevron-right"></i></button>
+    </div>
+  </dialog>
+
+  <!-- Minimal ad-free footer linking back to Biodata Maker & Mangal Setu -->
+  <footer class="view-footer">
+    <p>
+      <a href="index.html"><i class="fa-solid fa-wand-magic-sparkles"></i> Create your own free biodata on Mangal Setu</a>
+    </p>
+    <p class="view-footer-sub">Private family link &bull; Ad-free view &bull; Not indexed by search engines</p>
+  </footer>
+
+  <!-- Core (NO AdSense script on view.html) -->
+  <script defer src="js/config.js?v=10.9"></script>
+  <script defer src="js/schema.js?v=10.9"></script>
+  <script defer src="js/utils.js?v=10.9"></script>
+  <script defer src="js/store.js?v=10.9"></script>
+  <script defer src="js/i18n.js?v=10.9"></script>
+
+  <!-- Services -->
+  <script defer src="js/services/api.js?v=10.9"></script>
+
+  <!-- Components -->
+  <script defer src="js/components/particles.js?v=10.9"></script>
+  <script defer src="js/components/gallery.js?v=10.9"></script>
+
+  <!-- View & Dedicated Shared Viewer Controller -->
+  <script defer src="js/views/biodata.js?v=10.9"></script>
+  <script defer src="js/view.js?v=10.9"></script>
+</body>
+
+</html>

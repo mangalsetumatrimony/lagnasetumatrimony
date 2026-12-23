@@ -76,7 +76,7 @@
     // 1. REGISTER SERVICE WORKER IMMEDIATELY (do not wait for full page load so beforeinstallprompt fires early)
     if ('serviceWorker' in navigator) {
         try {
-            navigator.serviceWorker.register('./sw.js?v=10.8')
+            navigator.serviceWorker.register('./sw.js?v=10.9')
                 .then((reg) => {
                     console.log('[PWA] Service Worker registered with scope:', reg.scope);
 

@@ -1,0 +1,303 @@
+/* Wizard & step form styles — Mangal Setu Purple & Gold Theme */
+.app {
+  max-width: 480px;
+  margin: auto;
+  padding: 18px 14px 112px;
+}
+
+.app h1 {
+  font-size: clamp(28px, 7.5vw, 40px);
+  line-height: 1.2;
+  font-weight: 800;
+  background: linear-gradient(135deg, #3C096C 0%, #7B2CBF 60%, #B45309 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  margin-bottom: 6px;
+}
+
+.app > p {
+  color: var(--muted);
+}
+
+.app > b {
+  color: var(--primary-dark);
+  font-size: 15px;
+}
+
+.bar {
+  height: 7px;
+  background: var(--primary-soft);
+  border-radius: 9px;
+  margin: 10px 0 12px;
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--grad-primary);
+  transition: width .3s ease;
+}
+
+label,
+.lb {
+  display: block;
+  font-weight: 700;
+  color: var(--text);
+  margin: 14px 0 5px;
+}
+
+input,
+.pick {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: #FAF8F5;
+  border: 1.5px solid var(--l);
+  border-radius: 14px;
+  padding: 13px 14px;
+  text-align: left;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+input:focus,
+.pick:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(123, 44, 191, .14);
+  outline: none;
+}
+
+/* Birth time row with "Don't know" toggle button */
+.time-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.time-row .pick {
+  flex: 1;
+  min-width: 0;
+}
+
+.time-row .pick.muted {
+  opacity: .55;
+}
+
+.dont-know {
+  white-space: nowrap;
+  padding: 0 16px;
+  border-radius: 14px;
+  font-size: 14px;
+  background: #FFFFFF;
+  border: 1.5px solid var(--l);
+  color: var(--primary-dark);
+  flex-shrink: 0;
+}
+
+.dont-know.on {
+  background: var(--grad-primary);
+  border-color: transparent;
+  color: #FFFFFF;
+}
+
+.bad {
+  border: 2px solid var(--danger) !important;
+  background: var(--danger-soft) !important;
+}
+
+.foot {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, .96);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--l);
+  box-shadow: 0 -8px 28px -10px rgba(90, 24, 154, .18);
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 10px;
+  max-width: 480px;
+  margin: auto;
+  border-radius: 22px 22px 0 0;
+  align-items: center;
+  z-index: 15;
+}
+
+.foot .main {
+  flex: 1;
+}
+
+.foot #msg {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--danger);
+}
+
+/* Photo upload slots */
+.ph {
+  position: relative;
+  aspect-ratio: 3/4;
+  max-width: 150px;
+  width: 100%;
+  border: 2px dashed rgba(123, 44, 191, .35);
+  border-radius: 18px;
+  background: var(--surface-soft);
+  color: var(--primary-dark);
+  display: grid;
+  place-items: center;
+  text-align: center;
+  overflow: hidden;
+  cursor: pointer;
+  margin: 6px 0;
+}
+
+.ph:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.two .ph {
+  max-width: 100%;
+  margin: 0;
+}
+
+.ph input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ph:focus-within {
+  outline: 3px solid rgba(123, 44, 191, .4);
+}
+
+.ph-wrap {
+  position: relative;
+}
+
+.ph-del {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, .94);
+  color: var(--danger);
+  border: 1px solid rgba(220, 38, 38, .35);
+  font-size: 13px;
+  z-index: 2;
+}
+
+.ph-del:hover {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #FFFFFF;
+}
+
+.add-photo-btn {
+  width: 100%;
+  margin-top: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.item {
+  border-top: 1px dashed var(--l);
+  margin-top: 14px;
+  padding-top: 6px;
+}
+
+.dd {
+  max-height: 220px;
+  overflow: auto;
+  background: #FFFFFF;
+  border: 1px solid var(--l);
+  border-radius: 14px;
+  margin-top: 4px;
+  box-shadow: var(--shadow-soft);
+}
+
+.dd button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  padding: 10px 14px;
+}
+
+.dd button:hover {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+/* Date / Time wheel bottom sheet */
+#sheet {
+  margin: auto auto 0;
+  border-radius: 28px 28px 0 0;
+  max-width: 100%;
+  width: min(480px, 100%);
+  background: #FFFFFF;
+  padding: 18px;
+  border-top: 1px solid var(--l);
+}
+
+#read {
+  text-align: center;
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--primary-dark);
+}
+
+.wheels {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+  position: relative;
+}
+
+.wheels:before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 88px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--primary-soft);
+  border: 1px solid rgba(123, 44, 191, .2);
+}
+
+.wh {
+  flex: 1;
+  height: 220px;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  padding: 88px 0;
+  scrollbar-width: none;
+  position: relative;
+  mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent);
+}
+
+.wh button {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  scroll-snap-align: center;
+}

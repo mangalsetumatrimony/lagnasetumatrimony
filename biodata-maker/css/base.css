@@ -1,0 +1,212 @@
+/* Mangal Setu Design System — Royal Purple & Gold (Unified Light Theme) */
+:root {
+  --primary: #7B2CBF;
+  --primary-dark: #5A189A;
+  --primary-light: #9D4EDD;
+  --primary-soft: #F3E8FF;
+  --gold: #F4B400;
+  --gold-soft: #FEF3C7;
+  --gold-dark: #B45309;
+  --danger: #DC2626;
+  --danger-soft: #FEF2F2;
+  --success: #059669;
+  --success-soft: #ECFDF5;
+
+  /* Compatibility aliases for existing layout rules */
+  --v: #7B2CBF;
+  --q: #F4B400;
+  --r: #9D4EDD;
+  --g: rgba(123, 44, 191, .06);
+  --l: rgba(123, 44, 191, .16);
+  --bg-dark: #FAF8F5;
+  --bg-page: #FAF8F5;
+  --surface: #FFFFFF;
+  --surface-soft: #FAF7FD;
+  --text: #24192E;
+  --muted: #665872;
+  --shadow-soft: 0 8px 28px -10px rgba(90, 24, 154, .16);
+  --shadow-md: 0 14px 36px -12px rgba(90, 24, 154, .22);
+  --grad-primary: linear-gradient(135deg, #5A189A 0%, #7B2CBF 55%, #9D4EDD 100%);
+  --grad-gold: linear-gradient(135deg, #F4B400 0%, #F7CA4D 100%);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", "Noto Sans Gujarati", "Noto Sans Devanagari", sans-serif;
+  background: var(--bg-page);
+  color: var(--text);
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* Soft ambient purple/gold light wash behind warm cream background */
+.bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: linear-gradient(180deg, #FAF8F5 0%, #F5EFFB 55%, #FAF8F5 100%);
+}
+
+.bg canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: .55;
+}
+
+.bg i {
+  position: absolute;
+  width: 72vmax;
+  height: 72vmax;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(123, 44, 191, .14), transparent 65%);
+  top: -28vmax;
+  left: -24vmax;
+  animation: drift 24s ease-in-out infinite alternate;
+}
+
+.bg i + i {
+  background: radial-gradient(circle, rgba(244, 180, 0, .14), transparent 65%);
+  top: 26%;
+  left: 42%;
+  animation-duration: 30s;
+  animation-direction: alternate-reverse;
+}
+
+.bg i + i + i {
+  background: radial-gradient(circle, rgba(157, 78, 221, .12), transparent 65%);
+  top: 58%;
+  left: -22%;
+  animation-duration: 36s;
+}
+
+@keyframes drift {
+  to {
+    transform: translate(22vw, 18vh) scale(1.15);
+  }
+}
+
+button,
+.btn {
+  font: inherit;
+  font-weight: 700;
+  color: var(--primary-dark);
+  background: #FFFFFF;
+  border: 1.5px solid var(--l);
+  border-radius: 99px;
+  padding: 10px 20px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease;
+}
+
+button:hover,
+.btn:hover {
+  border-color: rgba(123, 44, 191, .35);
+  background: var(--primary-soft);
+}
+
+button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.main,
+.main-btn {
+  background: var(--grad-primary);
+  border: 0;
+  color: #FFFFFF;
+  box-shadow: 0 8px 22px -8px rgba(90, 24, 154, .5);
+}
+
+.main:hover,
+.main-btn:hover {
+  background: linear-gradient(135deg, #4B1382 0%, #6B21A8 55%, #8B3ED1 100%);
+  color: #FFFFFF;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px -8px rgba(90, 24, 154, .58);
+}
+
+a {
+  color: var(--primary);
+}
+
+a:hover {
+  color: var(--primary-dark);
+}
+
+:focus-visible {
+  outline: 3px solid rgba(123, 44, 191, .45);
+  outline-offset: 2px;
+}
+
+small {
+  display: block;
+  color: var(--muted);
+}
+
+img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  display: block;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--l);
+  border-radius: 24px;
+  padding: 18px;
+  margin: 14px 0;
+  box-shadow: var(--shadow-soft);
+}
+
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.center {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  align-items: center;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+dialog {
+  border: 1px solid var(--l);
+  color: var(--text);
+  background: #FFFFFF;
+  border-radius: 24px;
+  padding: 16px;
+  width: min(760px, 94vw);
+  max-height: 92vh;
+  margin: auto;
+  box-shadow: 0 24px 64px -16px rgba(36, 25, 46, .35);
+}
+
+dialog::backdrop {
+  background: rgba(36, 25, 46, .62);
+  backdrop-filter: blur(6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg i {
+    animation: none;
+  }
+}

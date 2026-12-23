@@ -3,7 +3,7 @@
    Strategy: Network-First with Fallback Cache (Ensures instant updates)
    ============================================================ */
 
-const CACHE_NAME = 'mangal-setu-v10.8';
+const CACHE_NAME = 'mangal-setu-v10.9';
 
 // Core assets to pre-cache on install
 const PRECACHE_ASSETS = [
@@ -86,6 +86,8 @@ self.addEventListener('fetch', (event) => {
         url.hostname.includes('googleadservices.com') ||
         url.hostname.includes('adtrafficquality.google') ||
         url.pathname === '/ads.txt' ||
+        url.pathname.includes('/biodata-maker/view.html') ||
+        (url.pathname.includes('/biodata-maker') && url.searchParams.has('id')) ||
         url.pathname.includes('/rest/v1/') ||
         url.pathname.includes('/auth/v1/')
     ) {

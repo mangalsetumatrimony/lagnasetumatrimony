@@ -5,14 +5,16 @@ Allow: /index.html
 Allow: /app.html
 Allow: /about.html
 Allow: /guides/
+Allow: /biodata-maker/
 Allow: /favicon.ico
 Allow: /legal/
 Allow: /images/
 Allow: /css/
 Allow: /js/
 
-# Disallow sensitive internal admin and config paths
+# Disallow sensitive internal admin, private shared biodata links, and config paths
 Disallow: /mangalsetu1180.html
+Disallow: /biodata-maker/view.html
 Disallow: /database/
 Disallow: /email-templates/
 Disallow: /scratch/
