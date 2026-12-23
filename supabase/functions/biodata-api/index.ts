@@ -34,6 +34,37 @@ const ALLOWED_DATA_URL_PREFIX = /^data:image\/(jpeg|jpg|png|webp);base64,/i;
 const MAX_PHOTOS = 16;
 const MAX_PHOTO_DATA_URL_LEN = 3_500_000; // ~2.5 MB decoded JPEG
 const MAX_DATA_JSON_LEN = 50_000;
+const DEFAULT_ADMIN_HASH = "bc78e58d55cde1346e68f8e5fe588dedf62fa457aa646a500a53347faff6ee24";
+const ADMIN_SESSION_SALT = "ls_sec_salt_2026";
+
+async function verifyAdminToken(supabase: any, incomingToken: string): Promise<boolean> {
+  const token = String(incomingToken || "").trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(token)) return false;
+
+  let email = "admin@mangalsetu.in";
+  let passHash = DEFAULT_ADMIN_HASH;
+
+  try {
+    const { data: row } = await supabase
+      .from("app_settings")
+      .select("value")
+      .eq("key", "admin_credentials")
+      .maybeSingle();
+
+    if (row && row.value && typeof row.value === "object") {
+      if (row.value.email) email = String(row.value.email).trim();
+      if (row.value.passHash) passHash = String(row.value.passHash).trim();
+    }
+  } catch (err) {
+    console.warn("[biodata-api] admin_credentials read note:", err);
+  }
+
+  const expected = await shaHex(
+    "SHA-256",
+    `${email.toLowerCase()}::${passHash}::${ADMIN_SESSION_SALT}`,
+  );
+  return timingSafeEqual(token, expected.toLowerCase());
+}
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -353,6 +384,114 @@ serve(async (req) => {
 
       if (delErr) {
         console.error("[biodata-api] UNPUBLISH delete error:", delErr);
+        return jsonResponse({ error: "Failed deleting record" }, 500);
+      }
+
+      return jsonResponse({ success: true, deletedPhotos: publicIds.length }, 200);
+    }
+
+    // ── ACTION: ADMIN LIST (Protected by Admin Session Token) ──────────────
+    if (action === "admin_list") {
+      const ok = await verifyAdminToken(supabase, String(body?.adminToken || ""));
+      if (!ok) {
+        return jsonResponse({ error: "Unauthorized admin access" }, 403);
+      }
+
+      const { data: rows, error: listErr } = await supabase
+        .from("biodatas")
+        .select("id, lang, data, photos, cloudinary_public_ids, created_at")
+        .order("created_at", { ascending: false })
+        .limit(500);
+
+      if (listErr) {
+        console.error("[biodata-api] ADMIN_LIST error:", listErr);
+        return jsonResponse({ error: "Failed loading biodatas" }, 500);
+      }
+
+      const now = new Date();
+      const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const startWeek = startToday - 6 * 24 * 60 * 60 * 1000;
+
+      let todayCount = 0;
+      let weekCount = 0;
+      let totalPhotos = 0;
+
+      const items = (rows || []).map((r: any) => {
+        const ts = r.created_at ? new Date(r.created_at).getTime() : 0;
+        if (ts >= startToday) todayCount++;
+        if (ts >= startWeek) weekCount++;
+        const photoObj = r.photos && typeof r.photos === "object" ? r.photos : {};
+        const photoCount = Object.values(photoObj).filter(Boolean).length;
+        totalPhotos += photoCount;
+        const d = r.data && typeof r.data === "object" ? r.data : {};
+        const thumb = photoObj.me1 || photoObj.me2 || Object.values(photoObj).find(Boolean) || "";
+        return {
+          id: r.id,
+          lang: r.lang,
+          name: d.name || "",
+          caste: d.caste || "",
+          native: d.native || "",
+          job: d.job || "",
+          mobile: d.mobile || "",
+          person: d.person || "",
+          address: d.address || "",
+          dob: d.dob || "",
+          edu: d.edu || "",
+          photoCount,
+          thumb,
+          photos: photoObj,
+          data: d,
+          created_at: r.created_at,
+        };
+      });
+
+      return jsonResponse({
+        total: items.length,
+        todayCount,
+        weekCount,
+        totalPhotos,
+        items,
+      });
+    }
+
+    // ── ACTION: ADMIN DELETE (Protected + Zero-Trace Cloudinary Wipe) ──────
+    if (action === "admin_delete") {
+      const ok = await verifyAdminToken(supabase, String(body?.adminToken || ""));
+      if (!ok) {
+        return jsonResponse({ error: "Unauthorized admin access" }, 403);
+      }
+
+      const id = String(body?.id || "").trim();
+      if (!UUID_REGEX.test(id)) {
+        return jsonResponse({ error: "Invalid biodata ID" }, 400);
+      }
+
+      const { data: row, error: fetchErr } = await supabase
+        .from("biodatas")
+        .select("id, cloudinary_public_ids")
+        .eq("id", id)
+        .maybeSingle();
+
+      if (fetchErr) {
+        console.error("[biodata-api] ADMIN_DELETE fetch error:", fetchErr);
+        return jsonResponse({ error: "Database error" }, 500);
+      }
+      if (!row) {
+        return jsonResponse({ success: true, alreadyDeleted: true }, 200);
+      }
+
+      const publicIds: string[] = Array.isArray(row.cloudinary_public_ids)
+        ? row.cloudinary_public_ids
+        : [];
+      await destroyCloudinaryImages(publicIds, cloudName, apiKey, apiSecret);
+
+      const { error: delErr } = await supabase
+        .from("biodatas")
+        .delete()
+        .eq("id", id);
+
+      if (delErr) {
+        console.error("[biodata-api] ADMIN_DELETE error:", delErr);
         return jsonResponse({ error: "Failed deleting record" }, 500);
       }
 

@@ -1,7 +1,7 @@
 /* ============================================================ ADMIN UI & NAVIGATION ============================================================ */
         /* ============================================================ NAVIGATION ============================================================ */
         const APP_SCREENS = new Set(['scr-dashboard', 'scr-users', 'scr-userdetail',
-            'scr-interests', 'scr-interestdetail', 'scr-chatmonitor',
+            'scr-interests', 'scr-interestdetail', 'scr-chatmonitor', 'scr-biodatas',
             'scr-analytics', 'scr-profiles', 'scr-castes', 'scr-reports', 'scr-notifs', 'scr-help', 'scr-settings'
         ]);
 
@@ -178,6 +178,8 @@
                 }
             }
             if (id === 'scr-interests') renderInterests();
+            if (id === 'scr-biodatas' && typeof renderBiodatas === 'function') renderBiodatas(undefined, true);
+            if (id === 'scr-dashboard' && typeof refreshBiodataDashboardCount === 'function') refreshBiodataDashboardCount();
             if (id === 'scr-analytics') { if (typeof renderAnalyticsPage === 'function') renderAnalyticsPage(); }
             if (id === 'scr-profiles') renderProfileMgmt();
             if (id === 'scr-castes') renderCastes();
@@ -334,6 +336,7 @@
                     const savedUserB = sessionStorage.getItem('admin_chatUserB') || 2;
                     if (typeof openChatMonitor === 'function') openChatMonitor(savedUserA, savedUserB);
                 }
+                else if (targetScreen === 'scr-biodatas' && typeof renderBiodatas === 'function') renderBiodatas(undefined, true);
                 else if (targetScreen === 'scr-analytics') { if (typeof renderAnalyticsPage === 'function') renderAnalyticsPage(); }
                 else if (targetScreen === 'scr-profiles') renderProfileMgmt();
                 else if (targetScreen === 'scr-castes') renderCastes();
@@ -1161,6 +1164,7 @@
                 const iid = state.activeInterestId || sessionStorage.getItem('admin_activeInterestId');
                 if (iid) openInterestDetail(iid);
             }
+            if (active.id === 'scr-biodatas' && typeof renderBiodatas === 'function') renderBiodatas(undefined, true);
             if (active.id === 'scr-reports' && typeof renderReports === 'function') renderReports();
             if (active.id === 'scr-castes' && typeof renderCastes === 'function') renderCastes();
         }

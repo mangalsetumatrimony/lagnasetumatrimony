@@ -348,10 +348,16 @@
                 <div class="quick-grid">
                     <button class="qbtn" onclick="go('scr-users')"><i class="fa-solid fa-users"></i><span>Manage
                             Users</span></button>
-                    <button class="qbtn" onclick="go('scr-castes')"><i
-                            class="fa-solid fa-layer-group"></i><span>Castes</span></button>
                     <button class="qbtn" onclick="setInterestTab('pending');go('scr-interests')"><i
                             class="fa-solid fa-heart-circle-check"></i><span>Matches</span></button>
+                    <button class="qbtn" onclick="go('scr-biodatas')" style="position:relative;">
+                        <i class="fa-solid fa-file-lines"></i>
+                        <span>Biodatas</span>
+                        <span id="dashBiodataCount"
+                            style="display:none;position:absolute;top:6px;right:8px;min-width:20px;height:18px;padding:0 5px;border-radius:10px;background:var(--primary);color:#fff;font-size:10px;font-weight:800;align-items:center;justify-content:center;">0</span>
+                    </button>
+                    <button class="qbtn" onclick="go('scr-castes')"><i
+                            class="fa-solid fa-layer-group"></i><span>Castes</span></button>
                     <button class="qbtn" onclick="go('scr-reports')"><i
                             class="fa-solid fa-flag"></i><span>Reports</span></button>
                 </div>
@@ -365,6 +371,35 @@
                 <div id="dashPending"></div>
             </div>
             <div class="tabbar" id="tabbarDash"></div>
+        </section>
+
+        <!-- ============================================================ BIODATA MAKER (PUBLISHED BIODATAS) ============================================================ -->
+        <section class="screen" id="scr-biodatas">
+            <div class="topbar" style="padding-top:18px;">
+                <div>
+                    <div class="h-display h-lg">Biodata Maker</div>
+                    <div class="p-muted" style="font-size:12px;margin-top:2px;">Live published marriage biodatas &amp; photos</div>
+                </div>
+                <div class="topbar-spacer"></div>
+                <button class="icon-btn" onclick="renderBiodatas(undefined, true)" title="Refresh"><i
+                        class="fa-solid fa-rotate-right"></i></button>
+                <button class="icon-btn" onclick="openMenu()"><i class="fa-solid fa-bars"></i></button>
+            </div>
+            <div class="screen-pad" style="padding-top:8px;padding-bottom:80px;">
+                <div class="stat-strip" style="margin-top:6px;">
+                    <div class="s"><b id="bdStatTotal">0</b><small>TOTAL</small></div>
+                    <div class="s"><b id="bdStatToday">0</b><small>TODAY</small></div>
+                    <div class="s"><b id="bdStatWeek">0</b><small>7 DAYS</small></div>
+                    <div class="s"><b id="bdStatPhotos">0</b><small>PHOTOS</small></div>
+                </div>
+                <div class="search-bar" style="margin-top:14px;">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input placeholder="Search by name, caste, city, mobile..." id="biodataSearchInput"
+                        oninput="filterAdminBiodatas(this.value)">
+                </div>
+                <div style="margin-top:10px;" id="biodataAdminList"></div>
+            </div>
+            <div class="tabbar" id="tabbarBiodatas"></div>
         </section>
 
         <!-- ============================================================ ANALYTICS PAGE ============================================================ -->
@@ -978,6 +1013,11 @@
                         <div class="micon"><i class="fa-solid fa-heart-circle-check"></i></div>
                         <div class="mtxt">Interests &amp; matches</div><i class="fa-solid fa-chevron-right chev"></i>
                     </div>
+                    <div class="menu-item" onclick="closeModal('modalMenu'); go('scr-biodatas')">
+                        <div class="micon" style="background:var(--primary-light);color:var(--primary);"><i
+                                class="fa-solid fa-file-lines"></i></div>
+                        <div class="mtxt">Biodata Maker</div><i class="fa-solid fa-chevron-right chev"></i>
+                    </div>
                     <div class="menu-item" onclick="closeModal('modalMenu'); go('scr-analytics')">
                         <div class="micon" style="background:var(--primary-light);color:var(--primary);"><i
                                 class="fa-solid fa-chart-line"></i></div>
@@ -1016,6 +1056,26 @@
         </div>
 
         <!-- ============================================================ HELP MODALS ============================================================ -->
+
+        <!-- Biodata Detail Modal -->
+        <div class="modal-backdrop modal-center" id="modalBiodataDetail">
+            <div class="modal-card" style="max-width:480px;max-height:86vh;overflow-y:auto;text-align:left;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                    <div class="h-display h-lg">Biodata Details</div>
+                    <button class="icon-btn" onclick="closeModal('modalBiodataDetail')" style="width:34px;height:34px;"><i
+                            class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div id="biodataDetailBody"></div>
+                <div class="btn-row" style="margin-top:16px;">
+                    <a class="btn btn-primary" id="biodataDetailOpenLink" href="#" target="_blank" rel="noopener"
+                        style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;"><i
+                            class="fa-solid fa-arrow-up-right-from-square"></i> Open Link</a>
+                    <button class="btn btn-outline" id="biodataDetailDeleteBtn"
+                        style="color:#DC2626;border-color:rgba(220,38,38,0.4);"><i class="fa-solid fa-trash"></i>
+                        Delete</button>
+                </div>
+            </div>
+        </div>
 
         <!-- Add/Edit FAQ Modal -->
         <div class="modal-backdrop modal-center" id="modalFaqForm">
@@ -1376,6 +1436,7 @@
         <script src="js/admin/admin-charts.js?v=10.8"></script>
         <script src="js/admin/admin-actions.js?v=10.8"></script>
         <script src="js/admin/admin-analytics.js?v=10.8"></script>
+        <script src="js/admin/admin-biodatas.js"></script>
         <!-- EmailJS SDK (for account deletion email notification) -->
         <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
         <!-- Email Notification Service -->
