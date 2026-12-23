@@ -2,13 +2,12 @@
 window.Bio = window.Bio || {};
 
 window.Bio.CONFIG = {
-  /* Backend setup (Supabase / Edge Function) — configure once storage decision is finalized.
-   * For security, publish/unpublish should go through EDGE_FUNCTION_URL (with ownerToken check),
-   * never direct anonymous DELETE on a public Storage bucket.
+  /* Backend setup: Secure Supabase Edge Function (Cloudinary for Photos + Supabase for Text).
+   * Publish/Unpublish/View all go through EDGE_FUNCTION_URL with SHA-256 ownerToken check.
    */
   SB_URL: '',
   SB_KEY: '',
-  EDGE_FUNCTION_URL: '',
+  EDGE_FUNCTION_URL: 'https://zlxxegebqyatlpiyvggh.supabase.co/functions/v1/biodata-api',
   STORAGE_BUCKET: 'biodata',
 
   /* Local draft persistence */

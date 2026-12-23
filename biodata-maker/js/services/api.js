@@ -1,8 +1,10 @@
 /* Remote persistence service (Mangal Setu Biodata Maker)
+ * Option 1: Cloudinary (Photos) + Supabase PostgreSQL (Text) via secure `biodata-api` Edge Function.
+ *
  * SECURITY:
  * - Share links always point to ad-free, noindex view.html?id=<uuid> (NEVER index.html).
- * - Unpublish/DELETE requires a secret ownerToken validated server-side via EDGE_FUNCTION_URL.
- *   Direct anonymous DELETE against public Storage buckets is intentionally blocked.
+ * - Unpublish/DELETE requires a secret ownerToken validated via SHA-256 on the server.
+ * - Direct anonymous database or Storage bucket writes/deletes are strictly disabled.
  */
 window.Bio = window.Bio || {};
 
@@ -20,28 +22,50 @@ function buildShareUrl(id) {
   return `${location.origin}${basePath}view.html?id=${encodeURIComponent(id)}`;
 }
 
+function isSafePhotoSrc(src) {
+  const val = String(src || '').trim();
+  return (
+    val.startsWith('https://res.cloudinary.com/') ||
+    /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(val)
+  );
+}
+
 window.Bio.api = {
   isConfigured() {
-    const { SB_URL, SB_KEY, EDGE_FUNCTION_URL } = window.Bio.CONFIG;
-    return Boolean(EDGE_FUNCTION_URL || (SB_URL && SB_KEY));
+    const { EDGE_FUNCTION_URL } = window.Bio.CONFIG;
+    return Boolean(EDGE_FUNCTION_URL && /^https?:\/\//.test(EDGE_FUNCTION_URL));
   },
 
   async publish({ lang, data, photos }) {
     const { EDGE_FUNCTION_URL } = window.Bio.CONFIG;
-    if (!EDGE_FUNCTION_URL) {
+    if (!this.isConfigured()) {
       throw new Error('SECURE_BACKEND_REQUIRED');
     }
 
     const ownerToken = generateOwnerToken();
-    const res = await fetch(`${EDGE_FUNCTION_URL.replace(/\/$/, '')}/publish`, {
+    const res = await fetch(EDGE_FUNCTION_URL.replace(/\/$/, ''), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ L: lang, data, photos, ownerToken }),
+      body: JSON.stringify({
+        action: 'publish',
+        L: lang,
+        data,
+        photos,
+        ownerToken,
+      }),
     });
 
-    if (!res.ok) throw new Error('PUBLISH_FAILED');
+    if (!res.ok) {
+      let msg = 'PUBLISH_FAILED';
+      try {
+        const errJson = await res.json();
+        if (errJson && errJson.error) msg = errJson.error;
+      } catch {}
+      throw new Error(msg);
+    }
+
     const json = await res.json();
     const id = String(json.id || '');
     if (!/^[\w-]{36}$/.test(id)) throw new Error('INVALID_ID');
@@ -55,7 +79,7 @@ window.Bio.api = {
 
   async unpublish(id, ownerToken) {
     const { EDGE_FUNCTION_URL } = window.Bio.CONFIG;
-    if (!EDGE_FUNCTION_URL) {
+    if (!this.isConfigured()) {
       throw new Error('SECURE_BACKEND_REQUIRED');
     }
     if (!/^[\w-]{36}$/.test(String(id || ''))) {
@@ -65,12 +89,16 @@ window.Bio.api = {
       throw new Error('MISSING_OWNER_TOKEN');
     }
 
-    const res = await fetch(`${EDGE_FUNCTION_URL.replace(/\/$/, '')}/unpublish`, {
+    const res = await fetch(EDGE_FUNCTION_URL.replace(/\/$/, ''), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ id, ownerToken }),
+      body: JSON.stringify({
+        action: 'unpublish',
+        id,
+        ownerToken,
+      }),
     });
 
     if (!res.ok && res.status !== 404) {
@@ -83,24 +111,20 @@ window.Bio.api = {
     if (!/^[\w-]{36}$/.test(String(id || ''))) {
       throw new Error('INVALID_ID');
     }
-
-    const { SB_URL, STORAGE_BUCKET, EDGE_FUNCTION_URL } = window.Bio.CONFIG;
-    let res;
-    if (EDGE_FUNCTION_URL) {
-      res = await fetch(`${EDGE_FUNCTION_URL.replace(/\/$/, '')}/get?id=${encodeURIComponent(id)}`);
-    } else if (SB_URL) {
-      res = await fetch(`${SB_URL.replace(/\/$/, '')}/storage/v1/object/public/${STORAGE_BUCKET}/${id}.json`);
-    } else {
+    if (!this.isConfigured()) {
       throw new Error('NOT_CONFIGURED');
     }
+
+    const { EDGE_FUNCTION_URL } = window.Bio.CONFIG;
+    const res = await fetch(`${EDGE_FUNCTION_URL.replace(/\/$/, '')}?id=${encodeURIComponent(id)}`, {
+      cache: 'no-store',
+    });
     if (!res.ok) throw new Error('NOT_FOUND');
 
     const json = await res.json();
     const safeLang = [0, 1, 2].includes(json.L) ? json.L : 0;
     const safePhotos = Object.fromEntries(
-      Object.entries(json.photos || {}).filter(([, src]) =>
-        String(src).startsWith('data:image/jpeg;base64,')
-      )
+      Object.entries(json.photos || {}).filter(([, src]) => isSafePhotoSrc(src))
     );
 
     return {
