@@ -54,7 +54,7 @@ window.Bio.STEPS = [
     fields: [
       ['person', 'Contact person|संपर्क व्यक्ति|સંપર્ક વ્યક્તિ', 'user'],
       ['mobile', 'Mobile number|मोबाइल नंबर|મોબાઇલ નંબર', 'phone'],
-      ['address', 'Address|पता|સરનામું', 'map-location-dot'],
+      ['address', 'Current address|वर्तमान पता|હાલનું સરનામું', 'map-location-dot'],
     ],
   },
 ];
