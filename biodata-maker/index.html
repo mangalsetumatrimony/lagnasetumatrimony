@@ -202,7 +202,7 @@
         if (id) {
           location.replace('view.html?id=' + encodeURIComponent(id));
         }
-      } catch (e) {}
+      } catch (e) { }
     })();
   </script>
   <!-- Google AdSense (Public Biodata Maker Tool Only — NEVER on view.html) -->
@@ -222,9 +222,9 @@
   <!-- Rich Static SEO & AdSense-friendly Content (hydrated/replaced seamlessly by JS app) -->
   <div id="app">
     <header class="site-header">
-      <a class="site-brand" href="#home">
+      <a class="site-brand" href="#home" aria-label="Mangal Setu Biodata Maker">
         <span class="brand-icon"><img src="assets/logo.svg" alt="Mangal Setu Biodata Maker"></span>
-        <span>Mangal Setu Biodata</span>
+        <span class="brand-text">Mangal Setu Biodata</span>
       </a>
       <nav class="site-nav" aria-label="Main navigation">
         <a href="../index.html">Matrimony</a>
@@ -234,6 +234,9 @@
         <a href="privacy.html">Privacy</a>
         <a href="terms.html">Terms</a>
       </nav>
+      <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false">
+        <i class="fa-solid fa-bars"></i>
+      </button>
     </header>
     <main class="site-container">
       <section class="land-hero">
@@ -254,12 +257,30 @@
             without spending hours in Word or paid design apps.</p>
         </div>
         <div class="feature-grid">
-          <article class="feature-card"><h3>Mobile-First Digital Link</h3><p>Share one clean, ad-free link on WhatsApp instead of heavy PDFs.</p></article>
-          <article class="feature-card"><h3>3 Languages Built-In</h3><p>Switch effortlessly between English, Hindi, and Gujarati for elders and youth alike.</p></article>
-          <article class="feature-card"><h3>Modern Photo Gallery</h3><p>Upload 4 required portrait photos plus extra pictures with slideshow and zoom view.</p></article>
-          <article class="feature-card"><h3>Privacy Control</h3><p>Private links are not indexed by Google, and you can unpublish or delete anytime.</p></article>
-          <article class="feature-card"><h3>Auto-Save Drafts</h3><p>Your text and compressed photos save safely inside your browser so work is never lost.</p></article>
-          <article class="feature-card"><h3>100% Free &amp; Easy</h3><p>No software, login, or design skills required — finish in 5 minutes.</p></article>
+          <article class="feature-card">
+            <h3>Mobile-First Digital Link</h3>
+            <p>Share one clean, ad-free link on WhatsApp instead of heavy PDFs.</p>
+          </article>
+          <article class="feature-card">
+            <h3>3 Languages Built-In</h3>
+            <p>Switch effortlessly between English, Hindi, and Gujarati for elders and youth alike.</p>
+          </article>
+          <article class="feature-card">
+            <h3>Modern Photo Gallery</h3>
+            <p>Upload 4 required portrait photos plus extra pictures with slideshow and zoom view.</p>
+          </article>
+          <article class="feature-card">
+            <h3>Privacy Control</h3>
+            <p>Private links are not indexed by Google, and you can unpublish or delete anytime.</p>
+          </article>
+          <article class="feature-card">
+            <h3>Auto-Save Drafts</h3>
+            <p>Your text and compressed photos save safely inside your browser so work is never lost.</p>
+          </article>
+          <article class="feature-card">
+            <h3>100% Free &amp; Easy</h3>
+            <p>No software, login, or design skills required — finish in 5 minutes.</p>
+          </article>
         </div>
       </section>
 
@@ -277,10 +298,23 @@
           <h2>Frequently Asked Questions</h2>
         </div>
         <div class="faq-list">
-          <details><summary>Is this Marriage Biodata Maker free to use?</summary><p>Yes, creating, previewing, and managing your marriage biodata on Mangal Setu is 100% free with no registration required.</p></details>
-          <details><summary>How do I create my biodata in Gujarati, Hindi, or English?</summary><p>Click Create Free Biodata, pick your language, and complete the 6 guided steps.</p></details>
-          <details><summary>What if I don't remember my birth time?</summary><p>Click the Don't know button beside Birth time — it will stay hidden in your final biodata.</p></details>
-          <details><summary>Can I remove or delete my biodata later?</summary><p>Yes. Unpublish turns off the private link and Delete permanently removes local data and photos.</p></details>
+          <details>
+            <summary>Is this Marriage Biodata Maker free to use?</summary>
+            <p>Yes, creating, previewing, and managing your marriage biodata on Mangal Setu is 100% free with no
+              registration required.</p>
+          </details>
+          <details>
+            <summary>How do I create my biodata in Gujarati, Hindi, or English?</summary>
+            <p>Click Create Free Biodata, pick your language, and complete the 6 guided steps.</p>
+          </details>
+          <details>
+            <summary>What if I don't remember my birth time?</summary>
+            <p>Click the Don't know button beside Birth time — it will stay hidden in your final biodata.</p>
+          </details>
+          <details>
+            <summary>Can I remove or delete my biodata later?</summary>
+            <p>Yes. Unpublish turns off the private link and Delete permanently removes local data and photos.</p>
+          </details>
         </div>
       </section>
 
@@ -289,9 +323,12 @@
         <h2>Having Trouble Creating Your Biodata?</h2>
         <p>જો તમને બાયોડેટા બનાવતા ન આવડે અથવા કંઈ ન સમજાય, તો સીધો અમારો સંપર્ક કરો:</p>
         <div class="support-actions">
-          <a class="support-btn wa" href="https://wa.me/919726362863" target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
-          <a class="support-btn call" href="tel:+919726362863" aria-label="Call Support"><i class="fa-solid fa-phone"></i> Call Us</a>
-          <a class="support-btn" href="mailto:mangalsetu.in@gmail.com" aria-label="Send Email"><i class="fa-solid fa-envelope"></i> Email Us</a>
+          <a class="support-btn wa" href="https://wa.me/919726362863" target="_blank" rel="noopener"
+            aria-label="Chat on WhatsApp"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
+          <a class="support-btn call" href="tel:+919726362863" aria-label="Call Support"><i
+              class="fa-solid fa-phone"></i> Call Us</a>
+          <a class="support-btn" href="mailto:mangalsetu.in@gmail.com" aria-label="Send Email"><i
+              class="fa-solid fa-envelope"></i> Email Us</a>
         </div>
         <p class="support-note">Support Hours: Monday – Saturday, 10:00 AM – 7:00 PM</p>
       </section>

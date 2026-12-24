@@ -24,7 +24,29 @@
     });
   }
 
+  function setMenuOpen(header, open) {
+    if (!header) return;
+    header.classList.toggle('menu-open', open);
+    const toggle = header.querySelector('.menu-toggle');
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.innerHTML = open ? '<i class="fa-solid fa-xmark"></i>' : '<i class="fa-solid fa-bars"></i>';
+    }
+  }
+
   document.addEventListener('click', e => {
+    const toggleBtn = e.target.closest('.menu-toggle');
+    if (toggleBtn) {
+      const hdr = toggleBtn.closest('.site-header');
+      setMenuOpen(hdr, !hdr.classList.contains('menu-open'));
+      return;
+    }
+
+    const openHdr = document.querySelector('.site-header.menu-open');
+    if (openHdr && (e.target.closest('.site-nav a') || !e.target.closest('.site-header'))) {
+      setMenuOpen(openHdr, false);
+    }
+
     const btn = e.target.closest('[data-site-lang]');
     if (!btn) return;
     apply(Number(btn.dataset.siteLang));

@@ -47,11 +47,11 @@ window.Bio.views.landing = {
 
     return `
       <header class="site-header">
-        <a class="site-brand" href="#home" data-a="home">
+        <a class="site-brand" href="#home" data-a="home" aria-label="Mangal Setu Biodata Maker">
           <span class="brand-icon"><img src="assets/logo.svg" alt="Mangal Setu Biodata Maker"></span>
-          <span>${tr('Mangal Setu Biodata|मंगल सेतु बायोडाटा|મંગલ સેતુ બાયોડેટા')}</span>
+          <span class="brand-text">${tr('Mangal Setu Biodata|मंगल सेतु बायोडाटा|મંગલ સેતુ બાયોડેટા')}</span>
         </a>
-        <nav class="site-nav" aria-label="Main navigation">
+        <nav class="site-nav" id="bmSiteNav" aria-label="Main navigation">
           <a href="../index.html">${tr('Matrimony|मैट्रिमोनी|મેટ્રિમોની')}</a>
           <a href="#home" class="active">${tr('Home|होम|હોમ')}</a>
           <a href="guide.html">${tr('Guide|गाइड|ગાઇડ')}</a>
@@ -60,6 +60,9 @@ window.Bio.views.landing = {
           <a href="terms.html">${tr('Terms|शर्तें|નિયમો')}</a>
         </nav>
         <span class="seg" aria-label="Site language">${langButtons}</span>
+        <button type="button" class="menu-toggle" data-a="toggle-menu" aria-label="Open menu" aria-expanded="false" aria-controls="bmSiteNav">
+          <i class="fa-solid fa-bars"></i>
+        </button>
       </header>
 
       <main class="site-container">

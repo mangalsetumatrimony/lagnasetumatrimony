@@ -96,10 +96,35 @@ window.Bio.app = {
 
     /* Click action delegation */
     document.addEventListener('click', async e => {
+      // Close mobile dropdown header menu when clicking outside or picking a nav link
+      const openHdr = document.querySelector('.site-header.menu-open');
+      if (openHdr) {
+        const clickedToggle = e.target.closest('[data-a="toggle-menu"]');
+        const clickedNavLink = e.target.closest('.site-nav a');
+        if (clickedNavLink || (!clickedToggle && !e.target.closest('.site-header'))) {
+          openHdr.classList.remove('menu-open');
+          const tBtn = openHdr.querySelector('.menu-toggle');
+          if (tBtn) {
+            tBtn.setAttribute('aria-expanded', 'false');
+            tBtn.innerHTML = '<i class="fa-solid fa-bars"></i>';
+          }
+        }
+      }
+
       const target = e.target.closest('[data-a]');
       if (!target) return;
 
       const { a, i, key, v, d, s, id } = target.dataset;
+
+      if (a === 'toggle-menu') {
+        const hdr = target.closest('.site-header');
+        if (hdr) {
+          const isOpen = hdr.classList.toggle('menu-open');
+          target.setAttribute('aria-expanded', String(isOpen));
+          target.innerHTML = isOpen ? '<i class="fa-solid fa-xmark"></i>' : '<i class="fa-solid fa-bars"></i>';
+        }
+        return;
+      }
 
       if (a === 'h') {
         store.data.height = v;
