@@ -503,6 +503,71 @@
   color: #FFFFFF;
 }
 
+/* Ad-free shared view footer (Create your own free biodata on Mangal Setu) */
+.view-footer {
+  max-width: 680px;
+  margin: 24px auto 0;
+  padding: 22px 16px 40px;
+  text-align: center;
+  border-top: 1px dashed rgba(123, 44, 191, .22);
+}
+
+.view-footer a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 22px;
+  border-radius: 99px;
+  background: #FFFFFF;
+  color: var(--primary-dark);
+  border: 1.5px solid rgba(123, 44, 191, .25);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 6px 18px -8px rgba(90, 24, 154, .2);
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease, color .18s ease;
+}
+
+.view-footer a i {
+  color: var(--primary);
+  font-size: 14px;
+}
+
+.view-footer a:hover {
+  background: var(--grad-primary);
+  color: #FFFFFF;
+  border-color: transparent;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -8px rgba(90, 24, 154, .38);
+}
+
+.view-footer a:hover i {
+  color: #FFFFFF;
+}
+
+.view-footer-sub {
+  margin: 12px auto 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 99px;
+  background: rgba(123, 44, 191, .06);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  line-height: 1.45;
+  max-width: 100%;
+}
+
+.view-footer-sub i {
+  color: var(--success);
+  font-size: 11.5px;
+}
+
 /* Confirmation dialog (#confirm) */
 #confirm {
   max-width: min(420px, 92vw);

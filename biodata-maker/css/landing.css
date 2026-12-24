@@ -842,40 +842,6 @@
   font-size: 14px;
 }
 
-/* Ad-free shared view footer */
-.view-footer {
-  max-width: 1140px;
-  margin: 12px auto 0;
-  padding: 20px 16px 36px;
-  text-align: center;
-  border-top: 1px solid var(--l);
-}
-
-.view-footer a {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 700;
-  font-size: 14.5px;
-  color: var(--primary-dark);
-  text-decoration: none;
-  background: var(--primary-soft);
-  padding: 9px 18px;
-  border-radius: 99px;
-  border: 1px solid var(--l);
-}
-
-.view-footer a:hover {
-  background: var(--grad-primary);
-  color: #FFFFFF;
-}
-
-.view-footer-sub {
-  margin-top: 8px;
-  font-size: 12.5px;
-  color: var(--muted);
-}
-
 /* Language visibility for static pages */
 [data-lblock] {
   display: none;
